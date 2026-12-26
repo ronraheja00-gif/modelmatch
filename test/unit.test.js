@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SORTING } from '../public/evals/sorting.js';
 import { TRANSLATION } from '../public/evals/translation.js';
+import { SPEECH } from '../public/evals/speech.js';
 import { SEARCH } from '../public/evals/search.js';
 import { PROMPTS } from '../public/evals/prompts.js';
 import { detectTask, detectLanguage, detectPair, TASKS } from '../public/lib/tasks.js';
@@ -374,6 +375,17 @@ test('a model that lists other languages is not preferred for Hindi speech', () 
   const { picks } = recommend(answers({ goal: 'Transcribe Hindi audio' }), [m('a/english', ['en']), m('b/unsaid'), m('c/hindi', ['hi', 'en'])]);
   assert.deepEqual(picks.map((p) => p.id), ['c/hindi', 'b/unsaid', 'a/english']);
   assert.ok(picks[2].cautions.includes('Its listing names other languages, not Hindi.'));
+});
+test('every speech sentence has a recording and passes its own marking', async () => {
+  for (const [field, set] of Object.entries(SPEECH)) {
+    assert.equal(set.length, 12, field);
+    for (const q of set) {
+      assert.ok(q.facts.every((f) => f.test(q.right.normalize('NFC'))), q.id);
+      assert.ok((await readFile(new URL(`../public/evals/speech/${q.id}.mp3`, import.meta.url))).length > 5000, q.id);
+    }
+  }
+  const field = (goal) => recommend(answers({ goal }), [model({ pipeline_tag: 'automatic-speech-recognition' })]).testField;
+  assert.deepEqual(['Turn speech into text', 'Transcribe Hindi audio', 'Transcribe Tamil audio'].map(field), ['speech', 'hindi speech', null]);
 });
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',

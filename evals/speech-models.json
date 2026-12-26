@@ -1,0 +1,23 @@
+[
+  { "repo": "openai/whisper-tiny", "kind": "whisper" },
+  { "repo": "openai/whisper-base", "kind": "whisper" },
+  { "repo": "openai/whisper-small", "kind": "whisper" },
+  { "repo": "openai/whisper-medium", "kind": "whisper" },
+  { "repo": "openai/whisper-large-v3-turbo", "kind": "whisper" },
+  { "repo": "openai/whisper-large-v3", "kind": "whisper" },
+  { "repo": "distil-whisper/distil-large-v3", "kind": "whisper", "only": ["speech"] },
+  { "repo": "distil-whisper/distil-small.en", "kind": "pipeline", "only": ["speech"] },
+  { "repo": "vasista22/whisper-hindi-small", "kind": "whisper", "only": ["hindi speech"] },
+  { "repo": "vasista22/whisper-hindi-large-v2", "kind": "whisper", "only": ["hindi speech"] },
+  { "repo": "theainerd/Wav2Vec2-large-xlsr-hindi", "kind": "pipeline", "only": ["hindi speech"] },
+  { "repo": "facebook/wav2vec2-base-960h", "kind": "pipeline", "only": ["speech"] },
+  { "repo": "facebook/s2t-small-librispeech-asr", "kind": "pipeline", "only": ["speech"] },
+  { "repo": "nvidia/parakeet-tdt-0.6b-v3", "kind": "pipeline", "only": ["speech"] },
+  { "repo": "moonshine-ai/moonshine-streaming-medium", "kind": "pipeline", "only": ["speech"] },
+  { "repo": "Qwen/Qwen3-ASR-1.7B-hf", "kind": "qwen", "base": "Qwen/Qwen3-ASR-1.7B" },
+  { "repo": "Qwen/Qwen3-ASR-0.6B-hf", "kind": "qwen", "base": "Qwen/Qwen3-ASR-0.6B" },
+  { "repo": "Systran/faster-whisper-tiny", "kind": "faster" },
+  { "repo": "Systran/faster-whisper-base", "kind": "faster" },
+  { "repo": "Systran/faster-whisper-small", "kind": "faster" },
+  { "repo": "Systran/faster-whisper-medium", "kind": "faster" }
+]

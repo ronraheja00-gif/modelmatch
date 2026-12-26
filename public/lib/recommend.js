@@ -53,6 +53,10 @@ export function testField(brief, tests = []) {
     const field = !language ? 'search' : language === 'hi' ? 'hindi search' : null;
     return field && ready(field) ? field : null;
   }
+  if (brief.taskInfo.id === 'speech-to-text') {
+    const field = !language ? 'speech' : language === 'hi' ? 'hindi speech' : null;
+    return field && ready(field) ? field : null;
+  }
   if (brief.taskInfo.id === 'translation') {
     const field = brief.pair ? `${languageName(brief.pair.from)} to ${languageName(brief.pair.to)}`.toLowerCase() : '';
     return TRANSLATION_TESTS.includes(field) && ready(field) ? field : null;
@@ -194,6 +198,7 @@ function assess(m, brief) {
     // Half marks is neutral. A strong result can outweigh popularity, a weak one counts against the model.
     score += (test.right / test.total - 0.5) * 40 + (test.first ? (test.first / test.total) * 6 : 0);
     const line = brief.taskInfo.id === 'translation' ? `Kept the facts in ${test.right} of our ${test.total} ${fieldName(brief.testField)} sentences.`
+      : brief.taskInfo.id === 'speech-to-text' ? `Kept the facts in ${test.right} of our ${test.total} ${fieldName(brief.testField)} recordings.`
       : `Answered ${test.right} of ${test.total} of our ${fieldName(brief.testField)} questions correctly.`;
     if (test.right / test.total >= 0.7) reasons.push(line); else cautions.push(line);
   }

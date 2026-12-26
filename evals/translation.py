@@ -1,5 +1,5 @@
 """Asks translation models our sentences. Usage: python translation.py questions.json models.json
-Prints replies only. They are marked by evals/collect-translation.mjs."""
+Prints replies only. They are marked by evals/collect-marked.mjs."""
 import datetime, gc, json, os, sys
 import torch
 from huggingface_hub import HfApi

@@ -189,7 +189,7 @@ function loadResults(name) {
   }
   return resultFiles.get(name);
 }
-const loadTests = async () => (await Promise.all(['results', 'search', 'sorting', 'translation'].map(loadResults))).flat();
+const loadTests = async () => (await Promise.all(['results', 'search', 'sorting', 'translation', 'speech'].map(loadResults))).flat();
 
 async function search() {
   const id = ++lastSearch;
@@ -271,22 +271,47 @@ function setOpen(models, open) {
 const allModels = () => [...$('sheet').children];
 wide.addEventListener('change', () => { if (wide.matches) setOpen(allModels(), allModels().some((m) => m.classList.contains('open'))); });
 
+// One player for all recordings, so two never sound at once.
+const player = new Audio();
+player.preload = 'none';
+let playing = null;
+function hush() {
+  player.pause();
+  if (playing) playing.textContent = 'Play recording';
+  playing = null;
+}
+player.onended = hush;
+$('answers').addEventListener('close', hush);
+function recording(id) {
+  const b = el('button', { type: 'button', className: 'quiet see', textContent: 'Play recording' });
+  b.onclick = async () => {
+    const stop = playing === b;
+    hush();
+    if (stop) return;
+    playing = b;
+    b.textContent = 'Stop';
+    player.src = `evals/speech/${id}.mp3`;
+    try { await player.play(); } catch (e) { if (e.name !== 'AbortError' && playing === b) { hush(); b.textContent = 'Could not play. Try again'; } }
+  };
+  return b;
+}
 async function showAnswers(name, test, field) {
   // Questions are only needed here, so they load on the first look.
-  const [{ SEARCH }, { SORTING }, { TRANSLATION }] = await Promise.all([import('./evals/search.js'), import('./evals/sorting.js'), import('./evals/translation.js')]);
-  const questions = new Map([...Object.values(QUESTIONS), ...Object.values(SEARCH), ...Object.values(SORTING).map((s) => s.questions), ...Object.values(TRANSLATION)].flat().map((q) => [q.id, q]));
+  const [{ SEARCH }, { SORTING }, { TRANSLATION }, { SPEECH }] = await Promise.all([import('./evals/search.js'), import('./evals/sorting.js'), import('./evals/translation.js'), import('./evals/speech.js')]);
+  const questions = new Map([...Object.values(QUESTIONS), ...Object.values(SEARCH), ...Object.values(SORTING).map((s) => s.questions), ...Object.values(TRANSLATION), ...Object.values(SPEECH)].flat().map((q) => [q.id, q]));
   $('answers-title').textContent = `${name}: ${test.right} of ${test.total} correct`;
   const ran = `We ran ${test.repo} on ${dateText(test.date)}.`;
   $('answers-about').textContent = field.endsWith('search') ? `${ran} For each question it put 24 passages in order. It is correct when the right one is among the first three. Half of the passages are near misses that share words with a question. This is a small test, so try it on your own documents too.`
+    : SPEECH[field] ? `${ran} It listened to these recordings and wrote down what it heard. A line is correct when it keeps the facts: times, amounts, names, yes or no. A computer voice reads them clearly, four of them over noise, so real recordings are harder.`
     : TRANSLATION[field] ? `${ran} A translation is correct when it keeps the facts of the sentence: who, when, how many, yes or no. Wording and style are not judged, so read a few yourself.`
     : SORTING[field] ? `${ran} It sorted each text into one of these groups: ${SORTING[field].labels.join(', ')}. This is a small test, so try it on your own texts too.`
     : `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'questions from several fields' : `${fieldName(field)} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
   $('answers-list').replaceChildren(...test.answers.map((a) => {
     const q = questions.get(a.id);
     return el('li', { className: a.correct ? 'right' : 'wrong' },
-      el('h3', { textContent: q.skill }), el('p', { className: 'question', textContent: q.ask }),
+      el('h3', { textContent: q.skill }), el('p', { className: 'question', textContent: q.ask }), SPEECH[field] ? el('p', {}, recording(q.id)) : null,
       facts(a.place ? [[a.correct ? 'Correct' : 'Wrong', `Right passage came ${a.place === 1 ? 'first' : `number ${a.place}`}`], ...(a.place > 1 ? [['Came first', a.reply]] : []), ['Right passage', q.right]]
-        : [[a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct ? [] : [[TRANSLATION[field] ? 'For example' : 'Expected', q.right]])]));
+        : [[a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct || SPEECH[field] ? [] : [[TRANSLATION[field] ? 'For example' : 'Expected', q.right]])]));
   }));
   openDialog('answers');
 }
@@ -449,7 +474,7 @@ function drawResults(data) {
   $('reading-note').textContent = chosen ? 'You chose this task.' : data.task.sure ? 'Read from your goal. Change it if it’s wrong.' : 'We could not tell from your goal, so this is a guess. Please check it.';
   $('sheet').style.setProperty('--count', String(Math.max(n, 1)));
   $('sheet').style.setProperty('--rows', String(data.testField ? 7 : 6));
-  searchedText = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested || 'none'} of them${data.testField === 'general' ? ', on questions from several fields' : ` on ${fieldName(data.testField)} ${data.task.id === 'translation' ? 'sentences' : 'questions'}`}.` : 'We have not run our own tests for this task yet.'}`;
+  searchedText = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested || 'none'} of them${data.testField === 'general' ? ', on questions from several fields' : ` on ${fieldName(data.testField)} ${{ translation: 'sentences', 'speech-to-text': 'recordings' }[data.task.id] ?? 'questions'}`}.` : 'We have not run our own tests for this task yet.'}`;
   const shared = { reasons: inAll(data.picks, 'reasons'), cautions: inAll(data.picks, 'cautions') };
   const best = standouts(data.picks);
   $('shared').replaceChildren(...(shared.reasons.length ? [el('span', { className: 'strong', textContent: `${n === 3 ? 'All three' : 'Both'}: ` }), shared.reasons.join(' ')] : []));

@@ -1,0 +1,54 @@
+name: Test speech models
+
+# Plays our recordings to models that turn speech into text, on GitHub's computers. Free on public repositories.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Repositories to test, separated by spaces. Leave empty for all.
+  push:
+    # After changing the sentences, the recordings or the script, start this by hand.
+    paths: [evals/speech-models.json]
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      models: ${{ steps.read.outputs.models }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "models=$(jq -c --arg only "$ONLY" 'map(select($only == "" or (.repo | IN($only | splits(" +")))))' evals/speech-models.json)" >> "$GITHUB_OUTPUT"
+        env:
+          ONLY: ${{ inputs.only }}
+  speech:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        model: ${{ fromJson(needs.list.outputs.models) }}
+    name: ${{ matrix.model.repo }}
+    env:
+      REPO: ${{ matrix.model.repo }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get install -yq ffmpeg > /dev/null
+      - if: matrix.model.kind == 'faster'
+        run: pip install -q faster-whisper
+      - if: matrix.model.kind != 'faster'
+        run: |
+          pip install -q transformers accelerate librosa sentencepiece torch torchaudio --extra-index-url https://download.pytorch.org/whl/cpu
+          pip install -q -U --ignore-installed protobuf
+      - run: node evals/questions-json.mjs speech > questions.json
+      - run: python evals/speech.py questions.json evals/speech-models.json public/evals/speech "$REPO"
