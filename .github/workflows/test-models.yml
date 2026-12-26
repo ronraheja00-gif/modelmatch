@@ -3,6 +3,10 @@ name: Test AI models
 # Downloads each model in evals/models.json and asks it every question. Free on public repositories.
 on:
   workflow_dispatch:
+    inputs:
+      fields:
+        description: Only these fields, separated by spaces. Leave empty for all.
+        default: ''
   push:
     paths: [evals/models.json]
 
@@ -32,6 +36,7 @@ jobs:
     env:
       REPO: ${{ matrix.model.repo }}
       FILE: ${{ matrix.model.file }}
+      FIELDS: ${{ inputs.fields }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

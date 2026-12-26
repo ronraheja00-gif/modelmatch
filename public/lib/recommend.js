@@ -71,7 +71,8 @@ export function testField(brief, tests = []) {
     return field && ready(field) ? field : null;
   }
   if (!WRITING_TASKS.has(brief.taskInfo.id)) return null;
-  if (brief.language?.code === 'hi' && ready('hindi')) return 'hindi';
+  const own = { hi: 'hindi', mr: 'marathi' }[brief.language?.code];
+  if (own && ready(own)) return own;
   return TESTED_FIELDS.includes(brief.profile.id) && ready(brief.profile.id) ? brief.profile.id : 'general';
 }
 /** A test's name inside a sentence, such as "our Hindi questions". */
@@ -82,7 +83,7 @@ export function findTest(id, field, tests) {
   tests = tests.filter((r) => (field === 'general' ? r.fields.law : r.fields[field]));
   // The same author often publishes a model and its compressed files separately.
   const t = tests.find((r) => r.repo === id) ?? tests.find((r) => r.base === id) ?? tests.find((r) => author(r.repo) === author(id) && family(r.repo) === family(id));
-  const answers = field === 'general' ? t && Object.entries(t.fields).filter(([f]) => f !== 'hindi').flatMap(([, a]) => a) : t?.fields[field];
+  const answers = field === 'general' ? t && Object.entries(t.fields).filter(([f]) => f !== 'hindi' && f !== 'marathi').flatMap(([, a]) => a) : t?.fields[field];
   // Search tests also record the place of the right passage.
   const first = answers?.[0]?.place ? answers.filter((a) => a.place === 1).length : null;
   return answers ? { repo: t.repo, file: t.file, date: t.date, answers, first, right: answers.filter((a) => a.correct).length, total: answers.length } : null;

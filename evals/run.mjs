@@ -13,7 +13,10 @@ async function ask(content) {
   if (!res.ok) throw new Error(`Server replied ${res.status}: ${(await res.text()).slice(0, 300)}`);
   return (await res.json()).choices[0];
 }
+// FIELDS limits the run to some fields, such as "marathi".
+const only = (process.env.FIELDS ?? '').split(' ').filter(Boolean);
 for (const [field, questions] of Object.entries(QUESTIONS)) {
+  if (only.length && !only.includes(field)) continue;
   const answers = [];
   for (const q of questions) {
     const { message, finish_reason } = await ask(`${q.ask}\n\n${INSTRUCTION}`);

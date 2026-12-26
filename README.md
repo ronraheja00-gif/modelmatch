@@ -36,16 +36,16 @@ npm run demo
 
 ## How models are tested
 
-ModelMatch runs real models and asks each the same 84 questions, 12 for each of law, education, retail, healthcare, finance, software and Hindi. Every question has one checkable answer, and the site shows each model's replies, right or wrong. Each model also does three short writing tasks, shown unmarked for you to judge.
+ModelMatch runs real models and asks each the same 96 questions, 12 for each of law, education, retail, healthcare, finance, software, Hindi and Marathi. Every question has one checkable answer, and the site shows each model's replies, right or wrong. Each model also does three short writing tasks, shown unmarked for you to judge.
+
+Models that search by meaning get 12 questions in English and 12 in Hindi, each compared with 24 passages. Models that sort text get 12 reviews to mark as positive or negative, and those that accept any labels also sort 12 customer messages into six groups. Translation models get 12 sentences for each direction between English and Hindi or Marathi, and must keep the facts: times, amounts, who did what, yes or no. Models that turn speech into text hear 12 short recordings in English and 12 in Hindi, four of each over noise. A free computer voice reads them, so nobody was recorded. Models that see pictures answer 12 questions about bills, signs, charts and forms that we drew.
 
 - Questions and marking: `public/evals/questions.js`
 - Models to test: `evals/models.json`
-Models that search by meaning get 12 questions in English and 12 in Hindi, each compared with 24 passages. Models that sort text get 12 reviews to mark as positive or negative, and those that accept any labels also sort 12 customer messages into six groups. Translation models get 12 sentences for each direction between English and Hindi or Marathi, and must keep the facts: times, amounts, who did what, yes or no. Models that turn speech into text hear 12 short recordings in English and 12 in Hindi, four of each over noise. A free computer voice reads them, so nobody was recorded. Models that see pictures answer 12 questions about bills, signs, charts and forms that we drew.
-
 - Writing tasks: `public/evals/prompts.js`
 - Results the site shows: `public/evals/results.json` and `public/evals/samples.json`
 
-To test another model, add its Hugging Face repository and GGUF file to `evals/models.json` and push. The **Test AI models** workflow downloads each model and runs it with llama.cpp on GitHub's computers, which is free for public repositories. When it finishes, save each job's log and join them with `node evals/collect.mjs <log files>`, giving the logs of every model you want to keep. Read the replies marked wrong before publishing, in case the marking is at fault.
+To test another model, add its Hugging Face repository and GGUF file to `evals/models.json` and push. The **Test AI models** workflow downloads each model and runs it with llama.cpp on GitHub's computers, which is free for public repositories. A run started by hand can be limited to some fields, and `ADD=1 node evals/collect.mjs <log files>` then adds them to the published results. When it finishes, save each job's log and join them with `node evals/collect.mjs <log files>`, giving the logs of every model you want to keep. Read the replies marked wrong before publishing, in case the marking is at fault.
 
 **Sample AI models** does the same for the writing tasks. Join its logs with `node evals/collect-samples.mjs <log files>`.
 

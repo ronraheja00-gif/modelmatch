@@ -82,7 +82,7 @@ function showTests(tests, { gauge, el, check, load }) {
 
   // A field appears once every model has been asked its questions.
   const fields = Object.keys(QUESTIONS).filter((f) => tests.every((t) => t.fields[f]));
-  const label = (id) => PROFILES.find((p) => p.id === id)?.label ?? 'Hindi';
+  const label = (id) => PROFILES.find((p) => p.id === id)?.label ?? id[0].toUpperCase() + id.slice(1);
   drawScores({ writing: { tests, fields: [['All fields', null], ...fields.map((f) => [label(f), f])] }, marks, gauge, el, check, load });
 
   // Questions the models disagreed on say the most. Alternate between fields.
@@ -98,6 +98,7 @@ function showTests(tests, { gauge, el, check, load }) {
       el('ul', {}, ...pick.map(({ name, a }) => el('li', { className: a.correct ? 'right' : 'wrong' }, el('span', { className: 'who', textContent: name }),
         el('span', { className: 'said', textContent: a.reply || 'No answer' }), el('span', { className: 'mark', textContent: a.correct ? 'Correct' : 'Wrong' })))),
       el('p', { className: 'tally', textContent: `${n} of ${tests.length} models got this right.` }));
+    for (const part of $('reply').querySelectorAll('.question, .said')) if (/[\u0900-\u097F]/.test(part.textContent)) part.lang = f === 'marathi' ? 'mr' : 'hi';
   };
   $('next-question').onclick = () => { at = (at + 1) % shown.length; draw(); };
   draw();

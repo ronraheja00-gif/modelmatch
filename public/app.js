@@ -309,11 +309,14 @@ async function showAnswers(name, test, field) {
     : `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'questions from several fields' : `${fieldName(field)} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
   $('answers-list').replaceChildren(...test.answers.map((a) => {
     const q = questions.get(a.id);
-    return el('li', { className: a.correct ? 'right' : 'wrong' },
+    const item = el('li', { className: a.correct ? 'right' : 'wrong' },
       el('h3', { textContent: q.skill }), el('p', { className: 'question', textContent: q.ask }), SPEECH[field] ? el('p', {}, recording(q.id)) : null,
       PICTURES[field] ? el('img', { src: `evals/pictures/${q.id}.jpg`, alt: q.alt, width: 800, height: 600, loading: 'lazy' }) : null,
       facts(a.place ? [[a.correct ? 'Correct' : 'Wrong', `Right passage came ${a.place === 1 ? 'first' : `number ${a.place}`}`], ...(a.place > 1 ? [['Came first', a.reply]] : []), ['Right passage', q.right]]
         : [[a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct || SPEECH[field] ? [] : [[TRANSLATION[field] ? 'For example' : 'Expected', q.right]])]));
+    // Tells screen readers which voice to use. Questions in Marathi have ids that start with m.
+    for (const part of item.querySelectorAll('.question, dd')) if (/[\u0900-\u097F]/.test(part.textContent)) part.lang = a.id.startsWith('m') ? 'mr' : 'hi';
+    return item;
   }));
   openDialog('answers');
 }

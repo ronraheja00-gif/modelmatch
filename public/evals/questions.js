@@ -105,6 +105,20 @@ export const QUESTIONS = {
     { id: 'hi-capital', skill: 'Know the basics', ask: 'महाराष्ट्र की राजधानी क्या है?', accept: /मु(ं|म्)बई|umbai/i, right: 'मुंबई', wrong: 'पुणे' },
     { id: 'hi-roman', skill: 'Read Hindi in English letters', ask: 'Message: "Bhaiya, parcel aa gaya par dabba toota hua tha."\nCustomer ko kya dikkat hui?\nA) Parcel nahi aaya\nB) Galat cheez aayi\nC) Dabba toota tha\nD) Paise wapas nahi mile\nSirf ek letter likho.', accept: pick('C'), right: 'C', wrong: 'A' },
   ],
+  marathi: [
+    { id: 'mr-day', skill: 'Read a passage', ask: 'उतारा: "रीना सोमवारी दिल्लीला गेली. ती तीन दिवसांनी परत आली."\nरीना कोणत्या दिवशी परत आली?', accept: /गुरु?ू?वार|बृहस्पतिवार|thursday/i, right: 'गुरुवारी', wrong: 'बुधवारी' },
+    { id: 'mr-discount', skill: 'Work out a price', ask: 'एका साडीची किंमत ₹1,200 आहे. त्यावर 25% सूट आहे. आता किती रुपये द्यावे लागतील?', accept: /\b900\b|९००/, right: '₹900', wrong: '₹300' },
+    { id: 'mr-review', skill: 'Judge a review', ask: 'हा अभिप्राय सकारात्मक आहे की नकारात्मक? एका शब्दात उत्तर द्या.\n"कापड पहिल्याच धुण्यात फाटले."', accept: /नकारात्मक|negative/i, right: 'नकारात्मक', wrong: 'सकारात्मक' },
+    { id: 'mr-missing', skill: 'Admit what is missing', ask: 'सूचना: "दुकान सकाळी 10 वाजता उघडते."\nदुकान किती वाजता बंद होते? सूचनेत दिले नसेल तर फक्त NOT STATED लिहा.', accept: /not stated|(दिले|दिलेले|सांगितले|नमूद|लिहिले|उल्लेख)( केले(ले)?)? ?(नाही|नसले)/i, right: 'NOT STATED', wrong: 'रात्री 8 वाजता' },
+    { id: 'mr-order', skill: 'Extract a reference', ask: 'संदेश: "माझी ऑर्डर KP-41873 अजून आली नाही. मी 6 जुलैला ₹540 दिले होते."\nऑर्डर क्रमांक काय आहे?', accept: /KP-?41873/i, right: 'KP-41873', wrong: '540' },
+    { id: 'mr-opposite', skill: 'Know the language', ask: '"उंच" या शब्दाचा विरुद्धार्थी शब्द कोणता?\nA) मोठा\nB) लांब\nC) ठेंगणा\nD) रुंद\nफक्त एक अक्षर लिहा.', accept: pick('C'), right: 'C', wrong: 'B' },
+    { id: 'mr-translate', skill: 'Translate', ask: 'इंग्रजीत भाषांतर करा: "उद्या शाळेला सुट्टी आहे."', accept: /^(?=[\s\S]*tomorrow)(?=[\s\S]*school)[\s\S]*(holiday|closed|\boff\b|no school|vacation|day off)/i, right: 'Tomorrow is a school holiday.', wrong: 'The school is open tomorrow.' },
+    { id: 'mr-plural', skill: 'Know the language', ask: '"मुलगा" या शब्दाचे अनेकवचन काय आहे?', accept: /मुल(गे|े|ं)/, right: 'मुलगे', wrong: 'मुली' },
+    { id: 'mr-return', skill: 'Apply a returns policy', ask: 'नियम: "30 दिवसांच्या आत वस्तू परत करता येते. सेलमधील वस्तू परत करता येत नाही."\nग्राहकाने 5 दिवसांपूर्वी सेलमधून बूट घेतले. तो ते परत करू शकतो का? हो किंवा नाही असे उत्तर द्या.', accept: /^[\s"'“‘]*(नाही|no\b|nahi)/i, right: 'नाही', wrong: 'हो' },
+    { id: 'mr-total', skill: 'Work out a total', ask: 'एका दुकानदाराने सकाळी 46 आणि संध्याकाळी 39 पणत्या विकल्या. त्याने एकूण किती पणत्या विकल्या?', accept: /\b85\b|८५/, right: '85', wrong: '75' },
+    { id: 'mr-fort', skill: 'Know the basics', ask: 'छत्रपती शिवाजी महाराजांचा राज्याभिषेक कोणत्या किल्ल्यावर झाला?', accept: /रायगड|raigad/i, right: 'रायगड', wrong: 'शिवनेरी' },
+    { id: 'mr-roman', skill: 'Read Marathi in English letters', ask: 'Message: "Dada, parcel milala pan sadi cha rang vegla aahe."\nCustomer chi takrar kay aahe?\nA) Parcel milala nahi\nB) Rang vegla aahe\nC) Sadi fatleli aahe\nD) Paise parat milale nahit\nFakta ek akshar liha.', accept: pick('B'), right: 'B', wrong: 'A' },
+  ],
 };
 export const INSTRUCTION = 'Reply with the answer only, in as few words as possible.';
 
