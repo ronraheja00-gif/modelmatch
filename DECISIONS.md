@@ -41,3 +41,4 @@
 39. **Search counts the first three.** Counting only the first passage was too strict: near misses share words with the question, and people look at several results. A search question counts as found when the right passage is among the first three of 24. The page shows the exact place.
 40. **Translation tests check facts.** Each sentence carries facts that must survive: times, amounts, who did what, yes or no. Wording is not judged. Prompts and language codes follow each model's own page.
 41. **Speed is not on the cards.** Our runs used different computers, so putting speeds side by side would mislead. It is given with each model's writing samples, with that warning.
+42. **A check's link holds the model's name and laptop after the "#"**, like search links, so it never reaches the site's server.

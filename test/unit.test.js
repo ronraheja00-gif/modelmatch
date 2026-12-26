@@ -14,7 +14,7 @@ import { match, read } from '../public/lib/match.js';
 import { waysToRun } from '../public/lib/run.js';
 import { buildQueries } from '../public/lib/hf.js';
 import { parseName } from '../public/lib/names.js';
-import { fromHash, toHash } from '../public/lib/link.js';
+import { fromHash, toHash, fromCheckHash, toCheckHash } from '../public/lib/link.js';
 import { translates, recommend, inspect, family, isUsable } from '../public/lib/recommend.js';
 
 const answers = (o = {}) => ({ field: 'Retail', goal: 'Write product descriptions', budget: 'flexible', ram: '16', gpu: 'none', privacy: 'any', commercial: 'yes', ...o });
@@ -351,6 +351,12 @@ test('translation tests hold sentences whose own example passes, and match the d
   }
   const field = (goal) => recommend(answers({ goal }), [model({ pipeline_tag: 'translation' })]).testField;
   assert.deepEqual(['Translate Hindi to English', 'Translate English to Hindi', 'Translate English to Marathi', 'Translate English to Tamil', 'Translate letters'].map(field), ['hindi to english', 'english to hindi', 'english to marathi', null, null]);
+});
+test('a check survives the trip through a link, and a bad link is refused', () => {
+  const c = { model: 'a/b-1.5_GGUF', ram: '8', gpu: 'none' };
+  assert.deepEqual(fromCheckHash(toCheckHash(c)), c);
+  assert.deepEqual(fromCheckHash('#model?name=a/b&ram=999'), { model: 'a/b', ram: null, gpu: null });
+  for (const bad of ['', '#check', '#model?', '#model?name=<img>', '#model?name=a/b/c', '#model?name=../x/y']) assert.equal(fromCheckHash(bad), null, bad);
 });
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',

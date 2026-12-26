@@ -1,4 +1,5 @@
 // "Check a model": one model by name, plus the short list saved on this device.
+import { toCheckHash } from './lib/link.js';
 import { inspect, isUsable } from './lib/recommend.js';
 import { read } from './lib/match.js';
 import { parseName } from './lib/names.js';
@@ -9,7 +10,7 @@ const ID = /^[\w.-]+\/[\w.-]+$/;
 
 const MOST = 3;
 
-export function createChecker({ hub, tests, el, drawModel, drawSheet }) {
+export function createChecker({ hub, tests, el, drawModel, drawSheet, copyFrom }) {
   let last = 0;
   let lastCompare = 0;
   for (const id of ['ram', 'gpu']) {
@@ -41,7 +42,9 @@ export function createChecker({ hub, tests, el, drawModel, drawSheet }) {
       const details = await read(model, hub, await tests());
       if (id !== last) return;
       const data = inspect({ ...model, details }, { ram: $('check-ram').value, gpu: $('check-gpu').value }, await tests());
-      show(drawModel(data, { reasons: [], cautions: [] }, null, data.testField));
+      const copy = el('button', { type: 'button', className: 'light', textContent: 'Copy a link to this check' });
+      copy.onclick = () => copyFrom(copy, `${location.href.split('#')[0]}${toCheckHash({ model: model.id, ram: $('check-ram').value, gpu: $('check-gpu').value })}`);
+      show(drawModel(data, { reasons: [], cautions: [] }, null, data.testField), copy);
     } catch (e) {
       if (id !== last) return;
       console.warn('Check failed:', e.message);
@@ -49,7 +52,8 @@ export function createChecker({ hub, tests, el, drawModel, drawSheet }) {
     }
   }
   /** Checks a model picked elsewhere on the page and brings the answer into view. */
-  function open(id) {
+  function open(id, laptop = {}) {
+    for (const k of ['ram', 'gpu']) if (laptop[k]) $(`check-${k}`).value = laptop[k];
     $('check-name').value = id;
     check(id);
     $('check-result').focus({ preventScroll: true });

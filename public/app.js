@@ -11,7 +11,7 @@ import { thinking } from './lights.js';
 import { createHome } from './home.js';
 import { createChecker } from './check.js';
 import { saved } from './saved.js';
-import { fromHash, toHash } from './lib/link.js';
+import { fromCheckHash, fromHash, toHash } from './lib/link.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('form');
@@ -341,7 +341,7 @@ function showSamples(name, s) {
   openDialog('samples');
 }
 
-const testName = (field) => (field === 'general' ? 'Our tests' : `Our ${fieldName(field)} test`);
+const testName = (field) => (field === 'general' ? 'Our English tests' : `Our ${fieldName(field)} test`);
 function drawTest(name, test, field) {
   const title = testName(field);
   if (!test) return block(title, el('p', { className: 'none', textContent: 'Not tested yet' }));
@@ -472,11 +472,19 @@ function drawResults(data) {
   }
 }
 onInput();
-const checker = createChecker({ hub, tests: loadTests, el, drawModel, drawSheet });
+const checker = createChecker({ hub, tests: loadTests, el, drawModel, drawSheet, copyFrom });
 createHome({ tests: loadResults('results'), start, gauge, el, check: checker.open });
 
 // A link to a search fills in the answers and runs it. The address is then cleaned, so the goal does not linger there.
 function openLink() {
+  const checked = fromCheckHash(location.hash);
+  if (checked) {
+    history.replaceState({ view: 'home' }, '', location.pathname + location.search);
+    if ($('home').hidden) show('home');
+    // The score table above is drawn first, or it would push the answer out of view.
+    loadResults('results').then(() => requestAnimationFrame(() => checker.open(checked.model, checked)));
+    return;
+  }
   const shared = fromHash(location.hash, TASKS.map((t) => t.id));
   if (!shared) return;
   history.replaceState({ view: 'home' }, '', location.pathname + location.search);

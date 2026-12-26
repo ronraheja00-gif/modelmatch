@@ -70,6 +70,14 @@ try {
     await page.waitForSelector('text=Which one do you mean?');
     await page.click('#saved-list button');
     await page.waitForSelector('#check-result .model');
+    // A check can be opened from a link.
+    const linked = await open({ viewport: { width, height } });
+    await linked.goto(`${base}/#model?name=demo-models%2Fsample-text-generation-small&ram=8&gpu=none`);
+    await linked.waitForSelector('#check-result .model');
+    assert.equal(await linked.inputValue('#check-ram'), '8');
+    assert.ok(await linked.isVisible('text=Copy a link to this check'));
+    await linked.waitForFunction(() => { const y = document.querySelector('#check').getBoundingClientRect().top; return y > -10 && y < 200; });
+    await linked.close();
     // Two saved models can be compared.
     assert.ok(!(await page.isVisible('#compare')), 'one model is not a comparison');
     await page.fill('#check-name', 'demo-models/sample-text-generation-unsized');

@@ -172,6 +172,7 @@ dialog > * { margin: 0; padding: 0 1.5rem; }
 #answers-list li, #run-list li, #samples-list li { padding: 1.25rem 0; border-top: 1px solid var(--line); display: grid; gap: 0.6rem; }
 #answers-list h3, #run-list h3, #samples-list h3 { font-size: 1.0625rem; }
 .sample { white-space: pre-line; color: var(--white); overflow-wrap: anywhere; }
+#check-result > .model + .light { margin-top: 1.4rem; }
 .first { margin-top: 0.6rem; }
 .tested { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 .question { white-space: pre-line; color: var(--muted); }
