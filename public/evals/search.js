@@ -32,4 +32,18 @@ export const SEARCH = {
     ['h-roman-pay', 'Read Hindi in English letters', 'payment kaise karein?', 'आप यूपीआई, कार्ड या नकद से भुगतान कर सकते हैं।', 'केक कैसे बनाएँ, यह वीडियो में देखें।'],
     ['h-roman-lost', 'Read Hindi in English letters', 'password bhool gaya hoon', 'नया पासवर्ड बनाने के लिए लॉगिन पेज पर रीसेट दबाएँ।', 'वह रास्ता भूल गया और देर से पहुँचा।'],
   ]),
+  'marathi search': set([
+    ['ms-refund', 'Match a question to a policy', 'माझे पैसे परत कसे मिळतील?', 'रिफंड पाच कामकाजाच्या दिवसांत तुमच्या खात्यात जमा होतो.', 'पैसे मोजण्याचे यंत्र काउंटरवर ठेवले आहे.'],
+    ['ms-late', 'Match a complaint', 'सामान अजून आले नाही', 'डिलिव्हरीला उशीर झाल्यास ऑर्डर क्रमांकासह आम्हाला लिहा.', 'दुकानात नवीन सामान काल आले आहे.'],
+    ['ms-weather', 'Match a question to a forecast', 'उद्या छत्री न्यावी का?', 'हवामान विभागाने मंगळवारी मुसळधार पावसाचा इशारा दिला आहे.', 'छत्रीची दुरुस्ती उद्यापर्यंत होईल.'],
+    ['ms-fever', 'Match a health topic', 'बाळाचे अंग गरम आहे', 'जास्त ताप असल्यास डॉक्टरांना दाखवा आणि पाणी पाजत राहा.', 'बाळाने गरम दूध प्यायले आणि ते झोपले.'],
+    ['ms-job', 'Match a goal', 'नोकरीसाठी काय पाठवावे लागेल?', 'अर्जासोबत तुमचा बायोडाटा आणि दोन फोटो जोडा.', 'नोकराने पत्र पोस्टात टाकले.'],
+    ['ms-crop', 'Match a farming question', 'कांद्याची लागवड कधी करावी?', 'या रब्बी पिकाची रोपे डिसेंबरमध्ये शेतात लावणे चांगले.', 'कांद्याची भजी गरम असताना छान लागतात.'],
+    ['ms-train', 'Match a travel question', 'रेल्वेचे तिकीट रद्द करायचे आहे', 'प्रवासाच्या चार तास आधीपर्यंत आरक्षण मागे घेता येते.', 'तिकीट संग्रहात जुन्या रेल्वेची चित्रे आहेत.'],
+    ['ms-exam', 'Match a school question', 'परीक्षेत कमी गुण मिळाले तर काय करावे?', 'विद्यार्थी दहा दिवसांत फेरतपासणीसाठी अर्ज करू शकतात.', 'परीक्षेच्या खोलीत प्रकाश कमी आहे.'],
+    ['ms-en-hours', 'Find an English answer from Marathi', 'दुकान किती वाजता उघडते?', 'Our store is open from 10 am to 8 pm, Monday to Saturday.', 'The new shop has a wide blue door.'],
+    ['ms-en-size', 'Find an English answer from Marathi', 'बूट लहान आहेत, बदलायचे आहेत', 'Shoes can be exchanged for another size within 14 days.', 'Small shoe boxes are stacked near the door.'],
+    ['ms-roman-pay', 'Read Marathi in English letters', 'paise kase bharayche?', 'तुम्ही यूपीआय, कार्ड किंवा रोखीने पैसे देऊ शकता.', 'केक कसा बनवायचा ते या व्हिडिओत पहा.'],
+    ['ms-roman-lost', 'Read Marathi in English letters', 'password visarlo', 'नवीन पासवर्ड तयार करण्यासाठी लॉगिन पानावर रीसेट दाबा.', 'तो रस्ता विसरला आणि उशिरा पोहोचला.'],
+  ]),
 };

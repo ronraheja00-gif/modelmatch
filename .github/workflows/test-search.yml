@@ -6,6 +6,8 @@ on:
     inputs:
       only:
         description: Repositories to test, separated by spaces. Leave empty for all.
+      fields:
+        description: Only these tests, separated by commas, such as "marathi search". Leave empty for all.
   push:
     # After changing the questions or the scripts, start this by hand.
     paths: [evals/search-models.json]
@@ -29,3 +31,4 @@ jobs:
       - run: python evals/search.py questions.json evals/search-models.json results.json
         env:
           ONLY: ${{ inputs.only }}
+          FIELDS: ${{ inputs.fields }}

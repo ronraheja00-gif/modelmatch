@@ -51,7 +51,7 @@ export function testField(brief, tests = []) {
   const language = brief.language?.code;
   if (brief.taskInfo.id === 'search') {
     // A test in another language says little, so there is none for the rest.
-    const field = !language ? 'search' : language === 'hi' ? 'hindi search' : null;
+    const field = language ? { hi: 'hindi search', mr: 'marathi search' }[language] : 'search';
     return field && ready(field) ? field : null;
   }
   // Our pictures are bills, signs, charts and forms, with questions in English. They say nothing about plants, X-rays or handwriting.

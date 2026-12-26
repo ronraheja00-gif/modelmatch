@@ -8,6 +8,10 @@ from sentence_transformers import SentenceTransformer
 sets = json.load(open(sys.argv[1]))
 results = []
 only = os.environ.get('ONLY', '').split()
+# FIELDS limits the run to some tests, separated by commas, such as "marathi search".
+wanted = os.environ.get('FIELDS')
+if wanted:
+    sets = {f: sets[f] for f in wanted.split(',')}
 for m in json.load(open(sys.argv[2])):
     repo = m['repo']
     if only and repo not in only:
