@@ -65,3 +65,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Fields and subjects are understood in Hindi and Marathi too, such as शेती, कानून or a crop disease.
 - Recordings described in Hinglish now lead to models that did well in our Hindi test. The copied comparison includes the measured speed.
 - Two or three models can be typed together, such as "a/b, c/d", to see them side by side. The comparison can be shared as a link.
+- Python steps for speech models work on recordings longer than 30 seconds, and Qwen speech models have steps that run. Before, both stopped with an error. Picture models show how long one picture takes.
