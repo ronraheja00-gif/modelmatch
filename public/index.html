@@ -147,7 +147,8 @@
           <form id="check-form" novalidate>
             <div class="field">
               <label for="check-name">Model name or link</label>
-              <input id="check-name" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="For example, Qwen3-4B-GGUF">
+              <p class="hint" id="check-hint">To compare up to three, put a comma between them.</p>
+              <input id="check-name" aria-describedby="check-hint" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="For example, Qwen3-4B-GGUF">
             </div>
             <div class="pair">
               <div class="field"><label for="check-ram">Laptop memory</label><select id="check-ram"></select></div>

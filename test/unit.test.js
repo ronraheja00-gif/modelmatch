@@ -17,8 +17,8 @@ import { chooseFile, ggufFiles, weightsGB } from '../public/lib/files.js';
 import { match, read } from '../public/lib/match.js';
 import { waysToRun } from '../public/lib/run.js';
 import { buildQueries } from '../public/lib/hf.js';
-import { parseName } from '../public/lib/names.js';
-import { fromHash, toHash, fromCheckHash, toCheckHash } from '../public/lib/link.js';
+import { parseName, parseNames } from '../public/lib/names.js';
+import { fromHash, toHash, fromCheckHash, toCheckHash, fromCompareHash, toCompareHash } from '../public/lib/link.js';
 import { translates, recommend, inspect, family, isUsable } from '../public/lib/recommend.js';
 
 const answers = (o = {}) => ({ field: 'Retail', goal: 'Write product descriptions', budget: 'flexible', ram: '16', gpu: 'none', privacy: 'any', commercial: 'yes', ...o });
@@ -577,4 +577,12 @@ test('every script the page needs is loaded up front', async () => {
   };
   await visit('app.js');
   assert.deepEqual([...listed].sort(), [...used].sort());
+});
+test('several models typed together, and a comparison as a link', () => {
+  for (const text of ['a/b vs c/d', 'a/b, c/d', 'https://huggingface.co/a/b or c/d', 'a/b,c/d , a/b', 'a/b या c/d']) assert.deepEqual(parseNames(text), ['a/b', 'c/d'], text);
+  assert.deepEqual(parseNames('mistral-and-friends/orca'), ['mistral-and-friends/orca'], 'words inside a name do not split it');
+  assert.deepEqual(parseNames(' , '), []);
+  const c = { models: ['a/b', 'c/d'], ram: '8', gpu: 'none' };
+  assert.deepEqual(fromCompareHash(toCompareHash(c)), c);
+  for (const bad of ['', '#compare?', '#compare?names=a/b', '#compare?names=a/b,a/b', '#compare?names=a/b,<img>', '#compare?names=a/b,c/d,e/f,g/h', '#model?name=a/b']) assert.equal(fromCompareHash(bad), null, bad);
 });

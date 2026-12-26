@@ -64,3 +64,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Goals typed in Marathi are understood, for the same kinds of task as Hindi. A model that passes our test in a language is treated as knowing it, even when its page does not say so.
 - Fields and subjects are understood in Hindi and Marathi too, such as शेती, कानून or a crop disease.
 - Recordings described in Hinglish now lead to models that did well in our Hindi test. The copied comparison includes the measured speed.
+- Two or three models can be typed together, such as "a/b, c/d", to see them side by side. The comparison can be shared as a link.

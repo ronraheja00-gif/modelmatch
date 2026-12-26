@@ -7,3 +7,6 @@ export function parseName(text) {
   const path = text.trim().replace(/^(https?:\/\/)?(www\.)?(huggingface\.co|hf\.co)\//i, '').replace(/[?#].*$/, '');
   return path.split('/').slice(0, 2).filter(Boolean).join('/').replace(/:[\w.-]+$/, '');
 }
+
+/** Several names typed together, such as "a/b vs c/d" or one per comma. Repeats count once. */
+export const parseNames = (text) => [...new Set(text.split(/[,;\n]|\s(?:vs\.?|or|and|ya|या)\s/i).map(parseName).filter(Boolean))];

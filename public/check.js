@@ -1,8 +1,8 @@
 // "Check a model": one model by name, plus the short list saved on this device.
-import { toCheckHash } from './lib/link.js';
+import { toCheckHash, toCompareHash } from './lib/link.js';
 import { inspect, isUsable } from './lib/recommend.js';
 import { read } from './lib/match.js';
-import { parseName } from './lib/names.js';
+import { parseNames } from './lib/names.js';
 import { saved } from './saved.js';
 
 const $ = (id) => document.getElementById(id);
@@ -24,8 +24,11 @@ export function createChecker({ hub, tests, el, drawModel, drawSheet, copyFrom }
 
   async function check(text) {
     const id = ++last;
-    const name = parseName(text);
+    const names = parseNames(text);
+    const [name] = names;
     $('check-error').textContent = '';
+    if (names.length > MOST) { $('check-error').textContent = `Compare up to ${MOST} models at a time.`; $('check-name').focus(); return; }
+    if (names.length > 1) return checkAll(names, id);
     if (!name) { $('check-error').textContent = 'Enter a model’s name or link.'; $('check-name').focus(); return; }
     say('Looking on Hugging Face');
     try {
@@ -53,6 +56,31 @@ export function createChecker({ hub, tests, el, drawModel, drawSheet, copyFrom }
       say('Hugging Face could not be reached. Check your connection and try again in a minute.');
     }
   }
+  /** Several models typed together: finds each one, then shows them side by side. */
+  async function checkAll(names, id) {
+    say('Looking on Hugging Face');
+    const ids = [];
+    try {
+      for (const name of names) {
+        if (ID.test(name)) { ids.push(name); continue; }
+        const found = (await hub.find(name)).filter(isUsable);
+        if (id !== last) return;
+        if (!found.length) return say(`No public model on Hugging Face matches “${name}”. Check the spelling, or paste a link to its page.`);
+        const exact = found.filter((m) => m.id.split('/')[1].toLowerCase() === name.toLowerCase());
+        if (exact.length === 1) { ids.push(exact[0].id); continue; }
+        const swap = (choice) => names.map((n) => (n === name ? choice : n)).join(', ');
+        return show(el('p', { textContent: `Which “${name}” do you mean?` }), el('ul', { className: 'matches' }, ...found.slice(0, 6).map((m) => el('li', {}, pick(m.id, swap(m.id))))));
+      }
+    } catch (e) {
+      if (id !== last) return;
+      console.warn('Check failed:', e.message);
+      return say('Hugging Face could not be reached. Check your connection and try again in a minute.');
+    }
+    const different = [...new Set(ids)];
+    if (different.length === 1) return check(different[0]);
+    say('The comparison is below.');
+    compare(different);
+  }
   /** Checks a model picked elsewhere on the page and brings the answer into view. */
   function open(id, laptop = {}, test = null) {
     field = test;
@@ -62,23 +90,29 @@ export function createChecker({ hub, tests, el, drawModel, drawSheet, copyFrom }
     $('check-result').focus({ preventScroll: true });
     $('check').scrollIntoView();
   }
-  function pick(id) {
+  function pick(id, text = id) {
     const b = el('button', { type: 'button', textContent: id });
     b.onclick = () => {
-      $('check-name').value = id;
-      check(id);
+      $('check-name').value = text;
+      check(text);
       $('check-result').focus({ preventScroll: true });
       $('check-result').scrollIntoView({ block: 'nearest' });
     };
     return b;
   }
   $('check-form').onsubmit = (e) => { e.preventDefault(); field = null; check($('check-name').value); };
-  for (const id of ['check-ram', 'check-gpu']) $(id).onchange = () => { if (document.querySelector('#check-result .model')) check($('check-name').value); };
+  for (const id of ['check-ram', 'check-gpu']) $(id).onchange = () => {
+    if (document.querySelector('#check-result .model')) check($('check-name').value);
+    if (document.querySelector('#compared .model')) compare(compared);
+  };
 
-  /** The newest saved models side by side, for the laptop chosen above. */
-  async function compare() {
+  /** Models side by side, for the laptop chosen above. */
+  let compared = [];
+  let fromSaved = false;
+  async function compare(ids) {
     const id = ++lastCompare;
-    const ids = saved.list().slice(-MOST);
+    fromSaved = fromSaved && ids === compared;
+    compared = ids;
     const box = $('compared');
     box.hidden = false;
     box.replaceChildren(el('p', { className: 'none', textContent: 'Looking on Hugging Face' }));
@@ -93,17 +127,20 @@ export function createChecker({ hub, tests, el, drawModel, drawSheet, copyFrom }
     const lost = ids.filter((_, i) => !found[i]);
     const sheet = el('div', { className: 'sheet' });
     if (good.length) drawSheet(sheet, good);
-    box.replaceChildren(...(lost.length ? [el('p', { className: 'none', textContent: `Could not read ${lost.join(' and ')}. It may have been removed, or Hugging Face may be busy.` })] : []), sheet);
+    const copy = el('button', { type: 'button', className: 'light', textContent: 'Copy a link to this comparison' });
+    copy.onclick = () => copyFrom(copy, `${location.href.split('#')[0]}${toCompareHash({ models: good.map((m) => m.id), ram: $('check-ram').value, gpu: $('check-gpu').value })}`);
+    box.replaceChildren(...(lost.length ? [el('p', { className: 'none', textContent: `Could not read ${lost.join(' and ')}. It may have been removed, or Hugging Face may be busy.` })] : []), sheet, ...(good.length > 1 ? [copy] : []));
     box.focus({ preventScroll: true });
     box.scrollIntoView({ block: 'nearest' });
   }
-  $('compare').onclick = compare;
+  $('compare').onclick = () => { compare(saved.list().slice(-MOST)); fromSaved = true; };
 
   const drawSaved = (ids) => {
     $('saved').hidden = !ids.length;
     $('compare').hidden = ids.length < 2;
     $('compare').textContent = ids.length > MOST ? `Compare the last ${MOST} side by side` : 'Compare side by side';
-    if (ids.length < 2) { lastCompare++; $('compared').hidden = true; }
+    // A comparison of saved models goes when the list is too short for one. One typed by name stays.
+    if (compared.length && fromSaved && ids.length < 2) { lastCompare++; $('compared').hidden = true; }
     $('saved-list').replaceChildren(...ids.map((id) => {
       const remove = el('button', { type: 'button', className: 'quiet', textContent: 'Remove', ariaLabel: `Remove ${id}` });
       remove.onclick = () => { saved.toggle(id); ($('saved-list').querySelector('button') ?? $('check-name')).focus(); };
@@ -111,5 +148,12 @@ export function createChecker({ hub, tests, el, drawModel, drawSheet, copyFrom }
     }));
   };
   saved.watch(drawSaved);
-  return { open };
+  /** Opens a comparison from a link. */
+  function openAll({ models, ...laptop }) {
+    for (const k of ['ram', 'gpu']) if (laptop[k]) $(`check-${k}`).value = laptop[k];
+    $('check-name').value = models.join(', ');
+    $('check').scrollIntoView();
+    check($('check-name').value);
+  }
+  return { open, openAll };
 }

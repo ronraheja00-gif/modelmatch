@@ -11,15 +11,27 @@ export function toHash(answers, task) {
   return `#search?${p}`;
 }
 
+const isModel = (id) => /^[\w.-]+\/[\w.-]+$/.test(id) && id.length <= 200;
+const laptop = (p) => Object.fromEntries(['ram', 'gpu'].map((k) => [k, CHOICES[k].includes(p.get(k)) ? p.get(k) : null]));
+
 /** One model's check as a link, and back. Null if the link is not a valid check. */
 export const toCheckHash = ({ model, ram, gpu }) => `#model?${new URLSearchParams({ name: model, ram, gpu })}`;
 export function fromCheckHash(hash) {
   if (!hash.startsWith('#model?')) return null;
   const p = new URLSearchParams(hash.slice(7));
   const model = p.get('name') ?? '';
-  if (!/^[\w.-]+\/[\w.-]+$/.test(model) || model.length > 200) return null;
-  const pick = (k) => (CHOICES[k].includes(p.get(k)) ? p.get(k) : null);
-  return { model, ram: pick('ram'), gpu: pick('gpu') };
+  if (!isModel(model)) return null;
+  return { model, ...laptop(p) };
+}
+
+/** Two or three models side by side as a link, and back. Null if the link is not a valid comparison. */
+export const toCompareHash = ({ models, ram, gpu }) => `#compare?${new URLSearchParams({ names: models.join(','), ram, gpu })}`;
+export function fromCompareHash(hash) {
+  if (!hash.startsWith('#compare?')) return null;
+  const p = new URLSearchParams(hash.slice(9));
+  const models = [...new Set((p.get('names') ?? '').split(','))];
+  if (models.length < 2 || models.length > 3 || !models.every(isModel)) return null;
+  return { models, ...laptop(p) };
 }
 
 /** The answers in a link, or null if it is not a complete and valid search. */

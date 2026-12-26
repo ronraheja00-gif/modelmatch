@@ -57,3 +57,4 @@
 55. **Marathi recordings were made twice.** Four models misheard the same words in the first set, so the voice was unclear, not the models. A voice trained on Marathi fixed that. The first set was never published.
 56. **Marathi and Hindi are told apart by letters and endings.** ळ, आणि, आहे and endings such as च्या or मध्ये mean Marathi. A goal about pictures, sounds or numbers does not ask for a language unless it names one.
 57. **Hinglish does not mean Hindi output, except for speech.** Someone who types Hinglish may want English text, but the voices they record are most likely Hindi.
+58. **A short name shared by several models is never guessed.** When models are compared by name, the page asks which one is meant.

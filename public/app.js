@@ -12,7 +12,7 @@ import { thinking } from './lights.js';
 import { createHome } from './home.js';
 import { createChecker } from './check.js';
 import { saved } from './saved.js';
-import { fromCheckHash, fromHash, toHash } from './lib/link.js';
+import { fromCheckHash, fromCompareHash, fromHash, toHash } from './lib/link.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('form');
@@ -521,6 +521,13 @@ function openLink() {
     if ($('home').hidden) show('home');
     // The score table above is drawn first, or it would push the answer out of view.
     loadResults('results').then(() => requestAnimationFrame(() => checker.open(checked.model, checked)));
+    return;
+  }
+  const several = fromCompareHash(location.hash);
+  if (several) {
+    history.replaceState({ view: 'home' }, '', location.pathname + location.search);
+    if ($('home').hidden) show('home');
+    loadResults('results').then(() => requestAnimationFrame(() => checker.openAll(several)));
     return;
   }
   const shared = fromHash(location.hash, TASKS.map((t) => t.id));

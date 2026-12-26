@@ -102,6 +102,21 @@ try {
     assert.equal(await page.locator('#compared .model').count(), 2);
     await noOverflow(page);
     await page.locator('#check').screenshot({ path: `${out}${name}-compare.png` });
+    // Models typed together are compared too, for the laptop picked, and the comparison opens from a link.
+    await page.fill('#check-name', 'demo-models/sample-text-generation-small, demo-models/sample-text-generation-unsized');
+    await page.press('#check-name', 'Enter');
+    await page.waitForSelector('#check-result >> text=The comparison is below');
+    await page.waitForSelector('#compared >> text=Copy a link to this comparison');
+    await page.fill('#check-name', 'a/a, b/b, c/c, d/d');
+    await page.press('#check-name', 'Enter');
+    assert.match(await page.textContent('#check-error'), /up to 3/);
+    const both = await open({ viewport: { width, height } });
+    await both.goto(`${base}/#compare?names=demo-models%2Fsample-text-generation-small%2Cdemo-models%2Fsample-text-generation-unsized&ram=8&gpu=none`);
+    await both.waitForSelector('#compared .model');
+    assert.equal(await both.locator('#compared .model').count(), 2);
+    assert.equal(await both.inputValue('#check-ram'), '8');
+    await noOverflow(both);
+    await both.close();
     // A field card fills in the first step, Back returns to the same place, and the main button starts empty-handed.
     await page.click('#field-list >> text=Draft lesson plans');
     assert.equal(await page.inputValue('#goal'), 'Draft lesson plans and quizzes');
