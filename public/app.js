@@ -319,7 +319,7 @@ async function showAnswers(name, test, field) {
       facts(a.place ? [[a.correct ? 'Correct' : 'Wrong', `Right passage came ${a.place === 1 ? 'first' : `number ${a.place}`}`], ...(a.place > 1 ? [['Came first', a.reply]] : []), ['Right passage', q.right]]
         : [[a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct || SPEECH[field] ? [] : [[TRANSLATION[field] ? 'For example' : 'Expected', q.right]])]));
     // Tells screen readers which voice to use. Questions in Marathi have ids that start with m.
-    for (const part of item.querySelectorAll('.question, dd')) if (/[\u0900-\u097F]/.test(part.textContent)) part.lang = a.id.startsWith('m') ? 'mr' : 'hi';
+    for (const part of item.querySelectorAll('.question, dd')) if (/[\u0900-\u097F]/.test(part.textContent)) part.lang = /^(m|am-)/.test(a.id) ? 'mr' : 'hi';
     return item;
   }));
   openDialog('answers');

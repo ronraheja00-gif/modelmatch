@@ -94,6 +94,7 @@
   "facebook/wav2vec2-base-960h": 0.5,
   "nvidia/parakeet-tdt-0.6b-v3": 3,
   "openai/whisper-base": 0.3,
+  "openai/whisper-large-v3": 3.7,
   "openai/whisper-large-v3-turbo": 1.9,
   "openai/whisper-medium": 3.7,
   "openai/whisper-small": 1.2,

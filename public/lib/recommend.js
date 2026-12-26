@@ -57,7 +57,7 @@ export function testField(brief, tests = []) {
   // Our pictures are bills, signs, charts and forms, with questions in English. They say nothing about plants, X-rays or handwriting.
   if (brief.taskInfo.id === 'image-read') return !language && brief.subjects.every((s) => ['invoices', 'reading text in images'].includes(s.name)) && ready('pictures') ? 'pictures' : null;
   if (brief.taskInfo.id === 'speech-to-text') {
-    const field = !language ? 'speech' : language === 'hi' ? 'hindi speech' : null;
+    const field = language ? { hi: 'hindi speech', mr: 'marathi speech' }[language] : 'speech';
     return field && ready(field) ? field : null;
   }
   if (brief.taskInfo.id === 'translation') {

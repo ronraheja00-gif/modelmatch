@@ -1,5 +1,5 @@
 """Plays our recordings to one speech-to-text model. Usage: python speech.py questions.json models.json audio-folder repo
-Prints what it wrote. The marking is done by evals/collect-marked.mjs. With TIME_ONLY=1 it only measures speed, for evals/time.sh."""
+Prints what it wrote. The marking is done by evals/collect-marked.mjs. FIELDS limits the run, such as "marathi speech". With TIME_ONLY=1 it only measures speed, for evals/time.mjs."""
 import datetime, json, os, subprocess, sys, time
 from huggingface_hub import HfApi, snapshot_download
 
@@ -37,7 +37,10 @@ else:
     else:
         hear = lambda path, field: pipe(path)['text']
 
-mine = [f for f in sets if f in m.get('only', sets)]
+wanted = os.environ.get('FIELDS')
+mine = [f for f in sets if f in m.get('only', sets) and (not wanted or f in wanted.split(','))]
+if not mine:
+    sys.exit('Nothing to test for this model')
 if os.environ.get('TIME_ONLY'):
     # 28 seconds of joined recordings. Whisper always works on 30 seconds at a time, so a short recording would make it look slow.
     parts = [f"{audio}/{q['id']}.mp3" for q in sets[mine[0]]]

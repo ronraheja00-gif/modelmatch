@@ -6,6 +6,8 @@ on:
     inputs:
       only:
         description: Repositories to test, separated by spaces. Leave empty for all.
+      fields:
+        description: Only these tests, separated by commas, such as "marathi speech". Leave empty for all.
   push:
     # After changing the sentences, the recordings or the script, start this by hand.
     paths: [evals/speech-models.json]
@@ -21,21 +23,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: read
-        run: echo "models=$(jq -c --arg only "$ONLY" 'map(select($only == "" or (.repo | IN($only | splits(" +")))))' evals/speech-models.json)" >> "$GITHUB_OUTPUT"
+        run: echo "models=$(jq -c --arg only "$ONLY" --arg fields "$FIELDS" 'map(select(($only == "" or (.repo | IN($only | splits(" +")))) and ($fields == "" or .only == null or any(.only[]; . as $f | $fields | split(",") | index($f)))))' evals/speech-models.json)" >> "$GITHUB_OUTPUT"
         env:
           ONLY: ${{ inputs.only }}
+          FIELDS: ${{ inputs.fields }}
   speech:
     needs: list
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 8
       matrix:
         model: ${{ fromJson(needs.list.outputs.models) }}
     name: ${{ matrix.model.repo }}
     env:
       REPO: ${{ matrix.model.repo }}
+      FIELDS: ${{ inputs.fields }}
     steps:
       - uses: actions/checkout@v4
         with:
