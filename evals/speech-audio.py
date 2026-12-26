@@ -45,7 +45,13 @@ def speak(text, repo, lang, voice):
         import torch
         styles = torch.load(hf_hub_download(repo, f'voices/{voice}.pt'), map_location='cpu', weights_only=True).numpy().astype(np.float32)
     names = [i.name for i in session.get_inputs()]
-    return session.run(None, dict(zip(names, [np.array([[0, *ids, 0]], dtype=np.int64), styles[len(ids)], np.array([0.92 if repo == KOKORO else 0.8], dtype=np.float32)])))[0].reshape(-1)
+    sound, *lengths = session.run(None, dict(zip(names, [np.array([[0, *ids, 0]], dtype=np.int64), styles[len(ids)], np.array([0.92 if repo == KOKORO else 0.85], dtype=np.float32)])))
+    sound = sound.reshape(-1)
+    if lengths:
+        # The Marathi voices breathe before and after the sentence, which sounds like an extra vowel. Its page says to cut that off.
+        first, last = int(lengths[0].flatten()[0]) * 600, int(lengths[0].flatten()[-1]) * 600
+        sound = sound[first:len(sound) - last]
+    return sound
 
 def rumble(n):
     """Noise with more low sound than high, like traffic or a busy room."""
