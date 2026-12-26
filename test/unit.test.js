@@ -135,3 +135,17 @@ test('ranking lessons from real searches', () => {
   assert.equal(isUsable(model({ id: 'x/Some-Tokenizer-base' })), false);
   assert.equal(family('x/Chat-v4-GGUF'), family('x/Chat-v5-GGUF'));
 });
+test('every test question marks its sample answers correctly', async () => {
+  const { QUESTIONS, mark } = await import('../public/evals/questions.js');
+  for (const [field, list] of Object.entries(QUESTIONS)) {
+    assert.equal(list.length, 12, field);
+    assert.equal(new Set(list.map((q) => q.id)).size, 12);
+    for (const q of list) {
+      assert.equal(mark(q, q.right), true, `${field} ${q.id} right`);
+      assert.equal(mark(q, `**${q.right}**`), true, `${field} ${q.id} bold`);
+      assert.equal(mark(q, q.wrong), false, `${field} ${q.id} wrong`);
+      assert.equal(mark(q, ''), false);
+      assert.equal(mark(q, `<think>${q.right}`), false, 'an unfinished thought is not an answer');
+    }
+  }
+});
