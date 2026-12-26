@@ -1,6 +1,7 @@
 import { classifyLicence } from './licence.js';
 import { modelNeeds, estimateFit } from './hardware.js';
-import { detectLanguage, detectTask, taskById } from './tasks.js';
+import { detectLanguage, detectPair, detectTask, languageName, taskById } from './tasks.js';
+import { findSubjects, offTopic } from './subjects.js';
 import { resolveField } from './profiles.js';
 
 export const SMALL_BUDGET_GB = 24;
@@ -9,8 +10,9 @@ const ID = /^[\w.-]+(\/[\w.-]+)?$/;
 
 export function readBrief(answers) {
   const detected = detectTask(answers.goal);
-  return { ...answers, taskInfo: taskById(answers.task) ?? detected.task, sure: Boolean(taskById(answers.task)) || detected.sure,
-    language: detectLanguage(answers.goal), profile: resolveField(answers.field) };
+  const taskInfo = taskById(answers.task) ?? detected.task;
+  return { ...answers, taskInfo, sure: Boolean(taskById(answers.task)) || detected.sure, language: detectLanguage(answers.goal), profile: resolveField(answers.field),
+    subjects: findSubjects(answers.goal, taskInfo.id), pair: taskInfo.id === 'translation' ? detectPair(answers.goal) : null };
 }
 
 export function isUsable(m) {
@@ -18,6 +20,8 @@ export function isUsable(m) {
   if (!ID.test(m.id ?? '') || m.private || m.disabled) return false;
   if (tags.some((t) => /^(lora|adapter|peft)$/i.test(t) || t.startsWith('base_model:adapter:')) || m.library_name === 'peft') return false;
   if (tags.some((t) => /^(not-for-all-audiences|uncensored|no-refusals|abliterated|nsfw)$/i.test(t)) || /uncensored|abliterated|heretic|nsfw/i.test(m.id)) return false;
+  // Parts of a larger model, which do nothing useful alone.
+  if (/decoder|vavae|[-_]vae|vocoder|bigvgan|codec|mmproj|text-encoder/i.test(m.id.split('/').pop())) return false;
   return !/tokenizer|tiny-random|internal-testing|(^|[/_-])(dummy|test-model)/i.test(m.id);
 }
 
@@ -34,13 +38,33 @@ export const goalWords = (goal) => [...new Set((goal.toLowerCase().match(/\p{L}{
 
 /** Our own test of this model for the person's field, or null. Tests cover written answers only. */
 const TESTED_TASKS = new Set(['write', 'summarise']);
-export const testApplies = (brief) => TESTED_TASKS.has(brief.taskInfo.id) && ['law', 'education', 'retail'].includes(brief.profile.id);
+const TESTED_FIELDS = ['law', 'education', 'retail'];
+/** Which of our tests to use: the person's own field, "general" for all of them together, or null for tasks we do not test. */
+export const testField = (brief) => (!TESTED_TASKS.has(brief.taskInfo.id) ? null : TESTED_FIELDS.includes(brief.profile.id) ? brief.profile.id : 'general');
 export function findTest(id, field, tests) {
   const author = (x) => x.split('/')[0].toLowerCase();
   // The same author often publishes a model and its compressed files separately.
   const t = tests.find((r) => r.repo === id) ?? tests.find((r) => author(r.repo) === author(id) && family(r.repo) === family(id));
-  const answers = t?.fields[field];
+  const answers = field === 'general' ? t && Object.values(t.fields).flat() : t?.fields[field];
   return answers ? { repo: t.repo, file: t.file, date: t.date, answers, right: answers.filter((a) => a.correct).length, total: answers.length } : null;
+}
+
+const FIXED_LABELS = new Set(['classify', 'extract', 'image-classify', 'image-detect', 'sound-classify', 'audio-clean', 'background']);
+// Rerankers are listed as text classifiers, but they score search results.
+const RERANKER = /rerank|ms-marco/i;
+
+/** Whether a model covers a translation direction: "yes", "lists" (both languages), "no" or "unknown". */
+export function translates(m, { from, to }, lists) {
+  const name = m.id.split('/')[1]?.toLowerCase() ?? '';
+  // T5 was trained to translate from English only, whatever its listing suggests.
+  if (/^t5-(small|base|large|3b|11b)$/.test(name)) return from === 'en' && ['de', 'fr', 'ro'].includes(to) ? 'yes' : 'no';
+  const pair = /opus-mt-(?:tc-\w+-)?([a-z]{2,3})-([a-z]{2,3})(?:-|$)/.exec(name) ?? /(?:^|[-_])([a-z]{2})-(?:to-)?([a-z]{2})(?:[-_]|$)/.exec(name);
+  if (pair && (/opus-mt/.test(name) || (/^(en|hi|de|fr|es|it|zh|ja|ko|ru|ar|mr|ta|te|bn|gu)$/.test(pair[1]) && /^(en|hi|de|fr|es|it|zh|ja|ko|ru|ar|mr|ta|te|bn|gu)$/.test(pair[2])))) {
+    const covers = (part, code) => part === code || part === 'mul';
+    return covers(pair[1], from) && covers(pair[2], to) ? 'yes' : 'no';
+  }
+  if (lists(from) && lists(to)) return 'lists';
+  return 'unknown';
 }
 
 function assess(m, brief) {
@@ -57,22 +81,45 @@ function assess(m, brief) {
   const downloads = Number.isFinite(m.downloads) ? m.downloads : null;
   // A field match counts for less when hardly anyone uses the model.
   const trackRecord = Math.min(1, Math.log10((downloads ?? 0) + 1) / 5) ** 2;
-  const goalWord = brief.goalTests.find((t) => t.word !== term && t.re.test(words))?.word;
+  const goalWord = brief.goalTests.find((t) => t.word !== term && !brief.subjects.some((s) => s.goal.test(t.word)) && t.re.test(words))?.word;
   const mustBeLocal = brief.privacy === 'device' || brief.budget === 'free';
   const minNeed = Math.min(needs.publishedGB ?? Infinity, needs.compactGB ?? Infinity);
 
   let excluded = null;
-  if (brief.commercial === 'yes' && licence.status === 'no') excluded = 'licence';
+  if (brief.pair && translates(m, brief.pair, lists) === 'no') excluded = 'language';
+  else if (brief.commercial === 'yes' && licence.status === 'no') excluded = 'licence';
   else if (mustBeLocal && fit.status === 'no') excluded = 'hardware';
   else if (brief.budget === 'small' && fit.status === 'no' && minNeed > SMALL_BUDGET_GB) excluded = 'budget';
 
   const reasons = [];
   const cautions = [];
   let score = m.pipeline_tag === brief.taskInfo.tags[0] ? 30 : 26;
+  const subject = brief.subjects.find((s) => s.model.test(words.toLowerCase()));
+  const zeroShot = m.pipeline_tag.startsWith('zero-shot');
   reasons.push(`Listed for ${m.pipeline_tag.replaceAll('-', ' ')}, which suits your goal.`);
+  if (subject) {
+    // Models with fixed labels are only useful if they know the subject, so it counts for more there.
+    score += (FIXED_LABELS.has(brief.taskInfo.id) ? 26 : 12) * (0.4 + 0.6 * trackRecord);
+    reasons.push(`Its name or tags suggest it is made for ${subject.name}.`);
+  } else if (zeroShot) {
+    score += offTopic(m.id, brief.subjects, brief.profile.terms) ? 0 : 16;
+    reasons.push(m.pipeline_tag === 'zero-shot-object-detection' ? 'You can name the objects it should look for.' : 'You can give it your own labels.');
+  } else if (FIXED_LABELS.has(brief.taskInfo.id)) {
+    if (offTopic(m.id, brief.subjects, brief.profile.terms)) { score -= 22; cautions.push('Its name suggests it is made for a different purpose.'); }
+    else if (brief.subjects.length) cautions.push(`Nothing in its listing mentions ${brief.subjects[0].name}. Check its labels.`);
+  }
+  if (brief.pair) {
+    const fits = translates(m, brief.pair, lists);
+    const way = `${languageName(brief.pair.from)} to ${languageName(brief.pair.to)}`;
+    if (fits === 'yes') { score += 32; reasons.push(`Its name says it translates ${way}.`); }
+    if (fits === 'lists') { score += 10; reasons.push(`Lists both ${languageName(brief.pair.from)} and ${languageName(brief.pair.to)}.`); }
+    if (fits === 'unknown') cautions.push(`Its listing does not say whether it translates ${way}.`);
+  }
   if (term) { score += 14 * trackRecord; reasons.push(`Its name or tags mention “${term}”, which is close to your field.`); }
   if (goalWord) { score += 8 * trackRecord; reasons.push(`Its name or tags mention “${goalWord}”, a word from your goal.`); }
-  if (brief.language) {
+  if (brief.pair) {
+    // Direction is handled above.
+  } else if (brief.language) {
     if (speaks) { score += 18; reasons.push(`Lists ${brief.language.name} as a supported language.`); }
     else cautions.push(`${brief.language.name} support is unknown. The listing does not mention it.`);
   } else if (!lists('en') && !lists('multilingual') && (languages.length || detectLanguage(m.id))) {
@@ -80,7 +127,7 @@ function assess(m, brief) {
     score -= 25; cautions.push('It appears to be for another language, not English.');
   }
 
-  score += { yes: 25, compact: 20, slow: 12, unknown: 3, no: 0 }[fit.status];
+  score += { yes: 24, compact: 21, slow: 12, unknown: 3, no: 0 }[fit.status];
   if (fit.status === 'yes' || fit.status === 'compact') reasons.push(brief.privacy === 'device' ? 'Small enough to keep your data on this laptop.' : 'Small enough to run on your laptop.');
   if (fit.status === 'slow') reasons.push('Should run on your laptop, though slowly.');
   if (fit.status === 'no') cautions.push('You would need a stronger computer or a rented one.');
@@ -94,11 +141,11 @@ function assess(m, brief) {
     if (licence.status === 'no') cautions.push('You cannot use it commercially under this licence.');
   } else if (licence.status === 'unknown') score -= 5;
 
-  const test = brief.tests ? findTest(m.id, brief.profile.id, brief.tests) : null;
+  const test = brief.tests ? findTest(m.id, brief.testField, brief.tests) : null;
   if (test) {
     // Half marks is neutral. A strong result can outweigh popularity, a weak one counts against the model.
     score += (test.right / test.total - 0.5) * 40;
-    const line = `Answered ${test.right} of ${test.total} of our ${brief.profile.label.toLowerCase()} questions correctly.`;
+    const line = `Answered ${test.right} of ${test.total} of our ${brief.testField === 'general' ? 'test' : brief.profile.label.toLowerCase()} questions correctly.`;
     if (test.right / test.total >= 0.7) reasons.push(line); else cautions.push(line);
   }
 
@@ -122,13 +169,14 @@ function assess(m, brief) {
 
 export function recommend(answers, models, tests = []) {
   const brief = readBrief(answers);
-  brief.tests = testApplies(brief) ? tests : null;
+  brief.testField = testField(brief);
+  brief.tests = brief.testField ? tests : null;
   // Built once per search, not per model: it keeps slow phones quick.
   brief.termTests = brief.profile.terms.map(wordTest);
   brief.goalTests = goalWords(brief.goal).map(wordTest);
-  const removed = { licence: 0, hardware: 0, budget: 0 };
+  const removed = { licence: 0, hardware: 0, budget: 0, language: 0 };
   const unique = [...new Map(models.map((m) => [m.id, m])).values()]
-    .filter((m) => isUsable(m) && brief.taskInfo.tags.includes(m.pipeline_tag));
+    .filter((m) => isUsable(m) && brief.taskInfo.tags.includes(m.pipeline_tag) && !(brief.taskInfo.id === 'classify' && RERANKER.test(`${m.id} ${(m.tags ?? []).join(' ')}`)));
   const ranked = [];
   for (const m of unique) {
     const a = assess(m, brief);
@@ -146,6 +194,6 @@ export function recommend(answers, models, tests = []) {
     }
   }
   const picks = ranked.filter((a) => chosen.includes(a)).map(({ score, excluded, ...pick }) => pick);
-  const tested = brief.tests ? unique.filter((m) => findTest(m.id, brief.profile.id, tests)).length : null;
-  return { picks, considered: unique.length, tested, testField: brief.tests ? brief.profile.id : null, removed, task: { id: brief.taskInfo.id, label: brief.taskInfo.label, sure: brief.sure, note: brief.taskInfo.note }, caution: brief.profile.caution };
+  const tested = brief.tests ? unique.filter((m) => findTest(m.id, brief.testField, tests)).length : null;
+  return { picks, considered: unique.length, tested, testField: brief.testField, removed, task: { id: brief.taskInfo.id, label: brief.taskInfo.label, sure: brief.sure, note: brief.taskInfo.note }, caution: brief.profile.caution };
 }

@@ -188,3 +188,4 @@ dialog > * { margin: 0; padding: 0 1.5rem; }
   .model + .model { border-left: 1px solid var(--line); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .glow span { color: var(--white); } }
+.marks.tall { display: grid; grid-template-columns: repeat(12, auto); }

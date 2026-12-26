@@ -5,14 +5,16 @@ const FIELDS = ['cardData', 'disabled', 'downloads', 'gated', 'gguf', 'lastModif
 const TTL = 10 * 60 * 1000;
 const MAX_CACHE = 200;
 
-/** Search terms only. The goal text never leaves the browser. */
+/** Search terms only. The goal text never leaves the browser: a subject or language from it is sent as a word from our own list. */
 export function buildQueries(answers) {
-  const { taskInfo, profile, language } = readBrief(answers);
+  const { taskInfo, profile, language, subjects, pair } = readBrief(answers);
   const queries = [];
   for (const pipeline_tag of taskInfo.tags) {
     queries.push({ pipeline_tag, limit: '60' });
-    for (const search of profile.terms.slice(0, 2)) queries.push({ pipeline_tag, search, limit: '15' });
+    for (const s of subjects) queries.push({ pipeline_tag, search: s.search, limit: '20' });
+    for (const search of profile.terms.slice(0, subjects.length ? 1 : 2)) queries.push({ pipeline_tag, search, limit: '15' });
     if (language) queries.push({ pipeline_tag, filter: language.code, limit: '20' });
+    if (pair) queries.push({ pipeline_tag, search: `${pair.from}-${pair.to}`, limit: '10' });
   }
   return queries;
 }

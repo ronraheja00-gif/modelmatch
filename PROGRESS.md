@@ -13,3 +13,7 @@ Live: https://ronraheja00-gif.github.io/modelmatch/ (published from `claude/mode
 Landing page, two question steps, live Hugging Face search, side-by-side comparison, licence and laptop rules, tests of 10 models, publishing. See PLAN.md.
 
 ## Done since
+- Browser tests run on GitHub before each publish, and a job then visits the live site.
+- Recommendations tried on 57 real briefs and fixed: 7 new kinds of task, subjects, translation direction, narrow models, Hindi and Hinglish goals.
+- Fields outside law, education and retail show each model's total over all 36 test questions.
+- Listed sizes far below what a model's name claims are treated as unknown.

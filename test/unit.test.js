@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detectTask, detectLanguage, TASKS } from '../public/lib/tasks.js';
+import { detectTask, detectLanguage, detectPair, TASKS } from '../public/lib/tasks.js';
 import { PROFILES, resolveField } from '../public/lib/profiles.js';
 import { classifyLicence } from '../public/lib/licence.js';
 import { modelNeeds, estimateFit, laptopMemory } from '../public/lib/hardware.js';
+import { buildQueries } from '../public/lib/hf.js';
 import { recommend, family, isUsable } from '../public/lib/recommend.js';
 
 const answers = (o = {}) => ({ field: 'Retail', goal: 'Write product descriptions', budget: 'flexible', ram: '16', gpu: 'none', privacy: 'any', commercial: 'yes', ...o });
@@ -77,6 +78,51 @@ test('laptop estimate', () => {
   assert.equal(fit(70e9, 'unknown', 'nvidia-8'), 'unknown');
   const unknown = estimateFit(modelNeeds({}, true), { ram: '16', gpu: 'none' });
   assert.equal(unknown.status, 'unknown'); assert.equal(unknown.needGB, null);
+});
+
+test('a reported size far below the name is not trusted', () => {
+  const g = (id, total) => modelNeeds({ id, tags: ['gguf'], gguf: { total } }, true).params;
+  assert.equal(g('a/Video-9B-GGUF', 1.5e9), null);
+  assert.equal(g('a/Chat-1.3b-gguf', 1.3e9), 1.3e9);
+  assert.equal(g('a/Mix-Q4', 4e9), 4e9);
+});
+test('goals in Hindi and Hinglish', () => {
+  for (const [goal, id] of Object.entries({ 'product description likhna hai': 'write', 'photo se bill padhna': 'image-read', 'meeting ki recording ko text me likhna': 'speech-to-text',
+    'दस्तावेज़ों का सारांश': 'summarise', 'गाना बनाना है': 'music', 'logo banana hai': 'image-create', 'agle mahine ki bikri ka anuman': 'forecast', 'हिंदी से अंग्रेजी में अनुवाद': 'translation' }))
+    assert.deepEqual([detectTask(goal).task.id, detectTask(goal).sure], [id, true], goal);
+  assert.equal(detectLanguage('ग्राहकों के सवालों के जवाब').code, 'hi');
+});
+test('more kinds of task', () => {
+  for (const [goal, id] of Object.entries({ 'Detect helmets on workers': 'image-detect', 'Identify plant disease from photos': 'image-classify', 'Make short videos from text': 'video-create',
+    'Generate background music': 'music', 'Remove noise from audio': 'audio-clean', 'Remove background from product photos': 'background', 'Restore old photos': 'image-edit', 'Detect pneumonia in x-rays': 'image-classify', 'Predict delivery times': 'table-predict',
+    'Make a lesson plan about music': 'write', 'Create captions for videos': 'speech-to-text', 'Identify birds from their calls': 'sound-classify', 'Solve maths problems': 'write' }))
+    assert.equal(detectTask(goal).task.id, id, goal);
+});
+test('translation direction', () => {
+  const way = (g) => { const p = detectPair(g); return p && `${p.from}-${p.to}`; };
+  assert.equal(way('Translate French articles to English'), 'fr-en');
+  assert.equal(way('Translate notices into Hindi'), 'en-hi');
+  assert.equal(way('Translate into English from German'), 'de-en');
+  assert.equal(way('Hindi se English me anuvad'), 'hi-en');
+  assert.equal(way('Translate my letters'), null);
+  const mt = (id, o = {}) => model({ id, pipeline_tag: 'translation', tags: ['license:mit'], ...o });
+  const r = recommend(answers({ goal: 'Translate contracts from German to English' }), [mt('google-t5/t5-small', { downloads: 9e7 }), mt('H/opus-mt-en-de', { downloads: 9e6 }), mt('H/opus-mt-de-en'), mt('x/unsure', { downloads: 9e6 })]);
+  assert.deepEqual(r.picks.map((p) => p.id), ['H/opus-mt-de-en', 'x/unsure']);
+  assert.equal(r.removed.language, 2);
+  assert.match(r.picks[1].cautions.join(), /does not say whether it translates German to English/);
+});
+test('models with fixed labels must suit the subject', () => {
+  const c = (id, o = {}) => model({ id, pipeline_tag: 'text-classification', tags: ['license:mit'], ...o });
+  const pool = [c('a/sms-spam-detector', { downloads: 2e4 }), c('b/film-sentiment', { downloads: 9e6 }), c('c/bart-mnli', { pipeline_tag: 'zero-shot-classification', downloads: 1e6 }), c('d/reranker-large', { downloads: 9e7 })];
+  const ids = (goal) => recommend(answers({ field: 'Security', goal }), pool).picks.map((p) => p.id);
+  assert.deepEqual(ids('Detect spam emails'), ['a/sms-spam-detector', 'c/bart-mnli', 'b/film-sentiment']);
+  assert.equal(ids('Sort support tickets by topic')[0], 'c/bart-mnli');
+  assert.equal(ids('Sort reviews by sentiment')[0], 'b/film-sentiment');
+});
+test('only words from our own list are sent', () => {
+  const sent = JSON.stringify(buildQueries(answers({ field: 'Security', goal: 'Detect helmets worn by secretname at secretplace' })));
+  assert.match(sent, /helmet/);
+  assert.ok(!sent.includes('secret'));
 });
 
 test('returns at most three distinct models', () => {
@@ -159,7 +205,11 @@ test('our own test results change the order and are explained', () => {
   assert.match(r.picks[2].cautions.join(), /2 of 12/);
   assert.equal(r.picks[1].test, null, 'another author’s model of the same name does not share its result');
   assert.equal(r.tested, 2);
-  // Results for written answers say nothing about other tasks or fields.
-  assert.equal(recommend(answers({ field: 'Beekeeping' }), models, [result('a/strong', 11)]).testField, null);
+  // Other fields use every question we asked, since they check general skills.
+  const all = { ...result('a/strong', 11), fields: { law: result('', 12).fields.law, retail: result('', 6).fields.law } };
+  const bees = recommend(answers({ field: 'Beekeeping' }), models, [all]);
+  assert.equal(bees.testField, 'general');
+  assert.match(bees.picks.find((p) => p.id === 'a/strong').reasons.join(), /18 of 24 of our test questions/);
+  // Results for written answers say nothing about other tasks.
   assert.equal(recommend(answers({ field: 'Law', goal: 'Redact names' }), models, [result('a/strong', 11)]).testField, null);
 });

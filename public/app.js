@@ -264,11 +264,12 @@ function setOpen(models, open) {
 const allModels = () => [...$('sheet').children];
 wide.addEventListener('change', () => { if (wide.matches) setOpen(allModels(), allModels().some((m) => m.classList.contains('open'))); });
 
+const ALL_QUESTIONS = new Map(Object.values(QUESTIONS).flat().map((q) => [q.id, q]));
 function showAnswers(name, test, field) {
   $('answers-title').textContent = `${name}: ${test.right} of ${test.total} correct`;
-  $('answers-about').textContent = `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field} questions once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
+  $('answers-about').textContent = `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'law, education and retail questions' : `${field} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
   $('answers-list').replaceChildren(...test.answers.map((a) => {
-    const q = QUESTIONS[field].find((x) => x.id === a.id);
+    const q = ALL_QUESTIONS.get(a.id);
     return el('li', { className: a.correct ? 'right' : 'wrong' },
       el('h3', { textContent: q.skill }), el('p', { className: 'question', textContent: q.ask }),
       facts([[a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct ? [] : [['Expected', q.right]])]));
@@ -281,11 +282,12 @@ $('answers-close').onclick = () => $('answers').close();
 // A click on the dark area outside the dialog closes it.
 $('answers').onclick = (e) => { if (e.target === $('answers')) $('answers').close(); };
 
+const testName = (field) => (field === 'general' ? 'Our tests' : `Our ${field} test`);
 function drawTest(name, test, field) {
-  const title = `Our ${field} test`;
+  const title = testName(field);
   if (!test) return block(title, el('p', { className: 'none', textContent: 'Not tested yet' }));
-  const marks = el('div', { className: 'marks' }, ...test.answers.map((a) => el('i', { className: a.correct ? 'used' : 'free' })));
-  [...marks.children].forEach((n, i) => n.style.setProperty('--i', String(i)));
+  const marks = el('div', { className: test.total > 12 ? 'marks tall' : 'marks' }, ...test.answers.map((a) => el('i', { className: a.correct ? 'used' : 'free' })));
+  [...marks.children].forEach((n, i) => n.style.setProperty('--i', String(i % 12)));
   marks.setAttribute('aria-hidden', 'true');
   const see = el('button', { type: 'button', className: 'quiet see', textContent: 'See its answers', ariaLabel: `See the answers from ${name}` });
   see.onclick = () => showAnswers(name, test, field);
@@ -331,7 +333,7 @@ function drawResults(data) {
   $('reading-note').textContent = chosen ? 'You chose this task.' : data.task.sure ? 'Read from your goal. Change it if it’s wrong.' : 'We could not tell from your goal, so this is a guess. Please check it.';
   $('sheet').style.setProperty('--count', String(Math.max(n, 1)));
   $('sheet').style.setProperty('--rows', String(data.testField ? 7 : 6));
-  searchedText = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested || 'none'} of them on ${data.testField} questions.` : 'We have not run our own tests for this field and task yet.'}`;
+  searchedText = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested || 'none'} of them${data.testField === 'general' ? ', on law, education and retail questions' : ` on ${data.testField} questions`}.` : 'We have not run our own tests for this task yet.'}`;
   const shared = { reasons: inAll(data.picks, 'reasons'), cautions: inAll(data.picks, 'cautions') };
   const best = standouts(data.picks);
   $('shared').replaceChildren(...(shared.reasons.length ? [el('span', { className: 'strong', textContent: `${n === 3 ? 'All three' : 'Both'}: ` }), shared.reasons.join(' ')] : []));
@@ -339,7 +341,7 @@ function drawResults(data) {
   $('before').hidden = !n;
   $('cautions').replaceChildren(...[data.caution, data.task.note, ...shared.cautions].map((t) => el('li', { textContent: t })));
   const r = data.removed;
-  const removed = [[r.licence, 'with a non-commercial licence'], [r.hardware, 'too large for your laptop'], [r.budget, 'too large for one rented graphics card']].filter(([c]) => c);
+  const removed = [[r.language, 'that translate other languages or the wrong way'], [r.licence, 'with a non-commercial licence'], [r.hardware, 'too large for your laptop'], [r.budget, 'too large for one rented graphics card']].filter(([c]) => c);
   $('removed').textContent = removed.length ? `Left out ${removed.map(([c, t]) => `${c} ${t}`).join(', ')}.` : '';
   $('empty').hidden = n > 0;
   if (!n) {

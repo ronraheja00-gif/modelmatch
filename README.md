@@ -56,8 +56,8 @@ GitHub Pages is not allowed for sites that mainly sell things or offer paid soft
 
 ## How it works
 
-1. Keywords turn the goal into one of 13 tasks. You can correct the task on the results page.
-2. Your browser searches Hugging Face for that task, for the field, and for a language if you named one. The goal text itself is not sent.
+1. Keywords turn the goal into one of 20 tasks. You can correct the task on the results page.
+2. Your browser searches Hugging Face for that task and field, and for a language or subject it recognises, such as “helmet”. Those words come from fixed lists in the code. The goal text itself is not sent.
 3. Models that break a hard limit are removed: a non-commercial licence for commercial use, or too large when it must run on your laptop.
 4. The rest are ordered by task, field, language, laptop fit, licence and popularity.
 
@@ -75,7 +75,8 @@ Laptop estimates are rules of thumb, and licence summaries are not legal advice.
 - Copying new test results into the site is a manual step.
 - Law and education searches often return general models, because the specialist ones found have few users. The field then changes the warnings more than the picks.
 - Field matching looks only at a model's name and tags, so a good model with a sparse listing can be missed.
-- Goals are read with English keywords. Goals in other languages need the task chosen by hand.
+- Goals are read with keywords in English, Hindi and Hindi typed in English letters. Goals in other languages need the task chosen by hand.
+- Subjects are recognised from a list of about 30, in English. Others fall back to general models.
 - Models without size metadata get an "Unknown" laptop estimate, even if their name suggests a size.
 - The app does not check that a 4-bit version really exists, or what renting a graphics card costs.
 - Some classifiers suit the task but not the subject. A search for sorting fish photos can suggest a bird classifier.

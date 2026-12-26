@@ -13,7 +13,10 @@ export function modelNeeds(model, isGenerator) {
   const tags = model.tags ?? [];
   const isGguf = tags.includes('gguf') || positive(model.gguf?.total);
   if (isGguf) {
-    const params = positive(model.gguf?.total) ? model.gguf.total : null;
+    const total = positive(model.gguf?.total) ? model.gguf.total : null;
+    // Some listings report only a small helper file. A name that claims far more shows the count is not the whole model.
+    const claimed = Number(/(?:^|[-_])(\d+(?:\.\d+)?)b(?:[-_.]|$)/i.exec(model.id?.split('/').pop() ?? '')?.[1]) * 1e9;
+    const params = total && claimed > total * 2 ? null : total;
     return { params, publishedGB: null, compactGB: params ? (params * 0.5 * OVERHEAD) / GB : null };
   }
   const byType = Object.entries(model.safetensors?.parameters ?? {}).filter(([, n]) => positive(n));

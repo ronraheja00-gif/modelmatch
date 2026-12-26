@@ -1,53 +1,77 @@
 // Order matters: earlier tasks win ties.
 export const TASKS = [
   { id: 'speech-to-text', label: 'Turn speech into text', tags: ['automatic-speech-recognition'],
-    keywords: ['transcri', 'speech to text', 'dictation', 'subtitle', 'caption video', 'meeting notes', 'voice notes', 'recordings?\\b'],
+    keywords: ['transcri', 'speech to text', 'dictation', 'subtitle', 'caption video', 'meeting notes', 'voice notes', 'recordings?\\b', 'captions?\\b.*\\bvideo', 'subtitl', '(audio|recording|awaa?z|bol(na|kar|i))\\b.*\\b(likh|text)', '(बोल|ऑडियो|रिकॉर्डिंग|भाषण).*(लिख|टेक्स्ट)'],
     note: 'Test it on your own recordings. Accents and background noise change accuracy.' },
   { id: 'text-to-speech', label: 'Read text aloud', tags: ['text-to-speech'],
-    keywords: ['text to speech', 'read aloud', 'read .*aloud', 'voice ?over', 'narrat', 'audiobook'],
+    keywords: ['text to speech', 'read aloud', 'read .*aloud', 'voice ?over', 'narrat', 'audiobook', 'text\\b.*\\bawaa?z', 'padh ?kar suna', 'पढ़ ?कर सुना', 'आवाज़? में (पढ़|बदल)'],
     note: 'Get permission before copying anyone’s voice.' },
+  { id: 'music', label: 'Make music or sounds', tags: ['text-to-audio'],
+    keywords: ['(?!.*\\babout\\b)(generat|creat|make|compos|write|produc)\\w*\\b.*\\b(music|songs?|tunes?|jingles?|beats?|sound effects?)\\b', '(music|gaana|gana|sangeet)\\b.*\\bban', 'संगीत', 'गाना'],
+    note: 'Check who may use the output. Music models can have extra rules for commercial work.' },
+  { id: 'audio-clean', label: 'Clean up or separate audio', tags: ['audio-to-audio'],
+    keywords: ['(remov|reduc|clean|cancel)\\w*\\b.*\\b(noise|echo|hiss|audio|recording|voice)', 'noise (removal|reduction|cancel)', 'denois', '(separat|isolat)\\w*\\b.*\\b(voice|vocal|speaker|audio|music|instrument)'],
+    note: 'Some models here change a voice or answer speech with speech. Check the model page before you download.' },
+  { id: 'sound-classify', label: 'Recognise sounds', tags: ['audio-classification'],
+    keywords: ['(identif|classif|recogni|detect|sort)\\w*\\b.*\\b(sounds?|birdsong|calls|noises?|audio|voices?)\\b', 'emotion\\b.*\\b(voice|speech|calls?)'],
+    note: 'Many of these know a fixed list of sounds. Check that yours are on it.' },
+  { id: 'video-create', label: 'Create videos', tags: ['text-to-video', 'image-to-video'],
+    keywords: ['(?!.*\\babout\\b)(generat|creat|make|produc|turn)\\w*\\b.*\\b(videos?|clips?|animations?|reels?)\\b', 'text to video', 'image to video', 'animate\\b', '(video|reel)s?\\b.*\\bban', 'वीडियो'],
+    note: 'Making video needs far more memory than the model file alone. Most laptops are too slow for it.' },
   { id: 'translation', label: 'Translate text', tags: ['translation'],
-    keywords: ['translat'], note: 'Many translation models cover a single language pair. Check it handles yours, in the right direction.' },
+    keywords: ['translat', 'anuvad', 'anuwad', 'tarjuma', 'अनुवाद', 'भाषांतर', 'भाषा.*(बदल|कर)'], note: 'Many translation models cover a single language pair. Check it handles yours, in the right direction.' },
   { id: 'forecast', label: 'Forecast numbers', tags: ['time-series-forecasting'],
-    keywords: ['forecast', 'predict (sales|demand|stock|revenue|attendance|price)', 'time series', 'demand planning'],
+    keywords: ['forecast', 'predict (sales|demand|stock|revenue|attendance|price)', 'time series', 'demand planning', '(agle|aane ?wal)\\w*\\b.*\\b(mahin|hafte|saal|sales|bikri)', 'anuma+n', 'पूर्वानुमान', '(बिक्री|मांग).*अनुमान'],
     note: 'Compare it with a simple baseline, such as last year’s figures, before relying on it.' },
+  { id: 'table-predict', label: 'Predict from a table', tags: ['tabular-classification', 'tabular-regression'],
+    keywords: ['predict', 'churn', 'credit scor', 'risk scor', '(from|in) (a |my |our )?(table|spreadsheet|excel|csv)'],
+    note: 'You need a table of past examples where the answer is already known.' },
+  { id: 'background', label: 'Remove image backgrounds', tags: ['image-segmentation'],
+    keywords: ['(remov|cut|eras|delet|replac)\\w*\\b.*\\bbackgrounds?\\b', '(remov|cut|eras|delet|replac)\\w*\\b.*\\bbackgrounds?\\b.*(photo|image|picture)', 'background (removal|remov)', 'background\\b.*\\bhata'],
+    note: 'Check hair, glass and shadows. These are the hardest edges to cut out.' },
+  { id: 'image-edit', label: 'Edit images', tags: ['image-to-image'],
+    keywords: ['(edit|retouch|restor|enhanc|upscal|sharpen|colou?ri[sz])\\w*\\b.*\\b(images?|photos?|pictures?)', '(remov|replac|chang)\\w*\\b.*\\bobjects?\\b.*\\b(photo|image|picture)'],
+    note: 'Compare the result with the original. Edits can change details you did not ask about.' },
   { id: 'image-create', label: 'Create images', tags: ['text-to-image'],
-    keywords: ['(generate|create|make|design|draw)\\b.*\\b(image|picture|photo|illustration|poster|logo|artwork)', 'text to image', 'illustrat'],
+    keywords: ['(generate|create|make|design|draw)\\b.*\\b(image|picture|photo|illustration|poster|logo|artwork)', 'text to image', 'illustrat', '(photo|tasveer|tasvir|image|logo|poster|chitra)s?\\b.*\\bban', '(चित्र|तस्वीर|फोटो|पोस्टर).*(बना|तैयार)'],
     note: 'Check generated images for errors before publishing them.' },
-  { id: 'image-detect', label: 'Find objects in images', tags: ['object-detection'],
-    keywords: ['object detection', 'detect\\b.*\\b(image|photo|shelf|shelves|camera|object)', 'count\\b.*\\b(items|products|people|objects)', 'shelf', 'shelves'],
-    note: 'Detectors only find the object types they were trained on. Check that list first.' },
+  { id: 'image-detect', label: 'Find objects in images', tags: ['object-detection', 'zero-shot-object-detection'],
+    keywords: ['object detection', '(detect|find|spot|count|locate|track)\\w*\\b.*\\b(helmets?|faces?|people|persons?|workers|vehicles?|cars?|plates?|animals?|cows?|cattle|sheep|weeds?|footage|cctv|cameras?)\\b', '(count|find|spot|locate)\\w*\\b.*\\b(images?|photos?|pictures?)\\b', 'gin(na|ti|o)?\\b.*\\bphoto', 'photo\\b.*\\bgin', 'detect\\b.*\\b(image|photo|shelf|shelves|camera|object)', 'count\\b.*\\b(items|products|people|objects)', 'shelf', 'shelves'],
+    note: 'Most detectors only find the object types they were trained on. Check that list first.' },
   { id: 'image-read', label: 'Understand images or scans', tags: ['image-text-to-text', 'image-to-text'],
-    keywords: ['ocr', 'scann', 'handwrit', 'receipt', 'invoice', '(describe|read|caption|understand)\\b.*\\b(image|photo|picture|diagram)'],
+    keywords: ['ocr', 'scann', 'handwrit', 'receipt', 'invoice', '(describe|read|caption|understand)\\b.*\\b(image|photo|picture|diagram)', 'digiti[sz]', '(photo|image|tasveer|bill|parchi)\\b.*\\b(padh|samajh)', '(हस्तलिखित|रसीद|बिल|स्कैन)'],
     note: 'Check extracted numbers and names against the original.' },
   { id: 'image-classify', label: 'Sort images', tags: ['image-classification', 'zero-shot-image-classification'],
-    keywords: ['(classif|sort|categori[sz]|label|tag)\\w*\\b.*\\b(image|photo|picture)'],
+    keywords: ['(classif|sort|categori[sz]|label|tag)\\w*\\b.*\\b(image|photo|picture)', '(identif|recogni)\\w*\\b.*\\b(images?|photos?|pictures?)', '(detect|find|spot|classif|identif|check)\\w*\\b.*\\b(x ?rays?|mris?|ct scans?)\\b', '(photo|tasveer)\\b.*\\b(pehcha?n|chhant)', '(फोटो|तस्वीर).*(पहचान|छांट)'],
     note: 'Many image classifiers have fixed labels. Check they match your categories.' },
   { id: 'summarise', label: 'Summarise text', tags: ['summarization', 'text-generation'],
-    keywords: ['summar', 'condense', 'shorten', 'key points', 'digest'],
+    keywords: ['summar', 'condense', 'shorten', 'key points', 'digest', 'saransh', 'chh?ota kar', 'khulasa', 'सारांश', 'संक्षेप', 'संक्षिप्त'],
     note: 'Summaries can leave out or invent details. Compare them with the source.' },
   { id: 'search', label: 'Search documents by meaning', tags: ['sentence-similarity', 'feature-extraction'],
-    keywords: ['search', 'find similar', 'find relevant', 'semantic', 'retriev', 'look ?up', 'duplicate', 'recommend', 'embedding'],
+    keywords: ['search', 'find similar', 'find relevant', 'semantic', 'retriev', 'look ?up', 'duplicate', 'recommend', 'embedding', '(document|file|kaagaz|kagaz)s?\\b.*\\b(khoj|dhoo?nd)', 'खोज', 'ढूंढ', 'ढूँढ'],
     note: 'This model turns text into searchable numbers. You also need somewhere to store and search them.' },
   { id: 'extract', label: 'Pull out names and details', tags: ['token-classification'],
-    keywords: ['extract', 'pull out', 'named entit', 'redact', 'anonymi', 'personal data', '\\bpii\\b'],
+    keywords: ['extract', 'pull out', 'named entit', 'redact', 'anonymi', 'personal data', '\\bpii\\b', '(naam|details?|jaankari)\\b.*\\bnikal', '(नाम|जानकारी|विवरण).*निकाल'],
     note: 'Each model recognises a fixed set of details. Check that yours are included.' },
   { id: 'classify', label: 'Sort or label text', tags: ['text-classification', 'zero-shot-classification'],
-    keywords: ['classif', 'categori[sz]', 'sentiment', '\\bsort', '\\blabel', '\\btag\\b', 'spam', 'triage', 'moderat', 'detect'],
+    keywords: ['classif', 'categori[sz]', 'sentiment', '\\bsort', '\\blabel', '\\btag\\b', 'spam', 'triage', 'moderat', 'detect', 'chh?a+nt', 'alag alag kar', 'topics?\\b', 'छांट', 'छाँट', 'वर्गीकरण', 'भावना'],
     note: 'Many classifiers have fixed labels. Check they match your categories.' },
   { id: 'write', label: 'Write, chat or answer questions', tags: ['text-generation'],
-    keywords: ['writ', 'draft', 'chat', 'answer', 'question', 'explain', 'generat', 'creat', 'assistant', 'tutor', 'quiz', 'lesson', 'email', 'descri', 'brainstorm', 'code', 'review', 'reply', 'plan'],
+    keywords: ['writ', 'draft', 'chat', 'answer', 'question', 'explain', 'generat', 'creat', 'assistant', 'tutor', 'quiz', 'lesson', 'email', 'descri', 'brainstorm', 'code', 'review', 'reply', 'plan', 'proofread', 'grammar', 'rewrite', 'maths?\\b', 'solve', 'compare', 'screen\\b', 'post', 'advice', 'likh', 'jawaa?b', 'sawaa?l', 'samjha', 'banao', 'banana', 'लिख', 'जवाब', 'सवाल', 'समझा', 'उत्तर', 'बना'],
     note: 'It can state wrong things confidently. Have a person check anything important.' },
 ];
 
 export const taskById = (id) => TASKS.find((t) => t.id === id);
 
-/** Read a goal with keyword rules. `sure` is false when nothing matched. */
+const pattern = (k) => new RegExp(/^(\\b|\()/.test(k) || /[^\x00-\x7f]/.test(k) ? k : `\\b${k}`);
+const MATCHERS = TASKS.map((task) => ({ task, tests: task.keywords.map(pattern) }));
+
+/** Read a goal with keyword rules, in English, Hindi or Hindi typed in English letters. `sure` is false when nothing matched. */
 export function detectTask(goal) {
-  const text = String(goal ?? '').toLowerCase().replace(/-/g, ' ');
+  const text = String(goal ?? '').normalize('NFC').toLowerCase().replace(/-/g, ' ');
   let best = null;
-  for (const task of TASKS) {
-    const hits = task.keywords.filter((k) => new RegExp(k.startsWith('\\b') || k.startsWith('(') ? k : `\\b${k}`).test(text)).length;
+  for (const { task, tests } of MATCHERS) {
+    const hits = tests.filter((re) => re.test(text)).length;
     // "write" keywords are broad, so any specific task beats them.
     const score = task.id === 'write' ? Math.min(hits, 1) * 0.5 : hits;
     if (score > (best?.score ?? 0)) best = { task, score };
@@ -59,10 +83,33 @@ const LANGUAGES = {
   hindi: 'hi', marathi: 'mr', gujarati: 'gu', tamil: 'ta', telugu: 'te', bengali: 'bn', bangla: 'bn', thai: 'th', hebrew: 'he', persian: 'fa', greek: 'el', czech: 'cs', swedish: 'sv', kannada: 'kn', malayalam: 'ml',
   punjabi: 'pa', urdu: 'ur', spanish: 'es', french: 'fr', german: 'de', portuguese: 'pt', italian: 'it', dutch: 'nl',
   arabic: 'ar', chinese: 'zh', japanese: 'ja', korean: 'ko', russian: 'ru', turkish: 'tr', vietnamese: 'vi',
-  indonesian: 'id', swahili: 'sw', polish: 'pl', ukrainian: 'uk',
+  indonesian: 'id', swahili: 'sw', polish: 'pl', ukrainian: 'uk', finnish: 'fi', danish: 'da', norwegian: 'no', hungarian: 'hu', romanian: 'ro', nepali: 'ne', assamese: 'as', odia: 'or', sanskrit: 'sa',
+  'हिंदी': 'hi', 'हिन्दी': 'hi', 'मराठी': 'mr', 'गुजराती': 'gu', 'तमिल': 'ta', 'तेलुगु': 'te', 'बंगाली': 'bn', 'पंजाबी': 'pa', 'उर्दू': 'ur', 'संस्कृत': 'sa', 'अंग्रेजी': 'en', 'अंग्रेज़ी': 'en', angrezi: 'en', english: 'en',
 };
+const NAMES = new Map(Object.entries(LANGUAGES).filter(([w]) => /^[a-z]+$/.test(w) && w !== 'bangla' && w !== 'angrezi').map(([w, code]) => [code, w[0].toUpperCase() + w.slice(1)]));
+export const languageName = (code) => NAMES.get(code) ?? code;
+const words = (text) => String(text ?? '').normalize('NFC').toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? [];
+const named = (text) => words(text).filter((w) => Object.hasOwn(LANGUAGES, w)).map((w) => LANGUAGES[w]);
+
+/** The first language named, other than English. A goal typed in Hindi script counts as Hindi. */
 export function detectLanguage(goal) {
-  const words = String(goal ?? '').toLowerCase().match(/[a-z]+/g) ?? [];
-  const name = words.find((w) => Object.hasOwn(LANGUAGES, w));
-  return name ? { name: name[0].toUpperCase() + name.slice(1), code: LANGUAGES[name] } : null;
+  const code = named(goal).find((c) => c !== 'en') ?? (/[\u0900-\u097F]{2}/.test(goal ?? '') ? 'hi' : null);
+  return code ? { name: languageName(code), code } : null;
+}
+
+/** Which way to translate, or null when the goal does not say. One named language is paired with English. */
+export function detectPair(goal) {
+  const text = words(goal).join(' ');
+  const codes = [...new Set(named(goal))];
+  if (!codes.length || codes.length > 2) return null;
+  const at = (code, before) => Object.keys(LANGUAGES).some((w) => LANGUAGES[w] === code && new RegExp(`(^| )(${before}) ${w}( |$)`).test(text));
+  const [a, b] = codes;
+  if (!b) {
+    if (a === 'en') return null;
+    // "into Hindi" or "Hindi mein" is the target. "from Hindi" or "Hindi letters" is the source.
+    const target = at(a, 'to|into|in') || Object.keys(LANGUAGES).some((w) => LANGUAGES[w] === a && new RegExp(`(^| )${w} (mein|me|mai|में)( |$)`).test(text));
+    return target ? { from: 'en', to: a } : { from: a, to: 'en' };
+  }
+  // "into English from German" is the only common order that puts the target first.
+  return at(a, 'to|into') && at(b, 'from') ? { from: b, to: a } : { from: a, to: b };
 }
