@@ -1,0 +1,69 @@
+const BYTES = { F64: 8, I64: 8, U64: 8, F32: 4, I32: 4, U32: 4, F16: 2, BF16: 2, I16: 2, U16: 2, I8: 1, U8: 1, BOOL: 1,
+  F8_E4M3: 1, F8_E5M2: 1, F4: 0.5, I4: 0.5, U4: 0.5 };
+const OVERHEAD = 1.2;
+const GB = 1e9;
+const round = (n) => (n < 1 ? Math.max(0.1, Math.round(n * 10) / 10) : n < 10 ? Math.round(n * 10) / 10 : Math.round(n));
+const positive = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
+
+/** Memory needed to run a model. Fields are null when Hugging Face does not report enough. */
+export function modelNeeds(model, isGenerator) {
+  const tags = model.tags ?? [];
+  const isGguf = tags.includes('gguf') || positive(model.gguf?.total);
+  if (isGguf) {
+    const params = positive(model.gguf?.total) ? model.gguf.total : null;
+    return { params, publishedGB: null, compactGB: params ? (params * 0.5 * OVERHEAD) / GB : null };
+  }
+  const byType = Object.entries(model.safetensors?.parameters ?? {}).filter(([, n]) => positive(n));
+  const total = positive(model.safetensors?.total) ? model.safetensors.total : byType.reduce((s, [, n]) => s + n, 0);
+  if (!total) return { params: null, publishedGB: null, compactGB: null };
+  const known = byType.length > 0 && byType.every(([t]) => t in BYTES);
+  const publishedGB = known ? (byType.reduce((s, [t, n]) => s + n * BYTES[t], 0) * OVERHEAD) / GB : null;
+  // Already-compressed files store packed numbers, so their counts are not parameter counts.
+  const quantised = tags.some((t) => /^(gptq|awq|bitsandbytes|[2-8]-bit|fp8|compressed-tensors|exl[23])$/.test(t)) ||
+    /[-_](gptq|awq|bnb|[2-8]-?bit|int[48]|fp8)\b/i.test(model.id ?? '');
+  return { params: quantised ? null : total, publishedGB, compactGB: isGenerator && !quantised ? (total * 0.5 * OVERHEAD) / GB : null };
+}
+
+/** Memory left for a model after the system takes its share. Null when unknown. */
+export function laptopMemory({ ram, gpu }) {
+  const ramGB = Number(ram) || null;
+  const usableRam = ramGB ? ramGB - Math.max(3, ramGB * 0.25) : null;
+  const vram = /^nvidia-(\d+)$/.exec(gpu ?? '');
+  return { usableRam, usableGpu: vram ? Number(vram[1]) * 0.9 : gpu === 'apple' ? usableRam : null };
+}
+
+export function estimateFit(needs, hardware) {
+  const { usableRam, usableGpu } = laptopMemory(hardware);
+  const base = { needGB: null, availableGB: null, where: null, compact: false };
+  const smallest = Math.min(needs.publishedGB ?? Infinity, needs.compactGB ?? Infinity);
+  if (smallest === Infinity) {
+    return { ...base, status: 'unknown', label: 'Unknown', detail: 'Hugging Face does not report enough about this model’s size to estimate.' };
+  }
+  const bestKnown = Math.max(usableRam ?? 0, usableGpu ?? 0);
+  const result = (status, label, needGB, availableGB, where, compact, detail) =>
+    ({ status, label, needGB: round(needGB), availableGB: availableGB ? round(availableGB) : null, where, compact, detail });
+  const isCompact = (n) => n === needs.compactGB && n !== needs.publishedGB;
+
+  const options = [needs.publishedGB, needs.compactGB].filter((n) => n !== null);
+  for (const need of options) {
+    if (usableGpu && need <= usableGpu) {
+      const c = isCompact(need);
+      return result(c ? 'compact' : 'yes', c ? 'Likely, as a 4-bit version' : 'Likely yes', need, usableGpu, 'gpu', c,
+        c ? 'It should fit in graphics memory if a 4-bit version is available. Quality can drop a little.' : 'It should fit in graphics memory at its published size.');
+    }
+  }
+  // Without a suitable GPU the processor does the work. Large models still run, only slowly.
+  for (const need of options) {
+    if (usableRam && need <= usableRam) {
+      const c = isCompact(need);
+      const slow = need > 3;
+      return result(slow ? 'slow' : c ? 'compact' : 'yes', slow ? (c ? 'Slowly, as a 4-bit version' : 'Yes, but slowly') : c ? 'Likely, as a 4-bit version' : 'Likely yes',
+        need, usableRam, 'ram', c,
+        `It should fit in main memory${c ? ' if a 4-bit version is available' : ''}.${slow ? ' Expect slow responses without a suitable graphics chip.' : ''}`);
+    }
+  }
+  if (!usableRam) {
+    return result('unknown', 'Unknown', smallest, null, null, isCompact(smallest), 'Tell us your laptop’s memory to get an estimate.');
+  }
+  return result('no', 'Unlikely', smallest, bestKnown, usableGpu > usableRam ? 'gpu' : 'ram', isCompact(smallest), 'It needs more memory than your laptop can spare.');
+}

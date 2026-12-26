@@ -12,7 +12,7 @@ Recommend up to three Hugging Face models for a person's field, goal and constra
 ## Steps
 
 1. [x] Plan and first decisions
-2. [ ] Task detection, field profiles, licence rules, laptop estimate, ranking, with unit tests
+2. [x] Task detection, field profiles, licence rules, laptop estimate, ranking, with unit tests
 3. [ ] Hugging Face client and server, with tests against a fake Hub
 4. [ ] Interface: two question steps, then a side-by-side comparison
 5. [ ] Browser tests on phone and computer sizes, screenshots reviewed

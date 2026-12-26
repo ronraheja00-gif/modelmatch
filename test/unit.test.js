@@ -1,0 +1,121 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { detectTask, detectLanguage, TASKS } from '../public/lib/tasks.js';
+import { PROFILES, resolveField } from '../public/lib/profiles.js';
+import { classifyLicence } from '../src/licence.js';
+import { modelNeeds, estimateFit, laptopMemory } from '../src/hardware.js';
+import { recommend, family, isUsable } from '../src/recommend.js';
+
+const answers = (o = {}) => ({ field: 'Retail', goal: 'Write product descriptions', budget: 'flexible', ram: '16', gpu: 'none', privacy: 'any', commercial: 'yes', ...o });
+const model = (o = {}) => ({ id: 'example/chat-1b', pipeline_tag: 'text-generation', tags: ['conversational', 'license:apache-2.0'], downloads: 1000,
+  safetensors: { parameters: { BF16: 1e9 }, total: 1e9 }, ...o });
+const sized = (id, n, o = {}) => model({ id, safetensors: { parameters: { BF16: n }, total: n }, ...o });
+
+test('goals map to the expected tasks', () => {
+  for (const [goal, id] of Object.entries({
+    'Sort customer reviews by sentiment': 'classify', 'Write product descriptions': 'write', 'Forecast weekly sales': 'forecast',
+    'Draft lesson plans and quizzes': 'write', 'Transcribe recorded lectures': 'speech-to-text', 'Summarise long readings': 'summarise',
+    'Search case files by meaning': 'search', 'Summarise contracts': 'summarise', 'Redact personal details from documents': 'extract',
+    'Translate notices into Hindi': 'translation', 'Create images for posters': 'image-create', 'Classify photos of leaves': 'image-classify',
+    'Count products on shelves': 'image-detect', 'Read handwritten forms': 'image-read', 'Answer customer questions': 'write',
+  })) assert.equal(detectTask(goal).task.id, id, goal);
+});
+test('an unclear goal is flagged, not guessed silently', () => assert.equal(detectTask('blah').sure, false));
+test('every profile example is understood', () => {
+  for (const p of PROFILES) for (const e of p.examples) assert.ok(detectTask(e).sure, e);
+  assert.equal(new Set(TASKS.map((t) => t.id)).size, TASKS.length);
+});
+test('fields: profiles, aliases and anything else', () => {
+  assert.equal(resolveField('Online shop').id, 'retail');
+  assert.equal(resolveField('High school teacher').id, 'education');
+  assert.equal(resolveField('Legal aid').id, 'law');
+  assert.deepEqual(resolveField('Marine biology'), { id: 'other', label: 'Marine biology', examples: [], terms: ['marine', 'biology'], caution: resolveField('x').caution });
+  assert.match(resolveField('Nursing').caution, /diagnosis/);
+  assert.equal(resolveField('Lawn care').id, 'other');
+});
+test('language detection', () => {
+  assert.equal(detectLanguage('Chat in Marathi').code, 'mr');
+  assert.equal(detectLanguage('constructor'), null);
+});
+
+test('licences', () => {
+  const s = (license, license_name) => classifyLicence({ cardData: { license, license_name } }).status;
+  assert.equal(s('apache-2.0'), 'yes');
+  assert.equal(s('cc-by-nc-4.0'), 'no');
+  assert.equal(s('llama3.1'), 'conditional');
+  assert.equal(s('creativeml-openrail-m'), 'conditional');
+  assert.equal(s('gpl-3.0'), 'conditional');
+  assert.equal(s('other', 'acme-terms'), 'unknown');
+  assert.equal(s('other', 'acme-non-commercial'), 'no');
+  assert.equal(s(['mit', 'cc-by-nc-4.0']), 'no');
+  assert.equal(s('something-new'), 'unknown');
+  assert.equal(classifyLicence({}).status, 'unknown');
+  assert.equal(classifyLicence({ tags: ['license:mit'] }).status, 'yes');
+});
+
+test('model memory uses reported metadata only', () => {
+  const n = modelNeeds(sized('a/b', 7e9), true);
+  assert.ok(Math.abs(n.publishedGB - 16.8) < 0.01 && Math.abs(n.compactGB - 4.2) < 0.01);
+  assert.deepEqual(modelNeeds({ id: 'a/some-7B' }, true), { params: null, publishedGB: null, compactGB: null });
+  assert.equal(modelNeeds(sized('a/b', 1e9), false).compactGB, null);
+  const q = modelNeeds(sized('a/b-AWQ', 1e9), true);
+  assert.equal(q.params, null); assert.equal(q.compactGB, null);
+  const g = modelNeeds({ id: 'a/b-GGUF', tags: ['gguf'], gguf: { total: 7e9 } }, true);
+  assert.equal(g.publishedGB, null); assert.equal(g.params, 7e9);
+  assert.equal(modelNeeds({ safetensors: { parameters: { MYSTERY: 5 }, total: 5 } }, false).publishedGB, null);
+});
+test('laptop estimate', () => {
+  const fit = (n, ram, gpu) => estimateFit(modelNeeds(sized('a/b', n), true), { ram, gpu }).status;
+  assert.equal(laptopMemory({ ram: '16', gpu: 'none' }).usableRam, 12);
+  assert.equal(fit(5e8, '8', 'none'), 'yes');
+  assert.equal(fit(7e9, '16', 'none'), 'slow');
+  assert.equal(fit(7e9, '16', 'nvidia-8'), 'compact');
+  assert.equal(fit(7e9, '32', 'apple'), 'yes');
+  assert.equal(fit(70e9, '16', 'none'), 'no');
+  assert.equal(fit(1e9, 'unknown', 'unknown'), 'unknown');
+  assert.equal(fit(1e9, 'unknown', 'nvidia-8'), 'yes');
+  assert.equal(fit(70e9, 'unknown', 'nvidia-8'), 'unknown');
+  const unknown = estimateFit(modelNeeds({}, true), { ram: '16', gpu: 'none' });
+  assert.equal(unknown.status, 'unknown'); assert.equal(unknown.needGB, null);
+});
+
+test('returns at most three distinct models', () => {
+  const r = recommend(answers(), [model(), model(), model({ id: 'other/chat-1b-GGUF' }), sized('a/two', 1e9), sized('a/three', 1e9), sized('a/four', 1e9)]);
+  assert.equal(r.picks.length, 3);
+  assert.equal(new Set(r.picks.map((p) => family(p.id))).size, 3);
+  assert.ok(!('score' in r.picks[0]));
+});
+test('commercial use removes non-commercial licences', () => {
+  const nc = model({ cardData: { license: 'cc-by-nc-4.0' } });
+  assert.deepEqual([recommend(answers(), [nc]).picks.length, recommend(answers(), [nc]).removed.licence], [0, 1]);
+  assert.equal(recommend(answers({ commercial: 'no' }), [nc]).picks.length, 1);
+});
+test('unknown licence stays visible with a warning and ranks lower', () => {
+  const r = recommend(answers(), [model({ id: 'a/no-licence', tags: ['conversational'], downloads: 5e6 }), model()]);
+  assert.equal(r.picks[0].id, 'example/chat-1b');
+  assert.equal(r.picks[1].licence.name, 'Unknown');
+  assert.match(r.picks[1].cautions.join(), /confirmed the licence/);
+});
+test('device privacy and zero budget remove models that do not fit', () => {
+  const big = sized('a/big', 70e9);
+  assert.equal(recommend(answers({ privacy: 'device' }), [big]).removed.hardware, 1);
+  assert.equal(recommend(answers({ budget: 'free' }), [big]).removed.hardware, 1);
+  assert.equal(recommend(answers({ budget: 'small' }), [big]).removed.budget, 1);
+  assert.equal(recommend(answers(), [big]).picks[0].fit.status, 'no');
+});
+test('field and language matches are preferred and explained', () => {
+  const r = recommend(answers({ field: 'Law', goal: 'Draft letters in Hindi' }), [model(), model({ id: 'a/legal-1b', tags: ['conversational', 'license:mit', 'hi'] })]);
+  assert.equal(r.picks[0].id, 'a/legal-1b');
+  assert.match(r.picks[0].reasons.join(), /legal.*Hindi/);
+  assert.match(r.picks[1].cautions.join(), /Hindi support is unknown/);
+});
+test('add-ons, test models, bad ids and other tasks are left out', () => {
+  for (const o of [{ tags: ['lora'] }, { tags: ['base_model:adapter:x/y'] }, { library_name: 'peft' }, { id: 'x/tiny-random-llama' }, { id: 'x/y"onclick=' }, { private: true }])
+    assert.equal(isUsable(model(o)), false, JSON.stringify(o));
+  assert.equal(recommend(answers(), [model({ pipeline_tag: 'fill-mask' })]).picks.length, 0);
+});
+test('missing facts are null', () => {
+  const p = recommend(answers(), [{ id: 'a/bare', pipeline_tag: 'text-generation' }]).picks[0];
+  assert.deepEqual([p.needs.params, p.facts.downloads, p.facts.updated], [null, null, null]);
+  assert.equal(p.fit.status, 'unknown');
+});
