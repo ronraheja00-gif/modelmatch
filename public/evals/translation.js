@@ -20,7 +20,7 @@ export const TRANSLATION = {
   'hindi to english': set([
     ['he-hours', 'Keep the times', 'अस्पताल रात 9 बजे के बाद बंद रहता है।', 'The hospital is closed after 9 at night.', [/hospital/i, /\b9\b|nine/i, /clos|shut|not open/i, /after|past|from|clos\w+ at/i]],
     ['he-no', 'Keep the "not"', 'इस कमरे में मोबाइल फ़ोन ले जाना मना है।', 'Mobile phones are not allowed in this room.', [/phone|mobile/i, /room/i, /not allowed|prohibit|forbid|banned|not permitted|no mobile|cannot|can't|can’t|don't|do not/i]],
-    ['he-price', 'Keep the numbers', 'किराया 4,500 रुपये है, बिजली का बिल अलग है।', 'The rent is 4,500 rupees, and the electricity bill is separate.', [/rent|fare|hire/i, /4[, ]?500/, /electric|power/i, /separate|extra|different|not includ|excluded|apart|additional/i]],
+    ['he-price', 'Keep the numbers', 'किराया 4,500 रुपये है, बिजली का बिल अलग है।', 'The rent is 4,500 rupees, and the electricity bill is separate.', [/rent|fare|hire/i, /4,? ?500/, /electric|power/i, /separate|extra|different|not includ|excluded|apart|additional/i]],
     ['he-who', 'Keep who did what', 'माँ ने बेटी को चिट्ठी लिखी।', 'The mother wrote a letter to her daughter.', [/moth?er|\bmom|\bmum/i, /wrote|written/i, /daughter/i, /letter|note/i], /daughter wrote/i],
     ['he-day', 'Keep the day', 'बैठक मंगलवार को नहीं, बुधवार को होगी।', 'The meeting will be on Wednesday, not Tuesday.', [/meeting/i, /wednesday/i, /tuesday/i, /not|n['’]t|instead|rather/i], /not (be |take place |held |happen )*(on )?wednesday/i],
     ['he-after', 'Keep the order of steps', 'दवा खाना खाने के बाद लें।', 'Take the medicine after eating.', [/medicine|medication|drug|pill/i, /after/i, /food|meal|eat|lunch|dinner/i]],
@@ -48,7 +48,7 @@ export const TRANSLATION = {
   'marathi to english': set([
     ['me-hours', 'Keep the times', 'रुग्णालय रात्री 9 वाजल्यानंतर बंद असते.', 'The hospital is closed after 9 at night.', [/hospital/i, /\b9\b|nine/i, /clos|shut|not open/i, /after|past|from|clos\w+ at/i]],
     ['me-no', 'Keep the "not"', 'या खोलीत मोबाईल फोन नेण्यास मनाई आहे.', 'Mobile phones are not allowed in this room.', [/phone|mobile/i, /room/i, /not allowed|prohibit|forbid|banned|not permitted|no mobile|cannot|can't|can’t|don't|do not/i]],
-    ['me-price', 'Keep the numbers', 'भाडे 4,500 रुपये आहे, विजेचे बिल वेगळे आहे.', 'The rent is 4,500 rupees, and the electricity bill is separate.', [/rent|fare|hire/i, /4[, ]?500/, /electric|power/i, /separate|extra|different|not includ|excluded|apart|additional/i]],
+    ['me-price', 'Keep the numbers', 'भाडे 4,500 रुपये आहे, विजेचे बिल वेगळे आहे.', 'The rent is 4,500 rupees, and the electricity bill is separate.', [/rent|fare|hire/i, /4,? ?500/, /electric|power/i, /separate|extra|different|not includ|excluded|apart|additional/i]],
     ['me-who', 'Keep who did what', 'आईने मुलीला पत्र लिहिले.', 'The mother wrote a letter to her daughter.', [/mother|\bmom|\bmum/i, /wrote|written/i, /daughter|girl/i, /letter|note/i], /(daughter|girl) wrote/i],
     ['me-day', 'Keep the day', 'बैठक मंगळवारी नाही, बुधवारी होईल.', 'The meeting will be on Wednesday, not Tuesday.', [/meeting/i, /wednesday/i, /tuesday/i, /not|n['’]t|instead|rather/i], /not (be |take place |held |happen )*(on )?wednesday/i],
     ['me-after', 'Keep the order of steps', 'औषध जेवणानंतर घ्या.', 'Take the medicine after eating.', [/medicine|medication|drug|pill/i, /after/i, /food|meal|eat|lunch|dinner/i]],

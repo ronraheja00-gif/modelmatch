@@ -27,7 +27,7 @@ export function isUsable(m) {
   if (tags.some((t) => /^(lora|adapter|peft)$/i.test(t) || t.startsWith('base_model:adapter:')) || m.library_name === 'peft') return false;
   if (tags.some((t) => /^(not-for-all-audiences|uncensored|no-refusals|abliterated|nsfw)$/i.test(t)) || /uncensored|abliterated|heretic|nsfw/i.test(m.id)) return false;
   // Parts of a larger model, which do nothing useful alone.
-  if (/companion|decoder|vavae|[-_]vae|vocoder|bigvgan|codec|mmproj|text-encoder/i.test(m.id.split('/').pop())) return false;
+  if (/companion|decoder|vavae|[-_]vae|vocoder|bigvgan|codec|mmproj|text-encoder|forced-?aligner/i.test(m.id.split('/').pop())) return false;
   return !/tokenizer|tiny-random|internal-testing|(^|[/_-])(dummy|test-model)/i.test(m.id);
 }
 
@@ -86,6 +86,14 @@ export function findTest(id, field, tests) {
   // Search tests also record the place of the right passage.
   const first = answers?.[0]?.place ? answers.filter((a) => a.place === 1).length : null;
   return answers ? { repo: t.repo, file: t.file, date: t.date, answers, first, right: answers.filter((a) => a.correct).length, total: answers.length } : null;
+}
+
+/** The models that did best in the test for this goal, best first. Weak ones are left out. */
+export function testLeaders(answers, tests, limit) {
+  const field = testField(readBrief(answers), tests);
+  if (!field) return [];
+  return tests.map((t) => ({ repo: t.repo, base: t.base, test: findTest(t.repo, field, tests) })).filter(({ test }) => test && test.right / test.total >= 0.7)
+    .sort((a, b) => b.test.right / b.test.total - a.test.right / a.test.total).slice(0, limit);
 }
 
 const FIXED_LABELS = new Set(['classify', 'extract', 'image-classify', 'image-detect', 'sound-classify', 'audio-clean', 'background', 'speakers', 'make-3d']);

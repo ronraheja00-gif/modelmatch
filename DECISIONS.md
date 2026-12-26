@@ -49,3 +49,4 @@
 47. **Test recordings and pictures are our own.** A free computer voice reads the sentences and we drew the pictures, so no real person, bill or sign is in them. The site says real ones are harder.
 48. **Speech marking allows small spelling slips.** The test asks whether the facts survive (time, amount, name, not), so घंते for घंटे passes, but डाल for दाल does not, and Hindi written in another script fails.
 49. **Video and 3D models are matched by what they start from.** A goal that names a photo needs a model whose listing says it takes a picture. Others stay in the list with a caution, because listings can be incomplete.
+50. **The best eight models from the matching test join every search.** Hugging Face returns the most downloaded models, so a strong but newer one could be missed. They are then judged by the same rules as the rest.

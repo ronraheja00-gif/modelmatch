@@ -110,7 +110,8 @@ test('more kinds of task', () => {
   for (const [goal, id] of Object.entries({ 'Detect helmets on workers': 'image-detect', 'Identify plant disease from photos': 'image-classify', 'Make short videos from text': 'video-create',
     'Generate background music': 'music', 'Remove noise from audio': 'audio-clean', 'Remove background from product photos': 'background', 'Restore old photos': 'image-edit', 'Detect pneumonia in x-rays': 'image-classify', 'Predict delivery times': 'table-predict',
     'Make a lesson plan about music': 'write', 'Create captions for videos': 'speech-to-text', 'Identify birds from their calls': 'sound-classify', 'Solve maths problems': 'write',
-    'Remove furniture from room photos': 'image-edit', 'Add captions to photos': 'image-read', 'Make photos brighter': 'image-edit', 'Remove noise from a recording': 'audio-clean', 'Rank resumes for a job': 'search', 'Match invoices to payments': 'search', 'Extract totals from invoices': 'image-read' }))
+    'Remove furniture from room photos': 'image-edit', 'Add captions to photos': 'image-read', 'Make photos brighter': 'image-edit', 'Remove noise from a recording': 'audio-clean', 'Rank resumes for a job': 'search', 'Match invoices to payments': 'search', 'Extract totals from invoices': 'image-read',
+    'Read bills': 'image-read', 'Create invoices': 'write', 'Make charts from Excel': 'write', 'Design a sari': 'image-create', 'Gaane se vocals alag karna': 'audio-clean', 'Photo saaf karna': 'image-edit' }))
     assert.equal(detectTask(goal).task.id, id, goal);
 });
 test('translation direction', () => {
@@ -438,6 +439,17 @@ test('faster versions of one video model do not fill the list', () => {
   const make = (id) => model({ id, pipeline_tag: 'text-to-video', cardData: { license: 'apache-2.0' }, details: { siblings: [{ rfilename: 'model.safetensors', size: 1e9 }], info: null, copy: null } });
   const { picks } = recommend({ field: 'Retail', goal: 'Make a short video', ram: '16', gpu: 'none', budget: 'flexible', privacy: 'any', commercial: 'yes' }, ['a/Wan2.2-5B', 'b/FastWan2.2-5B', 'c/Wan2.2-5B-Turbo', 'd/Other-1B'].map(make));
   assert.equal(picks.length, 2);
+});
+test('a model that did well in our test is considered even when the search misses it', async () => {
+  const answers = (n) => Array.from({ length: 12 }, (_, i) => ({ id: `x${i}`, reply: '', correct: i < n }));
+  const tests = [['a/heard', 12], ['b/weak', 3], ['c/gone', 12]].map(([repo, n]) => ({ repo, file: null, date: '2026-12-26', fields: { speech: answers(n) } }));
+  const asked = [];
+  const make = (id) => ({ ...model({ id, pipeline_tag: 'automatic-speech-recognition', cardData: { license: 'mit' } }), siblings: [{ rfilename: 'model.safetensors', size: 1e9 }] });
+  const hub = { search: async () => ({ models: [make('d/popular')], partial: false }), copies: async () => [], details: async (id) => { asked.push(id); if (id === 'c/gone') throw new Error('404'); return make(id); } };
+  const r = await match({ field: 'Law', goal: 'Transcribe interviews', ram: '16', gpu: 'none', budget: 'flexible', privacy: 'any', commercial: 'yes' }, hub, tests);
+  assert.equal(r.picks[0].id, 'a/heard');
+  assert.ok(!asked.includes('b/weak'));
+  assert.equal(r.considered, 2);
 });
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',

@@ -51,3 +51,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - The memory estimate for picture goals includes the separate part that sees pictures.
 - The home page score table covers every kind of test: writing, search, sorting, translation, speech and pictures. Picking a model there shows that same test in its check.
 - Better goal reading for editing photos, ranking resumes and matching records. Video and 3D goals now separate models that start from a picture from those that start from words, and faster copies of one video model no longer fill the list.
+- Models that did well in our own test are looked up even when the Hugging Face search does not return them. More everyday goals are understood, such as reading bills or designing a sari.

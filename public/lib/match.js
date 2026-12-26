@@ -1,10 +1,12 @@
-import { recommend } from './recommend.js';
+import { recommend, testLeaders } from './recommend.js';
 import { ggufFiles } from './files.js';
 import { CHAT } from './tasks.js';
 import { family } from './names.js';
 
 // Each round can only bring in models not read before. The limit stops a long chain of failures.
 const ROUNDS = 8;
+// How many of the best models in our own test to look up when the search did not return them.
+const LEADERS = 8;
 // Runners-up whose size the search did not report may deserve a place, so a few of them are read too.
 const RUNNERS_UP = 6;
 
@@ -15,6 +17,9 @@ const RUNNERS_UP = 6;
 export async function match(answers, hub, tests = []) {
   const { models, partial } = await hub.search(answers);
   const byId = new Map(models.map((m) => [m.id, m]));
+  // A search returns the most downloaded models. A strong model in our test may be missing from it, and deserves the same look.
+  const missing = testLeaders(answers, await tests, LEADERS).filter((t) => !byId.has(t.repo) && !byId.has(t.base));
+  for (const found of await Promise.allSettled(missing.map((t) => hub.details(t.repo)))) if (found.value?.id) byId.set(found.value.id, found.value);
   let result = recommend(answers, [...byId.values()], await tests);
   let spare = RUNNERS_UP;
   for (let i = 0; i < ROUNDS; i++) {
