@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SORTING } from '../public/evals/sorting.js';
+import { TRANSLATION } from '../public/evals/translation.js';
 import { SEARCH } from '../public/evals/search.js';
 import { PROMPTS } from '../public/evals/prompts.js';
 import { detectTask, detectLanguage, detectPair, TASKS } from '../public/lib/tasks.js';
@@ -14,7 +15,7 @@ import { waysToRun } from '../public/lib/run.js';
 import { buildQueries } from '../public/lib/hf.js';
 import { parseName } from '../public/lib/names.js';
 import { fromHash, toHash } from '../public/lib/link.js';
-import { recommend, inspect, family, isUsable } from '../public/lib/recommend.js';
+import { translates, recommend, inspect, family, isUsable } from '../public/lib/recommend.js';
 
 const answers = (o = {}) => ({ field: 'Retail', goal: 'Write product descriptions', budget: 'flexible', ram: '16', gpu: 'none', privacy: 'any', commercial: 'yes', ...o });
 const model = (o = {}) => ({ id: 'example/chat-1b', pipeline_tag: 'text-generation', tags: ['conversational', 'license:apache-2.0'], downloads: 1000,
@@ -327,10 +328,33 @@ test('an instruction-tuned model counts as a chat model without the tag', () => 
   const r = recommend(answers(), ['a/thing-it', 'a/thing-base'].map((id) => model({ id, tags: ['license:apache-2.0'] })));
   assert.deepEqual(r.picks.map((p) => /chat model/.test(p.cautions.join())), [false, true]);
 });
+test('a translation model for the opposite direction is left out', () => {
+  const ways = (id, from, to) => translates(model({ id }), { from, to }, () => true);
+  assert.equal(ways('ai4bharat/indictrans2-en-indic-dist-200M', 'hi', 'en'), 'no');
+  assert.equal(ways('ai4bharat/indictrans2-indic-en-dist-200M', 'mr', 'en'), 'yes');
+  assert.equal(ways('ai4bharat/indictrans2-en-indic-dist-200M', 'en', 'fr'), 'no');
+  assert.equal(ways('a/translate-en-hil', 'hi', 'en'), 'no');
+  assert.equal(ways('a/translate-en-hi', 'en', 'hi'), 'yes');
+});
+test('runners-up with an unknown size are read too', async () => {
+  const sized = Array.from({ length: 4 }, (_, i) => model({ id: `a${i}/chat-${'wxyz'[i]}` }));
+  const hub = { search: async () => ({ models: [...sized, model({ id: 'b/hidden', downloads: 9e6, safetensors: undefined })] }), copies: async () => [],
+    details: async (id) => ({ siblings: id === 'b/hidden' ? [{ rfilename: 'model.safetensors', size: 1e9 }] : [] }) };
+  assert.ok((await match(answers(), hub)).picks.some((p) => p.id === 'b/hidden'));
+});
+test('translation tests hold sentences whose own example passes, and match the direction asked for', () => {
+  for (const [field, set] of Object.entries(TRANSLATION)) {
+    assert.equal(set.length, 12, field);
+    for (const q of set) assert.ok(q.facts.every((f) => f.test(q.right)) && !q.reject?.test(q.right), q.id);
+  }
+  const field = (goal) => recommend(answers({ goal }), [model({ pipeline_tag: 'translation' })]).testField;
+  assert.deepEqual(['Translate Hindi to English', 'Translate English to Hindi', 'Translate English to Marathi', 'Translate letters'].map(field), ['hindi to english', 'english to hindi', null, null]);
+});
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',
     'Turn PDFs into text': 'image-read', 'Describe paintings': 'image-read', 'Track players in video': 'image-detect', 'Turn sketches into images': 'image-edit', 'Create character voices': 'text-to-speech',
-    'Create an image of a voice actor': 'image-create', 'Turn photos into videos': 'video-create', 'Extract names from PDFs': 'extract', 'Read X-rays': 'image-classify', 'Count push-ups in video': 'image-detect', 'Flag angry reviews': 'classify' })) assert.equal(detectTask(goal).task.id, id, goal);
+    'Create an image of a voice actor': 'image-create', 'Turn photos into videos': 'video-create', 'Extract names from PDFs': 'extract', 'Read X-rays': 'image-classify', 'Count push-ups in video': 'image-detect', 'Flag angry reviews': 'classify', 'Write song lyrics': 'write', 'Make a song': 'music', 'Match resumes to jobs': 'search', 'Read number plates': 'image-read', 'Dub video in Hindi': 'text-to-speech',
+    'Redesign a room photo': 'image-edit', 'Detect fraud in transactions': 'table-predict', 'Grade essays': 'write', 'Check facts in articles': 'write' })) assert.equal(detectTask(goal).task.id, id, goal);
 });
 test('steps to run a model', () => {
   const file = { repo: 'a/m-GGUF', name: 'm-Q4_K_M.gguf', quant: 'Q4_K_M', common: true };

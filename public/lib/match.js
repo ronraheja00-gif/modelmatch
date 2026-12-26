@@ -5,6 +5,8 @@ import { family } from './names.js';
 
 // Each round can only bring in models not read before. The limit stops a long chain of failures.
 const ROUNDS = 8;
+// Runners-up whose size the search did not report may deserve a place, so a few of them are read too.
+const RUNNERS_UP = 6;
 
 /**
  * Search, rank, then read the real files of the leading models and rank again with true sizes.
@@ -14,8 +16,12 @@ export async function match(answers, hub, tests = []) {
   const { models, partial } = await hub.search(answers);
   const byId = new Map(models.map((m) => [m.id, m]));
   let result = recommend(answers, [...byId.values()], await tests);
+  let spare = RUNNERS_UP;
   for (let i = 0; i < ROUNDS; i++) {
-    const unread = result.picks.filter((p) => byId.get(p.id).details === undefined);
+    const fresh = (list) => list.filter((p) => byId.get(p.id).details === undefined);
+    const unsized = fresh(result.others).filter((p) => p.fit.status === 'unknown').slice(0, spare);
+    spare -= unsized.length;
+    const unread = [...fresh(result.picks), ...unsized];
     if (!unread.length) break;
     await Promise.all(unread.map(async ({ id }) => {
       const m = byId.get(id);

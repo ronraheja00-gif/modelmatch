@@ -39,7 +39,7 @@ export const SUBJECTS = [
   { name: 'maths', goal: /\bmaths?\b|mathemat|algebra|equation|calculus/, search: 'math', model: /math/, tasks: ['write'] },
 ];
 // Narrow purposes that a model's name gives away. They count against a model unless the goal asks for them.
-const NARROW = [/smart-turn|silero|[-_]vad\b/, /depth|vggt|\/da3|\/pi3|map-anything|[dm][ua]st3r/, /sentiment|sst-?2|emotion/, /spam|phish/, /toxic|hate-?speech/, /prompt-injection|jailbreak/, /punctuation|\bsat-/, /table-transformer/, /language-detection|langdetect/,
+const NARROW = [/smart-turn|silero|[-_]vad\b/, /depth|vggt|\/da3|\/pi3|map-anything|[dm][ua]st3r/, /sentiment|sst-?2|emotion/, /spam|phish/, /deid|de-identif|[-_]pii/, /toxic|hate-?speech/, /prompt-injection|jailbreak/, /punctuation|\bsat-/, /table-transformer/, /language-detection|langdetect/,
   /bird/, /\bfish/, /food/, /skin|xray|x-ray|medical|clinical|tumou?r|disease/, /helmet|license-plate/, /ai-(generated-)?(text|image).*detect|deepfake/, /age-gender|gender|\bage\b/, /resume/, /finan|fin(bert|twit)|stock/, /clothes|fashion/];
 
 export function findSubjects(goal, taskId) {

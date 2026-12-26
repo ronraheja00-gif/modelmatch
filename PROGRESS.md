@@ -37,3 +37,5 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Sentiment models tied to another subject, such as financial tweets, no longer come up for hotel or shop reviews.
 - 22 models tested on 84 questions. Gemma 4 and Qwen3.5 now appear in results, and Hindi goals use the Hindi test.
 - On a laptop without a graphics card, a compressed copy is suggested when the published size would be slow. A model and its copy no longer take two places.
+- Checked about 80 more goals across fields and fixed the ones read wrongly, such as song lyrics, number plates, dubbing and matching CVs to jobs.
+- Translation models for the opposite direction are left out, and runners-up whose size was not reported are read before the final choice.

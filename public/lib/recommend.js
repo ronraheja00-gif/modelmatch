@@ -37,7 +37,7 @@ const GENERAL = new Set(['about', 'answer', 'customer', 'create', 'describe', 'd
   'photo', 'picture', 'question', 'search', 'short', 'small', 'student', 'their', 'these', 'those', 'using', 'weekly', 'daily', 'write', 'classify', 'find', 'from', 'into', 'long', 'make', 'sort', 'text', 'that', 'this', 'with', 'work']);
 export const goalWords = (goal) => [...new Set((goal.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((w) => w.replace(/([^s])s$/, '$1')))].filter((w) => !GENERAL.has(w));
 
-// Our own tests cover written answers, search by meaning, and sorting text.
+// Our own tests cover written answers, search by meaning, sorting text, and translation between Hindi and English.
 const WRITING_TASKS = new Set(['write', 'summarise']);
 const TESTED_FIELDS = ['law', 'education', 'retail', 'healthcare', 'finance', 'software'];
 /**
@@ -52,6 +52,10 @@ export function testField(brief, tests = []) {
     const field = !language ? 'search' : language === 'hi' ? 'hindi search' : null;
     return field && ready(field) ? field : null;
   }
+  if (brief.taskInfo.id === 'translation') {
+    const field = brief.pair ? `${languageName(brief.pair.from)} to ${languageName(brief.pair.to)}`.toLowerCase() : '';
+    return ['hindi to english', 'english to hindi'].includes(field) && ready(field) ? field : null;
+  }
   if (brief.taskInfo.id === 'classify') {
     // Our texts are shop reviews and customer messages. They say little about finance, spam and other subjects.
     const names = brief.subjects.map((s) => s.name).join();
@@ -63,7 +67,7 @@ export function testField(brief, tests = []) {
   return TESTED_FIELDS.includes(brief.profile.id) && ready(brief.profile.id) ? brief.profile.id : 'general';
 }
 /** A test's name inside a sentence, such as "our Hindi questions". */
-export const fieldName = (field) => (field === 'general' ? 'test' : field.replace('hindi', 'Hindi'));
+export const fieldName = (field) => (field === 'general' ? 'test' : field.replace(/hindi|english/g, (w) => w[0].toUpperCase() + w.slice(1)));
 /** Our own test of a model for one field, or null. */
 export function findTest(id, field, tests) {
   const author = (x) => x.split('/')[0].toLowerCase();
@@ -78,13 +82,20 @@ const FIXED_LABELS = new Set(['classify', 'extract', 'image-classify', 'image-de
 // Rerankers are listed as text classifiers, but they score search results.
 const RERANKER = /rerank|ms-marco/i;
 
+const INDIC = new Set(['hi', 'mr', 'gu', 'ta', 'te', 'bn', 'kn', 'ml', 'pa', 'ur', 'ne', 'as', 'or', 'sa']);
 /** Whether a model covers a translation direction: "yes", "lists" (both languages), "no" or "unknown". */
 export function translates(m, { from, to }, lists) {
   const name = m.id.split('/')[1]?.toLowerCase() ?? '';
   // T5 was trained to translate from English only, whatever its listing suggests.
   if (/^t5-(small|base|large|3b|11b)$/.test(name)) return from === 'en' && ['de', 'fr', 'ro'].includes(to) ? 'yes' : 'no';
-  const pair = /opus-mt-(?:tc-\w+-)?([a-z]{2,3})-([a-z]{2,3})(?:-|$)/.exec(name) ?? /(?:^|[-_])([a-z]{2})-(?:to-)?([a-z]{2})(?:[-_]|$)/.exec(name);
-  if (pair && (/opus-mt/.test(name) || (/^(en|hi|de|fr|es|it|zh|ja|ko|ru|ar|mr|ta|te|bn|gu)$/.test(pair[1]) && /^(en|hi|de|fr|es|it|zh|ja|ko|ru|ar|mr|ta|te|bn|gu)$/.test(pair[2])))) {
+  // "indic" stands for the languages of India.
+  const indic = /(?:^|[-_])(en|indic)-(en|indic)(?:[-_]|$)/.exec(name);
+  if (indic && indic[1] !== indic[2]) {
+    const covers = (part, code) => (part === 'en' ? code === 'en' : INDIC.has(code));
+    return covers(indic[1], from) && covers(indic[2], to) ? 'yes' : 'no';
+  }
+  const pair = /opus-mt-(?:tc-\w+-)?([a-z]{2,3})-([a-z]{2,3})(?:-|$)/.exec(name) ?? /^translate-([a-z]{2,3})-([a-z]{2,3})$/.exec(name) ?? /(?:^|[-_])([a-z]{2})-(?:to-)?([a-z]{2})(?:[-_]|$)/.exec(name);
+  if (pair && (/opus-mt|^translate-/.test(name) || (/^(en|hi|de|fr|es|it|zh|ja|ko|ru|ar|mr|ta|te|bn|gu)$/.test(pair[1]) && /^(en|hi|de|fr|es|it|zh|ja|ko|ru|ar|mr|ta|te|bn|gu)$/.test(pair[2])))) {
     const covers = (part, code) => part === code || part === 'mul';
     return covers(pair[1], from) && covers(pair[2], to) ? 'yes' : 'no';
   }
@@ -129,7 +140,7 @@ function assess(m, brief) {
     // Models with fixed labels are only useful if they know the subject, so it counts for more there.
     score += (FIXED_LABELS.has(brief.taskInfo.id) ? 26 : 12) * (0.4 + 0.6 * trackRecord);
     reasons.push(`Its name or tags suggest it is made for ${subject.name}.`);
-    if (brief.taskInfo.id === 'classify' && alsoAbout(m.id, brief.subjects, brief.profile.terms)) { score -= 14; cautions.push('Its name suggests it was made for a narrower subject than yours.'); }
+    if (['classify', 'extract'].includes(brief.taskInfo.id) && alsoAbout(m.id, brief.subjects, brief.profile.terms)) { score -= 14; cautions.push('Its name suggests it was made for a narrower subject than yours.'); }
   } else if (zeroShot) {
     score += offTopic(m.id, brief.subjects, brief.profile.terms) ? 0 : 16;
     reasons.push(m.pipeline_tag === 'zero-shot-object-detection' ? 'You can name the objects it should look for.' : 'You can give it your own labels.');
@@ -140,7 +151,7 @@ function assess(m, brief) {
   if (brief.pair) {
     const fits = translates(m, brief.pair, lists);
     const way = `${languageName(brief.pair.from)} to ${languageName(brief.pair.to)}`;
-    if (fits === 'yes') { score += 32; reasons.push(`Its name says it translates ${way}.`); }
+    if (fits === 'yes') { score += /-mul-/.test(m.id) ? 24 : 32; reasons.push(`Its name says it translates ${way}.`); }
     if (fits === 'lists') { score += 10; reasons.push(`Lists both ${languageName(brief.pair.from)} and ${languageName(brief.pair.to)}.`); }
     if (fits === 'unknown') cautions.push(`Its listing does not say whether it translates ${way}.`);
   }
@@ -175,7 +186,8 @@ function assess(m, brief) {
   if (test) {
     // Half marks is neutral. A strong result can outweigh popularity, a weak one counts against the model.
     score += (test.right / test.total - 0.5) * 40;
-    const line = `Answered ${test.right} of ${test.total} of our ${fieldName(brief.testField)} questions correctly.`;
+    const line = brief.taskInfo.id === 'translation' ? `Kept the facts in ${test.right} of our ${test.total} ${fieldName(brief.testField)} sentences.`
+      : `Answered ${test.right} of ${test.total} of our ${fieldName(brief.testField)} questions correctly.`;
     if (test.right / test.total >= 0.7) reasons.push(line); else cautions.push(line);
   }
 

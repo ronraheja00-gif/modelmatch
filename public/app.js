@@ -7,6 +7,7 @@ import { QUESTIONS } from './evals/questions.js';
 import { PROMPTS } from './evals/prompts.js';
 import { SEARCH } from './evals/search.js';
 import { SORTING } from './evals/sorting.js';
+import { TRANSLATION } from './evals/translation.js';
 import { fieldName } from './lib/recommend.js';
 import { createTerrain } from './terrain.js';
 import { thinking } from './lights.js';
@@ -187,7 +188,7 @@ let testsLoading;
 function loadTests() {
   const load = (name) => fetch(`evals/${name}.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
     .catch((e) => { console.warn(`Test results missing (${name}):`, e.message); testsLoading = undefined; return []; });
-  testsLoading ??= Promise.all([load('results'), load('search'), load('sorting')]).then((all) => all.flat());
+  testsLoading ??= Promise.all([load('results'), load('search'), load('sorting'), load('translation')]).then((all) => all.flat());
   return testsLoading;
 }
 
@@ -279,11 +280,12 @@ function setOpen(models, open) {
 const allModels = () => [...$('sheet').children];
 wide.addEventListener('change', () => { if (wide.matches) setOpen(allModels(), allModels().some((m) => m.classList.contains('open'))); });
 
-const ALL_QUESTIONS = new Map([...Object.values(QUESTIONS), ...Object.values(SEARCH), ...Object.values(SORTING).map((s) => s.questions)].flat().map((q) => [q.id, q]));
+const ALL_QUESTIONS = new Map([...Object.values(QUESTIONS), ...Object.values(SEARCH), ...Object.values(SORTING).map((s) => s.questions), ...Object.values(TRANSLATION)].flat().map((q) => [q.id, q]));
 function showAnswers(name, test, field) {
   $('answers-title').textContent = `${name}: ${test.right} of ${test.total} correct`;
   const ran = `We ran ${test.repo} on ${dateText(test.date)}.`;
   $('answers-about').textContent = field.endsWith('search') ? `${ran} For each question it put 24 passages in order. It is correct when the right one is among the first three. Half of the passages are near misses that share words with a question. This is a small test, so try it on your own documents too.`
+    : TRANSLATION[field] ? `${ran} A translation is correct when it keeps the facts of the sentence: who, when, how many, yes or no. Wording and style are not judged, so read a few yourself.`
     : SORTING[field] ? `${ran} It sorted each text into one of these groups: ${SORTING[field].labels.join(', ')}. This is a small test, so try it on your own texts too.`
     : `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'questions from several fields' : `${fieldName(field)} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
   $('answers-list').replaceChildren(...test.answers.map((a) => {
@@ -291,7 +293,7 @@ function showAnswers(name, test, field) {
     return el('li', { className: a.correct ? 'right' : 'wrong' },
       el('h3', { textContent: q.skill }), el('p', { className: 'question', textContent: q.ask }),
       facts(a.place ? [[a.correct ? 'Correct' : 'Wrong', `Right passage came ${a.place === 1 ? 'first' : `number ${a.place}`}`], ...(a.place > 1 ? [['Came first', a.reply]] : []), ['Right passage', q.right]]
-        : [[a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct ? [] : [['Expected', q.right]])]));
+        : [[a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct ? [] : [[TRANSLATION[field] ? 'For example' : 'Expected', q.right]])]));
   }));
   openDialog('answers');
 }
