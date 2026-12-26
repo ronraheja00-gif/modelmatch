@@ -1,4 +1,4 @@
-// Shared by the browser and the server. Order matters: earlier tasks win ties.
+// Order matters: earlier tasks win ties.
 export const TASKS = [
   { id: 'speech-to-text', label: 'Turn speech into text', tags: ['automatic-speech-recognition'],
     keywords: ['transcri', 'speech to text', 'dictation', 'subtitle', 'caption video', 'meeting notes', 'voice notes', 'recordings?\\b'],

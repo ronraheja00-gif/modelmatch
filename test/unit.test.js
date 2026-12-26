@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { detectTask, detectLanguage, TASKS } from '../public/lib/tasks.js';
 import { PROFILES, resolveField } from '../public/lib/profiles.js';
-import { classifyLicence } from '../src/licence.js';
-import { modelNeeds, estimateFit, laptopMemory } from '../src/hardware.js';
-import { recommend, family, isUsable } from '../src/recommend.js';
+import { classifyLicence } from '../public/lib/licence.js';
+import { modelNeeds, estimateFit, laptopMemory } from '../public/lib/hardware.js';
+import { recommend, family, isUsable } from '../public/lib/recommend.js';
 
 const answers = (o = {}) => ({ field: 'Retail', goal: 'Write product descriptions', budget: 'flexible', ram: '16', gpu: 'none', privacy: 'any', commercial: 'yes', ...o });
 const model = (o = {}) => ({ id: 'example/chat-1b', pipeline_tag: 'text-generation', tags: ['conversational', 'license:apache-2.0'], downloads: 1000,

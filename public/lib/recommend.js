@@ -1,7 +1,7 @@
 import { classifyLicence } from './licence.js';
 import { modelNeeds, estimateFit } from './hardware.js';
-import { detectLanguage, detectTask, taskById } from '../public/lib/tasks.js';
-import { resolveField } from '../public/lib/profiles.js';
+import { detectLanguage, detectTask, taskById } from './tasks.js';
+import { resolveField } from './profiles.js';
 
 export const SMALL_BUDGET_GB = 24;
 const GENERATOR_TAGS = new Set(['text-generation', 'image-text-to-text']);
@@ -103,7 +103,7 @@ function assess(m, brief) {
 
 export function recommend(answers, models) {
   const brief = readBrief(answers);
-  // Built once per search, not per model: Cloudflare's free plan allows little processor time.
+  // Built once per search, not per model: it keeps slow phones quick.
   brief.termTests = brief.profile.terms.map(wordTest);
   brief.goalTests = goalWords(brief.goal).map(wordTest);
   const removed = { licence: 0, hardware: 0, budget: 0 };

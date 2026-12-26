@@ -1,6 +1,8 @@
 import { PROFILES, resolveField } from './lib/profiles.js';
 import { TASKS, detectTask } from './lib/tasks.js';
 import { laptopMemory } from './lib/memory.js';
+import { recommend } from './lib/recommend.js';
+import { hub, demo } from './lib/source.js';
 import { createTerrain } from './terrain.js';
 
 const $ = (id) => document.getElementById(id);
@@ -160,15 +162,16 @@ async function search() {
   terrain.busy(true); terrainDone.busy(true);
   $('status').textContent = 'Searching Hugging Face';
   try {
-    const res = await fetch('/api/recommend', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...answers(), task: $('task').value || undefined }) });
-    const data = await res.json();
+    const query = { ...answers(), task: $('task').value || undefined };
+    const { models, partial } = await hub.search(query);
     if (id !== lastSearch) return;
-    if (!res.ok) throw new Error(data.error);
+    const data = { ...recommend(query, models), partial, demo };
     drawResults(data);
     if (!fromResults) show('results');
   } catch (e) {
     if (id !== lastSearch) return;
-    errorBox.textContent = e instanceof TypeError || e instanceof SyntaxError ? 'ModelMatch did not respond. Check that it is still running, then try again.' : e.message;
+    console.warn('Search failed:', e.message);
+    errorBox.textContent = 'Hugging Face could not be reached, so there are no results to show. Your answers are still here. Check your connection and try again in a minute.';
     if (fromResults) { $('sheet').replaceChildren(); $('shared').textContent = ''; $('before').hidden = true; $('empty').hidden = true; $('results-title').textContent = 'Search failed'; $('removed').textContent = ''; $('reading-note').textContent = ''; }
   }
   idle();

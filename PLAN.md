@@ -4,9 +4,9 @@ Recommend up to three Hugging Face models for a person's field, goal and constra
 
 ## Shape
 
-- `server.js`: small Node HTTP server. Serves the page and `POST /api/recommend`.
-- `src/hf.js`: Hugging Face search. `src/licence.js`, `src/hardware.js`, `src/recommend.js`: pure logic.
-- `public/`: plain HTML, CSS and JavaScript. `public/lib/` is shared by browser and server.
+- `public/`: the whole site, in plain HTML, CSS and JavaScript. It runs in the browser and calls Hugging Face directly.
+- `public/lib/`: Hugging Face search, licence rules, laptop estimate and ranking.
+- `server.js`: serves `public/` on your own computer, with an optional demo mode.
 - No runtime dependencies, accounts, keys or paid services.
 
 ## Steps
@@ -20,7 +20,8 @@ Recommend up to three Hugging Face models for a person's field, goal and constra
 7. [x] Check against the live Hugging Face API
 8. [x] Black and white redesign
 9. [x] Simpler results page
-10. [ ] Review copy on Cloudflare (the Worker is ready, nothing is deployed)
+10. [x] Static version and publishing workflow for GitHub Pages
+11. [ ] Turn on Pages in the repository settings (needs the owner)
 
 ## Design
 

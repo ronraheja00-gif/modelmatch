@@ -4,15 +4,13 @@ import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../server.js';
-import { demoHub } from '../fixtures/demo.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const out = fileURLToPath(new URL('./output/', import.meta.url));
 await mkdir(out, { recursive: true });
-let down = false;
-const hub = { search: (a) => (down ? Promise.reject(new Error('test outage')) : demoHub.search(a)) };
-const app = createApp({ hub, demo: true });
-await new Promise((r) => app.listen(0, '127.0.0.1', r));
+const app = createApp({ demo: true });
+const real = createApp();
+for (const a of [app, real]) await new Promise((r) => a.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${app.address().port}`;
 const browser = await chromium.launch();
 
@@ -70,19 +68,32 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
   }));
+  // The real client, with Hugging Face replaced by canned replies.
   const page = await browser.newPage();
-  await page.goto(base);
-  await fill(page, { field: 'Beekeeping', goal: 'Find objects in photos', privacy: 'device', budget: 'free' });
-  down = true;
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  let down = true; const urls = [];
+  await page.route('https://huggingface.co/**', (route) => {
+    urls.push(route.request().url());
+    if (down) return route.abort();
+    const pipeline_tag = new URL(route.request().url()).searchParams.get('pipeline_tag');
+    const model = (id, total) => ({ id, pipeline_tag, tags: ['license:mit'], downloads: 9000, safetensors: { parameters: { F32: total }, total } });
+    return route.fulfill({ json: [model('example/<img src=x>', 1e8), model('example/small', 1e8), model('example/huge', 90e9)], headers: { 'access-control-allow-origin': '*' } });
+  });
+  await page.goto(`http://127.0.0.1:${real.address().port}`);
+  await fill(page, { field: 'Beekeeping', goal: 'Find objects in photos of secretname', privacy: 'device', budget: 'free' });
   await page.click('#find');
   await page.waitForSelector('text=Hugging Face could not be reached');
   assert.ok(await page.isVisible('#step2'));
   down = false;
   await page.click('#find');
   await page.waitForSelector('.model');
-  assert.equal(await page.locator('.model.no').count(), 0, 'device-only results never include models that do not fit');
+  assert.equal(await page.locator('.model').count(), 1, 'unsafe names and models that do not fit are left out');
+  assert.ok(!(await page.isVisible('#demo')));
+  assert.ok(urls.length && !urls.join().includes('secretname'), 'the goal text is not sent');
+  assert.deepEqual(errors, []);
   console.log('Browser tests passed');
 } finally {
   await browser.close();
-  app.close();
+  app.close(); real.close();
 }

@@ -1,6 +1,6 @@
 // Checks the real Hugging Face API. Needs internet access. Run with: npm run check:live
-import { createHub } from '../src/hf.js';
-import { recommend } from '../src/recommend.js';
+import { createHub } from '../public/lib/hf.js';
+import { recommend } from '../public/lib/recommend.js';
 
 const hub = createHub();
 let failed = false;

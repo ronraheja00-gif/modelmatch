@@ -1,5 +1,6 @@
-// Invented models for tests and `npm run demo`. None of these exist on Hugging Face.
-import { TASKS } from '../public/lib/tasks.js';
+// Invented models for `npm run demo` and the browser test. None of these exist on Hugging Face.
+// The demo server sends this file in place of public/lib/source.js, so the import is relative to that folder.
+import { TASKS } from './tasks.js';
 
 const make = (tag) => {
   const m = (name, params, licence, extra = {}) => ({
@@ -15,4 +16,5 @@ const make = (tag) => {
   ];
 };
 const ALL = [...new Set(TASKS.flatMap((t) => t.tags))].flatMap(make);
-export const demoHub = { search: async () => ({ models: ALL, partial: false }) };
+export const hub = { search: async () => ({ models: ALL, partial: false }) };
+export const demo = true;

@@ -2,13 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://huggingface.co; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ModelMatch: find an AI model that fits</title>
   <meta name="description" content="Compare AI models from Hugging Face for your field, your task and your laptop.">
   <meta name="theme-color" content="#000000">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css">
-  <script type="module" src="/app.js"></script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
 </head>
 <body>
   <main id="ask" class="ask">
@@ -82,7 +84,7 @@
           <button class="primary" id="find" type="submit">Find models</button>
           <button class="quiet" id="back" type="button">Back</button>
         </div>
-        <p class="hint">We send Hugging Face only search terms such as your field and task type, never your goal text.</p>
+        <p class="hint">Your goal stays in this browser. Hugging Face gets only search terms, such as your field and task type. Like any website, it can see your IP address.</p>
       </div>
     </form>
   </main>

@@ -5,7 +5,7 @@ const FIELDS = ['cardData', 'disabled', 'downloads', 'gated', 'gguf', 'lastModif
 const TTL = 10 * 60 * 1000;
 const MAX_CACHE = 200;
 
-/** Search terms only. The goal text never leaves our server. */
+/** Search terms only. The goal text never leaves the browser. */
 export function buildQueries(answers) {
   const { taskInfo, profile, language } = readBrief(answers);
   const queries = [];

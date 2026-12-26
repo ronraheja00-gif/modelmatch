@@ -10,7 +10,7 @@ You need Node.js 20 or newer. There is nothing to install and no key to set up.
 npm start
 ```
 
-Open http://localhost:3000. Set `PORT` to use another port. The computer running it needs internet access to `huggingface.co`. If it reaches the internet through a proxy, use Node.js 22.21 or newer and start with `NODE_USE_ENV_PROXY=1 npm start`.
+Open http://localhost:3000. Set `PORT` to use another port. Your browser needs access to `huggingface.co`.
 
 To look around offline with invented models, clearly marked as such:
 
@@ -22,23 +22,22 @@ npm run demo
 
 | Command | What it checks |
 | --- | --- |
-| `npm test` | Rules, search client and server. No internet needed. |
+| `npm test` | Rules, search client and local server. No internet needed. |
 | `npm run test:e2e` | The whole flow in Chromium at phone, tablet and computer sizes, using invented models. Needs [Playwright](https://playwright.dev) installed. |
 | `npm run check:live` | Real searches on Hugging Face. Needs internet access. |
 
-## Put it on Cloudflare
+## Publish it
 
-`worker.js` and `wrangler.jsonc` are ready for Cloudflare Workers. No key or database is needed. In the Cloudflare dashboard, create a Worker from this repository, choose the branch, leave the build command empty and use `npx wrangler deploy` as the deploy command.
+The site is only the files in `public/`, so any static host works. `.github/workflows/pages.yml` runs the tests and publishes to GitHub Pages on every push.
 
-Before you do:
+One setting has to be turned on by hand, once: on GitHub, open **Settings**, then **Pages**, and set **Source** to **GitHub Actions**. Then open **Actions**, choose the latest run and re-run it.
 
-- Check that no Worker in the account is already called `modelmatch-review`. Deploying would replace it.
-- The free plan's daily request limit is shared by every Worker in the account. If something important runs there, use a separate account for this review copy.
+GitHub Pages is not allowed for sites that mainly sell things or offer paid software. Move to a paid host if ModelMatch becomes a product.
 
 ## How it works
 
 1. Keywords turn the goal into one of 13 tasks. You can correct the task on the results page.
-2. The server searches Hugging Face for that task, for the field, and for a language if you named one. The goal text itself is not sent.
+2. Your browser searches Hugging Face for that task, for the field, and for a language if you named one. The goal text itself is not sent.
 3. Models that break a hard limit are removed: a non-commercial licence for commercial use, or too large when it must run on your laptop.
 4. The rest are ordered by task, field, language, laptop fit, licence and popularity.
 
@@ -56,9 +55,7 @@ Laptop estimates are rules of thumb, and licence summaries are not legal advice.
 - Models without size metadata get an "Unknown" laptop estimate, even if their name suggests a size.
 - The app does not check that a 4-bit version really exists, or what renting a graphics card costs.
 - Some classifiers suit the task but not the subject. A search for sorting fish photos can suggest a bird classifier.
-- The Worker has been run only on a local copy of Cloudflare's runtime, never on Cloudflare itself.
-- A search can come close to the 10 ms of processor time per request on Cloudflare's free plan. If searches fail there, that is the first thing to check.
-- There is no rate limiting, so add some before putting it on the public internet.
+- Searches come from each visitor's own browser. Hugging Face limits how many one visitor can make in a few minutes, and the page then asks them to try again.
 
 ## Fonts
 

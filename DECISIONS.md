@@ -2,7 +2,7 @@
 
 1. **Blank screenshots.** Both attached images are 1125 x 2000 and every pixel is fully transparent. There was no layout to follow, so the "clean, modern style" fallback applies. See PLAN.md for the design.
 2. **No framework or runtime dependencies.** Node's own HTTP server, `fetch` and test runner are enough. Nothing to install, nothing to pay for.
-3. **A server calls Hugging Face, not the browser.** This allows caching, timeouts and testing. Answers go to our server; Hugging Face receives only search terms: a task, the field and a language. The goal text itself is never sent.
+3. *(Replaced by 17.)* **A server calls Hugging Face, not the browser.** This allows caching, timeouts and testing. Answers go to our server; Hugging Face receives only search terms: a task, the field and a language. The goal text itself is never sent.
 4. **Rules, not an AI, read the goal.** Keywords map a goal to a task. The page shows its reading and lets the person change it.
 5. **Unknown stays unknown.** Parameter counts come only from Hub file metadata. Sizes in model names ("7B") are not used, because they are unreliable for mixture and merged models. Missing licences are never assumed to be permissive.
 6. **Laptop estimate.** Memory = weights at published precision x 1.2. For text generators a 4-bit version is also estimated at 0.5 bytes per parameter x 1.2, labelled as depending on someone having published one. Usable RAM = total minus the larger of 3 GB or 25%. Usable NVIDIA memory = 90%. These are rules of thumb, not measurements.
@@ -14,5 +14,6 @@
 12. **No silent fallback data.** If Hugging Face fails, the page says so. `npm run demo` uses invented models and shows a banner on every result.
 13. **Black and white redesign.** Requested after the first version, which was green. Only the look changed. Animation runs while something is changing, then stops, and is off for people who ask their device for reduced motion.
 14. **Simpler results.** Each model shows only what helps compare it: laptop fit, commercial use, licence, downloads, what stands out and its own warnings. Points true of every model are said once. The rest is behind "Show details", which opens all columns together on wide screens. "Stands out for" is worked out from listed facts, and ties or unknown values earn nothing.
-15. **Cloudflare Worker.** `worker.js` and `server.js` share `src/api.js`. Cloudflare serves the static files itself, so only searches run the Worker. It is named `modelmatch-review` so it is unlikely to replace an existing Worker.
+15. *(Removed by 17.)* **Cloudflare Worker.** `worker.js` and `server.js` share `src/api.js`. Cloudflare serves the static files itself, so only searches run the Worker. It is named `modelmatch-review` so it is unlikely to replace an existing Worker.
 16. **Processor time.** Cloudflare's free plan allows 10 ms per request. A search first took about 11 ms here. Building the word checks once per search brought it down. Searching fewer models was also tried and undone, because the picks got worse.
+17. **Static site on GitHub Pages.** The owner wanted free hosting that cannot affect another project. Hugging Face allows searches straight from a browser, so the server and the Cloudflare Worker were removed. Search terms are as limited as before, but Hugging Face now sees each visitor's IP address, and the page says so.

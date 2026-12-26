@@ -1,7 +1,0 @@
-{
-  // Deploying replaces any Worker with this same name in the account. Check it is not already in use.
-  "name": "modelmatch-review",
-  "main": "worker.js",
-  "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] }
-}

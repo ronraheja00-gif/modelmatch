@@ -1,4 +1,3 @@
-// Shared by the browser and the server.
 export const PROFILES = [
   { id: 'retail', label: 'Retail', aliases: ['retail', 'shop', 'stores?\\b', 'e-?commerce', 'merchandis', 'supermarket', 'grocery'],
     terms: ['ecommerce', 'product', 'retail'],
