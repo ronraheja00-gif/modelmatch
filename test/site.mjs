@@ -12,7 +12,7 @@ const browser = await chromium.launch(proxy);
 try {
   const probe = await browser.newPage();
   let live = '';
-  for (let i = 0; i < 60 && live !== commit; i++) {
+  for (let i = 0; i < 160 && live !== commit; i++) {
     if (i) await new Promise((r) => setTimeout(r, 3000));
     live = (await (await probe.request.get(`${site}version.txt?${Date.now()}`)).text()).trim();
   }

@@ -50,6 +50,9 @@ export const onlyOldFiles = (siblings) => {
 
 /** Size of the original weights in GB, or null when the files do not make it clear. */
 export function weightsGB(siblings) {
+  // A lone diffusion part next to other checkpoints is only one piece of the whole.
+  const names = sized(siblings).map((f) => f.rfilename);
+  if (names.some((n) => /^diffusion_pytorch_model/.test(n)) && names.some((n) => /\.ckpt$/.test(n))) return null;
   const sum = (re) => sized(siblings).filter((f) => re.test(f.rfilename)).reduce((s, f) => s + f.size, 0) / GB;
   return sum(/^(model|diffusion_pytorch_model)(-\d+-of-\d+)?\.safetensors$/) || sum(/^(pytorch_model|diffusion_pytorch_model)(-\d+-of-\d+)?\.bin$/) || null;
 }

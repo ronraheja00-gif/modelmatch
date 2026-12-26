@@ -1,0 +1,16 @@
+[
+  { "repo": "unsloth/Qwen3.5-4B-GGUF", "file": "Qwen3.5-4B-Q4_K_M.gguf", "eyes": "mmproj-F16.gguf", "base": "Qwen/Qwen3.5-4B" },
+  { "repo": "unsloth/Qwen3.5-9B-GGUF", "file": "Qwen3.5-9B-Q4_K_M.gguf", "eyes": "mmproj-F16.gguf", "base": "Qwen/Qwen3.5-9B" },
+  { "repo": "Qwen/Qwen3-VL-2B-Instruct-GGUF", "file": "Qwen3VL-2B-Instruct-Q4_K_M.gguf", "eyes": "mmproj-Qwen3VL-2B-Instruct-F16.gguf", "base": "Qwen/Qwen3-VL-2B-Instruct" },
+  { "repo": "Qwen/Qwen3-VL-4B-Instruct-GGUF", "file": "Qwen3VL-4B-Instruct-Q4_K_M.gguf", "eyes": "mmproj-Qwen3VL-4B-Instruct-F16.gguf", "base": "Qwen/Qwen3-VL-4B-Instruct" },
+  { "repo": "Qwen/Qwen3-VL-8B-Instruct-GGUF", "file": "Qwen3VL-8B-Instruct-Q4_K_M.gguf", "eyes": "mmproj-Qwen3VL-8B-Instruct-F16.gguf", "base": "Qwen/Qwen3-VL-8B-Instruct" },
+  { "repo": "unsloth/gemma-4-E2B-it-GGUF", "file": "gemma-4-E2B-it-Q4_K_M.gguf", "eyes": "mmproj-F16.gguf", "base": "google/gemma-4-E2B-it" },
+  { "repo": "unsloth/gemma-4-E4B-it-GGUF", "file": "gemma-4-E4B-it-Q4_K_M.gguf", "eyes": "mmproj-F16.gguf", "base": "google/gemma-4-E4B-it" },
+  { "repo": "google/gemma-4-12B-it-qat-q4_0-gguf", "file": "gemma-4-12b-it-qat-q4_0.gguf", "eyes": "mmproj-gemma-4-12b-it-qat-q4_0.gguf", "base": "google/gemma-4-12B-it" },
+  { "repo": "turintech/gemma-4-E2B-it-Artemis-GGUF", "file": "gemma-4-E2B-it-Artemis-Q3_K_M.gguf", "eyes": "mmproj-F16.gguf" },
+  { "repo": "LiquidAI/LFM2.5-VL-1.6B-GGUF", "file": "LFM2.5-VL-1.6B-Q4_K_M.gguf", "eyes": "mmproj-LFM2.5-VL-1.6b-F16.gguf", "base": "LiquidAI/LFM2.5-VL-1.6B" },
+  { "repo": "openbmb/MiniCPM-V-4.6-gguf", "file": "MiniCPM-V-4_6-Q4_K_M.gguf", "eyes": "mmproj-model-f16.gguf", "base": "openbmb/MiniCPM-V-4.6" },
+  { "repo": "ggml-org/SmolVLM2-2.2B-Instruct-GGUF", "file": "SmolVLM2-2.2B-Instruct-Q4_K_M.gguf", "eyes": "mmproj-SmolVLM2-2.2B-Instruct-f16.gguf", "base": "HuggingFaceTB/SmolVLM2-2.2B-Instruct" },
+  { "repo": "prism-ml/Ternary-Bonsai-2-2B-gguf", "file": "Ternary-Bonsai-2-2B-Q2_0.gguf", "eyes": "Ternary-Bonsai-2-2B-mmproj-BF16.gguf" },
+  { "repo": "ornith-ai/Ornith-1.5-9B-GGUF", "file": "Ornith-1.5-9B-Q4_K_M.gguf", "eyes": "mmproj-Ornith-1.5-9B-BF16.gguf" }
+]

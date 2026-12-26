@@ -1,0 +1,69 @@
+name: Test picture models
+
+# Shows our pictures to models that can see, on GitHub's computers. Free on public repositories.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Repositories to test, separated by spaces. Leave empty for all.
+  push:
+    # After changing the pictures or the questions, start this by hand.
+    paths: [evals/picture-models.json]
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      models: ${{ steps.read.outputs.models }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "models=$(jq -c --arg only "$ONLY" 'map(select($only == "" or (.repo | IN($only | splits(" +")))))' evals/picture-models.json)" >> "$GITHUB_OUTPUT"
+        env:
+          ONLY: ${{ inputs.only }}
+  pictures:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        model: ${{ fromJson(needs.list.outputs.models) }}
+    name: ${{ matrix.model.repo }}
+    env:
+      REPO: ${{ matrix.model.repo }}
+      FILE: ${{ matrix.model.file }}
+      EYES: ${{ matrix.model.eyes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download the model
+        run: |
+          REVISION=$(curl -fsSL --retry 3 "https://huggingface.co/api/models/$REPO" | jq -r .sha)
+          echo "REVISION=$REVISION" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/model"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/model/model.gguf" "https://huggingface.co/$REPO/resolve/$REVISION/$FILE"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/model/eyes.gguf" "https://huggingface.co/$REPO/resolve/$REVISION/$EYES"
+      - name: Start llama.cpp
+        run: |
+          docker pull -q ghcr.io/ggml-org/llama.cpp:server
+          docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/ggml-org/llama.cpp:server
+          docker run -d --name llama -p 127.0.0.1:8080:8080 -v "$RUNNER_TEMP/model:/m:ro" ghcr.io/ggml-org/llama.cpp:server \
+            -m /m/model.gguf --mmproj /m/eyes.gguf -c 4096 -np 1 -t 4 --jinja --reasoning-budget 0 --host 0.0.0.0 --port 8080
+          for i in $(seq 120); do
+            curl -fs http://127.0.0.1:8080/health && exit 0
+            docker ps -q --filter name=llama | grep -q . || break
+            sleep 2
+          done
+          docker logs llama 2>&1 | tail -30; exit 1
+      - name: Ask about the pictures
+        run: node evals/pictures-ask.mjs "$REPO" "$REVISION"
+      - name: Server log
+        if: failure()
+        run: docker logs llama 2>&1 | tail -30

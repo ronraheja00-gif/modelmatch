@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { SORTING } from '../public/evals/sorting.js';
 import { TRANSLATION } from '../public/evals/translation.js';
 import { SPEECH } from '../public/evals/speech.js';
+import { PICTURES } from '../public/evals/pictures.js';
 import { SEARCH } from '../public/evals/search.js';
 import { PROMPTS } from '../public/evals/prompts.js';
 import { detectTask, detectLanguage, detectPair, TASKS } from '../public/lib/tasks.js';
@@ -392,6 +393,20 @@ test('weights kept only in the older PyTorch format are flagged, and one-way tra
   const { picks } = recommend(answers({ goal: 'Translate English to Hindi' }), [with_('a/translate-en-hi', ['pytorch_model.bin']), with_('b/turn-en-hi', ['model.safetensors', 'pytorch_model.bin'])]);
   assert.deepEqual(picks.map((p) => [p.id, p.cautions.some((c) => /older format/.test(c)), p.run.length]), [['b/turn-en-hi', false, 1], ['a/translate-en-hi', true, 0]]);
   assert.match(picks[0].run[0].code, /name = "b\/turn-en-hi"/);
+});
+test('one piece of a model is not taken for its whole size', () => {
+  const f = (rfilename, gb) => ({ rfilename, size: gb * 1e9 });
+  assert.equal(weightsGB([f('diffusion_pytorch_model.bin', 1.7), f('large.ckpt', 1.5)]), null);
+  assert.equal(weightsGB([f('model.safetensors', 1.7), f('large.ckpt', 1.5)]), 1.7);
+});
+test('every picture question has a picture, a description and an answer that passes', async () => {
+  assert.equal(PICTURES.pictures.length, 12);
+  for (const q of PICTURES.pictures) {
+    assert.ok(q.accept.test(q.right) && !q.reject?.test(q.right) && q.alt.length > 10, q.id);
+    assert.ok((await readFile(new URL(`../public/evals/pictures/${q.id}.jpg`, import.meta.url))).length > 5000, q.id);
+  }
+  const field = (goal) => recommend(answers({ goal }), [model({ pipeline_tag: 'image-text-to-text' })]).testField;
+  assert.deepEqual(['Answer questions about a picture', 'Read text from scanned bills', 'Read Hindi scans'].map(field), ['pictures', 'pictures', null]);
 });
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',

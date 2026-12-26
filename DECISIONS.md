@@ -46,3 +46,4 @@
 44. **Models packed for Apple computers are left out for other laptops.** MLX and Core ML files run nowhere else, so a memory estimate alone was misleading.
 45. **A good score in our own translation test proves the direction works**, so it counts as much as a name that states the direction. Before this, a model scoring 8 of 12 could come ahead of one scoring 12.
 46. **Older weight files carry a warning.** Current PyTorch refused to open the opus-mt models when we tried. Others in that format did open, so it is a warning, not a removal.
+47. **Test recordings and pictures are our own.** A free computer voice reads the sentences and we drew the pictures, so no real person, bill or sign is in them. The site says real ones are harder.

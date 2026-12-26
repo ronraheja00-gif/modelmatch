@@ -189,7 +189,7 @@ function loadResults(name) {
   }
   return resultFiles.get(name);
 }
-const loadTests = async () => (await Promise.all(['results', 'search', 'sorting', 'translation', 'speech'].map(loadResults))).flat();
+const loadTests = async () => (await Promise.all(['results', 'search', 'sorting', 'translation', 'speech', 'pictures'].map(loadResults))).flat();
 
 async function search() {
   const id = ++lastSearch;
@@ -297,11 +297,12 @@ function recording(id) {
 }
 async function showAnswers(name, test, field) {
   // Questions are only needed here, so they load on the first look.
-  const [{ SEARCH }, { SORTING }, { TRANSLATION }, { SPEECH }] = await Promise.all([import('./evals/search.js'), import('./evals/sorting.js'), import('./evals/translation.js'), import('./evals/speech.js')]);
-  const questions = new Map([...Object.values(QUESTIONS), ...Object.values(SEARCH), ...Object.values(SORTING).map((s) => s.questions), ...Object.values(TRANSLATION), ...Object.values(SPEECH)].flat().map((q) => [q.id, q]));
+  const [{ SEARCH }, { SORTING }, { TRANSLATION }, { SPEECH }, { PICTURES }] = await Promise.all([import('./evals/search.js'), import('./evals/sorting.js'), import('./evals/translation.js'), import('./evals/speech.js'), import('./evals/pictures.js')]);
+  const questions = new Map([...Object.values(QUESTIONS), ...Object.values(SEARCH), ...Object.values(SORTING).map((s) => s.questions), ...Object.values(TRANSLATION), ...Object.values(SPEECH), ...Object.values(PICTURES)].flat().map((q) => [q.id, q]));
   $('answers-title').textContent = `${name}: ${test.right} of ${test.total} correct`;
   const ran = `We ran ${test.repo} on ${dateText(test.date)}.`;
   $('answers-about').textContent = field.endsWith('search') ? `${ran} For each question it put 24 passages in order. It is correct when the right one is among the first three. Half of the passages are near misses that share words with a question. This is a small test, so try it on your own documents too.`
+    : PICTURES[field] ? `${ran} It looked at each picture and answered one question about it. We drew the pictures, and they are clean and simple, so real photos and scans are harder.`
     : SPEECH[field] ? `${ran} It listened to these recordings and wrote down what it heard. A line is correct when it keeps the facts: times, amounts, names, yes or no. A computer voice reads them clearly, four of them over noise, so real recordings are harder.`
     : TRANSLATION[field] ? `${ran} A translation is correct when it keeps the facts of the sentence: who, when, how many, yes or no. Wording and style are not judged, so read a few yourself.`
     : SORTING[field] ? `${ran} It sorted each text into one of these groups: ${SORTING[field].labels.join(', ')}. This is a small test, so try it on your own texts too.`
@@ -310,6 +311,7 @@ async function showAnswers(name, test, field) {
     const q = questions.get(a.id);
     return el('li', { className: a.correct ? 'right' : 'wrong' },
       el('h3', { textContent: q.skill }), el('p', { className: 'question', textContent: q.ask }), SPEECH[field] ? el('p', {}, recording(q.id)) : null,
+      PICTURES[field] ? el('img', { src: `evals/pictures/${q.id}.jpg`, alt: q.alt, width: 800, height: 600, loading: 'lazy' }) : null,
       facts(a.place ? [[a.correct ? 'Correct' : 'Wrong', `Right passage came ${a.place === 1 ? 'first' : `number ${a.place}`}`], ...(a.place > 1 ? [['Came first', a.reply]] : []), ['Right passage', q.right]]
         : [[a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct || SPEECH[field] ? [] : [[TRANSLATION[field] ? 'For example' : 'Expected', q.right]])]));
   }));

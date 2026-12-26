@@ -1,11 +1,12 @@
-// Marks translations or transcripts and saves them for the site. Usage: node evals/collect-marked.mjs translation|speech <log files>
+// Marks translations, transcripts or answers about pictures and saves them for the site. Usage: node evals/collect-marked.mjs translation|speech|pictures <log files>
 // SHOW=1 prints the ones marked wrong, to be read before publishing. With several logs, a later one replaces a model's earlier results.
 import { readFile, writeFile } from 'node:fs/promises';
 import { TRANSLATION } from '../public/evals/translation.js';
 import { SPEECH } from '../public/evals/speech.js';
+import { PICTURES } from '../public/evals/pictures.js';
 
 const [name, ...logs] = process.argv.slice(2);
-const QUESTIONS = { translation: TRANSLATION, speech: SPEECH }[name];
+const QUESTIONS = { translation: TRANSLATION, speech: SPEECH, pictures: PICTURES }[name];
 const found = new Map();
 for (const path of logs) {
   const text = await readFile(path, 'utf8');
@@ -18,7 +19,7 @@ for (const r of results) {
   for (const [field, answers] of Object.entries(r.fields)) for (const a of answers) {
     const q = QUESTIONS[field].find((x) => x.id === a.id);
     const reply = a.reply.normalize('NFC');
-    a.correct = q.facts.every((f) => f.test(reply)) && !q.reject?.test(reply);
+    a.correct = (q.facts ?? [q.accept]).every((f) => f.test(reply)) && !q.reject?.test(reply);
     if (process.env.SHOW && !a.correct) console.log(`${r.repo} ${a.id}: ${a.reply}`);
   }
 }
