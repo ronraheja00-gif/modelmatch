@@ -79,8 +79,9 @@ function showTests(tests, { gauge, el }) {
   copy.forEach((n) => n.setAttribute('aria-hidden', 'true'));
   $('belt').append(...names(), ...copy);
 
-  const fields = Object.keys(QUESTIONS);
-  const label = (id) => PROFILES.find((p) => p.id === id).label;
+  // A field appears once every model has been asked its questions.
+  const fields = Object.keys(QUESTIONS).filter((f) => tests.every((t) => t.fields[f]));
+  const label = (id) => PROFILES.find((p) => p.id === id)?.label ?? 'Hindi';
   choices($('score-fields'), fields.map((f) => [label(f), f]), el, (field) => {
     const rows = tests.map((t) => ({ name: nameOf(t.repo), answers: t.fields[field] })).sort((a, b) => right(b.answers) - right(a.answers));
     $('score-list').replaceChildren(...rows.map(({ name, answers }) => el('li', {}, el('span', { className: 'who', textContent: name }), marks(answers),

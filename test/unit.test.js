@@ -223,6 +223,7 @@ test('real files replace size estimates', () => {
   const f = (rfilename, gb) => ({ rfilename, size: gb * 1e9 });
   const files = ggufFiles([f('M-Q4_K_M-00001-of-00002.gguf', 3), f('M-Q4_K_M-00002-of-00002.gguf', 2), f('M-Q8_0.gguf', 9), f('M-Q2_K.gguf', 2), f('mmproj-M-F16.gguf', 1), f('README.md', 1)]);
   assert.deepEqual(files.map((x) => [x.quant, x.gb]), [['Q2_K', 2], ['Q4_K_M', 5], ['Q8_0', 9]]);
+  assert.deepEqual(ggufFiles([f('m-q4_0-00001-of-00002.gguf', 3), f('m-q4_0-00002-of-00002.gguf', 2), f('m-q4_0.gguf', 5)]).map((x) => x.gb), [5, 5], 'whole and split copies are not added up');
   assert.equal(chooseFile(files, [null, 12], 1.2).quant, 'Q4_K_M');
   assert.equal(chooseFile(files, [null, 4], 1.2).quant, 'Q4_K_M', 'a 2-bit file is not offered as a fit');
   assert.equal(chooseFile([...files, ...ggufFiles([f('M-Q3_K_M.gguf', 3)])], [null, 4], 1.2).quant, 'Q3_K_M', 'a smaller file when the usual one does not fit');

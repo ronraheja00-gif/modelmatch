@@ -269,7 +269,7 @@ wide.addEventListener('change', () => { if (wide.matches) setOpen(allModels(), a
 const ALL_QUESTIONS = new Map(Object.values(QUESTIONS).flat().map((q) => [q.id, q]));
 function showAnswers(name, test, field) {
   $('answers-title').textContent = `${name}: ${test.right} of ${test.total} correct`;
-  $('answers-about').textContent = `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'law, education and retail questions' : `${field} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
+  $('answers-about').textContent = `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'questions from several fields' : `${field === 'hindi' ? 'Hindi' : field} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
   $('answers-list').replaceChildren(...test.answers.map((a) => {
     const q = ALL_QUESTIONS.get(a.id);
     return el('li', { className: a.correct ? 'right' : 'wrong' },
@@ -316,7 +316,7 @@ for (const d of document.querySelectorAll('dialog')) {
   d.onclick = (e) => { if (e.target === d) d.close(); };
 }
 
-const testName = (field) => (field === 'general' ? 'Our tests' : `Our ${field} test`);
+const testName = (field) => (field === 'general' ? 'Our tests' : `Our ${field === 'hindi' ? 'Hindi' : field} test`);
 function drawTest(name, test, field) {
   const title = testName(field);
   if (!test) return block(title, el('p', { className: 'none', textContent: 'Not tested yet' }));
@@ -406,7 +406,7 @@ function drawResults(data) {
   $('reading-note').textContent = chosen ? 'You chose this task.' : data.task.sure ? 'Read from your goal. Change it if it’s wrong.' : 'We could not tell from your goal, so this is a guess. Please check it.';
   $('sheet').style.setProperty('--count', String(Math.max(n, 1)));
   $('sheet').style.setProperty('--rows', String(data.testField ? 7 : 6));
-  searchedText = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested || 'none'} of them${data.testField === 'general' ? ', on law, education and retail questions' : ` on ${data.testField} questions`}.` : 'We have not run our own tests for this task yet.'}`;
+  searchedText = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested || 'none'} of them${data.testField === 'general' ? ', on questions from several fields' : ` on ${data.testField === 'hindi' ? 'Hindi' : data.testField} questions`}.` : 'We have not run our own tests for this task yet.'}`;
   const shared = { reasons: inAll(data.picks, 'reasons'), cautions: inAll(data.picks, 'cautions') };
   const best = standouts(data.picks);
   $('shared').replaceChildren(...(shared.reasons.length ? [el('span', { className: 'strong', textContent: `${n === 3 ? 'All three' : 'Both'}: ` }), shared.reasons.join(' ')] : []));

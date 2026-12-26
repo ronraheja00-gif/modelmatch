@@ -37,14 +37,22 @@ export const goalWords = (goal) => [...new Set((goal.toLowerCase().match(/\p{L}{
 
 /** Our own test of this model for the person's field, or null. Tests cover written answers only. */
 const TESTED_TASKS = new Set(['write', 'summarise']);
-const TESTED_FIELDS = ['law', 'education', 'retail'];
-/** Which of our tests to use: the person's own field, "general" for all of them together, or null for tasks we do not test. */
-export const testField = (brief) => (!TESTED_TASKS.has(brief.taskInfo.id) ? null : TESTED_FIELDS.includes(brief.profile.id) ? brief.profile.id : 'general');
+const TESTED_FIELDS = ['law', 'education', 'retail', 'healthcare', 'finance', 'software'];
+/**
+ * Which of our tests to use: Hindi for goals in or about Hindi, then the person's own field, or "general" for all fields together.
+ * Null for tasks we do not test.
+ */
+export function testField(brief, tests = []) {
+  if (!TESTED_TASKS.has(brief.taskInfo.id)) return null;
+  const ready = (f) => !tests.length || tests.some((t) => t.fields[f]);
+  if (brief.language?.code === 'hi' && ready('hindi')) return 'hindi';
+  return TESTED_FIELDS.includes(brief.profile.id) && ready(brief.profile.id) ? brief.profile.id : 'general';
+}
 export function findTest(id, field, tests) {
   const author = (x) => x.split('/')[0].toLowerCase();
   // The same author often publishes a model and its compressed files separately.
   const t = tests.find((r) => r.repo === id) ?? tests.find((r) => author(r.repo) === author(id) && family(r.repo) === family(id));
-  const answers = field === 'general' ? t && Object.values(t.fields).flat() : t?.fields[field];
+  const answers = field === 'general' ? t && Object.entries(t.fields).filter(([f]) => f !== 'hindi').flatMap(([, a]) => a) : t?.fields[field];
   return answers ? { repo: t.repo, file: t.file, date: t.date, answers, right: answers.filter((a) => a.correct).length, total: answers.length } : null;
 }
 
@@ -140,11 +148,12 @@ function assess(m, brief) {
     if (licence.status === 'no') cautions.push('You cannot use it commercially under this licence.');
   } else if (licence.status === 'unknown') score -= 5;
 
-  const test = brief.tests ? findTest(m.id, brief.testField, brief.tests) : null;
+  // A test of the compressed copy we suggest counts, since that is the file people would run.
+  const test = brief.tests ? findTest(m.id, brief.testField, brief.tests) ?? (needs.file ? findTest(needs.file.repo, brief.testField, brief.tests) : null) : null;
   if (test) {
     // Half marks is neutral. A strong result can outweigh popularity, a weak one counts against the model.
     score += (test.right / test.total - 0.5) * 40;
-    const line = `Answered ${test.right} of ${test.total} of our ${brief.testField === 'general' ? 'test' : brief.profile.label.toLowerCase()} questions correctly.`;
+    const line = `Answered ${test.right} of ${test.total} of our ${{ general: 'test', hindi: 'Hindi' }[brief.testField] ?? brief.testField} questions correctly.`;
     if (test.right / test.total >= 0.7) reasons.push(line); else cautions.push(line);
   }
 
@@ -177,7 +186,7 @@ function assess(m, brief) {
 
 function prepare(answers, tests) {
   const brief = readBrief(answers);
-  brief.testField = testField(brief);
+  brief.testField = testField(brief, tests);
   brief.tests = brief.testField ? tests : null;
   // Built once per search, not per model: it keeps slow phones quick.
   brief.termTests = brief.profile.terms.map(wordTest);

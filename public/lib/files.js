@@ -15,7 +15,8 @@ export function ggufFiles(siblings) {
   const files = new Map();
   for (const { rfilename, size } of sized(siblings)) {
     if (!/\.gguf$/i.test(rfilename) || HELPER.test(rfilename)) continue;
-    const key = rfilename.replace(/-\d{5}-of-\d{5}(?=\.gguf$)/i, '');
+    // Some repositories hold the same file both whole and in parts, so the two are kept apart.
+    const key = rfilename.replace(/-\d{5}(-of-\d{5}\.gguf$)/i, '$1');
     const quant = [...rfilename.split('/').pop().matchAll(QUANT)].pop()?.[1] ?? null;
     const f = files.get(key) ?? { name: rfilename, quant, common: COMMON.test(quant ?? ''), bytes: 0 };
     f.bytes += size;

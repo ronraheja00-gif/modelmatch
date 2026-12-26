@@ -11,12 +11,21 @@ export const PROFILES = [
     terms: ['legal', 'law'],
     examples: ['Search case files by meaning', 'Summarise contracts', 'Redact personal details from documents'],
     caution: 'Check every citation and clause against the source. Client files may be privileged.' },
+  { id: 'healthcare', label: 'Healthcare', aliases: ['health', 'medic', 'clinic', 'hospital', 'nurs(e|ing)', 'pharma', 'doctor', 'dentist'],
+    terms: ['medical', 'clinical'],
+    examples: ['Summarise patient notes', 'Transcribe dictated notes', 'Draft letters to patients'],
+    caution: 'Do not use a model alone for diagnosis or treatment decisions. Protect patient records.' },
+  { id: 'finance', label: 'Finance', aliases: ['financ', 'bank', 'account', 'invest', 'insur', 'bookkeep', 'audit', 'tax\\b'],
+    terms: ['finance', 'financial'],
+    examples: ['Read invoices and receipts', 'Sort transactions by type', 'Summarise financial reports'],
+    caution: 'Check every figure. Do not use a model alone for credit or investment decisions.' },
+  { id: 'software', label: 'Software', aliases: ['software', 'developer', 'programm', 'coding', 'web dev', 'it\\b', 'devops', 'engineering team'],
+    terms: ['code', 'coder'],
+    examples: ['Write Python code', 'Explain code to a new developer', 'Search documentation by meaning'],
+    caution: 'Read and test any code before you use it. Keep passwords and keys out of what you paste.' },
 ];
 const OTHER_TERMS = [
-  [/health|medic|clinic|hospital|nurs|pharma/, ['medical', 'clinical'], 'Do not use a model alone for diagnosis or treatment decisions. Protect patient records.'],
-  [/financ|bank|account|invest|insur/, ['finance', 'financial'], 'Check every figure. Do not use a model alone for credit or investment decisions.'],
   [/farm|agri|crop/, ['agriculture', 'plant'], null],
-  [/software|developer|programm|\bit\b/, ['code'], null],
 ];
 const STOP = new Set(['and', 'the', 'for', 'of', 'in', 'a', 'an', 'my', 'work', 'business', 'industry', 'company', 'services', 'service', 'management']);
 

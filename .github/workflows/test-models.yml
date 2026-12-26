@@ -22,10 +22,10 @@ jobs:
   ask:
     needs: list
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 10
       matrix:
         model: ${{ fromJson(needs.list.outputs.models) }}
     name: ${{ matrix.model.repo }}
