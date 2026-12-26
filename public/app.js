@@ -329,7 +329,7 @@ for (const d of document.querySelectorAll('dialog')) {
 const wordsPerSecond = (s) => Math.max(1, Math.round(s.tokensPerSecond * 0.75));
 function showSamples(name, s) {
   $('samples-title').textContent = `Writing by ${name}`;
-  $('samples-about').textContent = `We gave ${s.file} these tasks on ${dateText(s.date)}. Its replies are shown as written, without formatting or marks, so you can judge them yourself. It wrote about ${wordsPerSecond(s)} English words a second and used ${s.peakGB} GB of memory, on a cloud computer with four processor cores and no graphics card. Your laptop will differ.`;
+  $('samples-about').textContent = `We gave ${s.file} these tasks on ${dateText(s.date)}. Its replies are shown as written, without formatting or marks, so you can judge them yourself. It wrote about ${wordsPerSecond(s)} English words a second on a cloud computer with four processor cores and no graphics card. Your laptop will differ.`;
   $('samples-list').replaceChildren(...s.samples.map((x) => {
     const p = PROMPTS.find((q) => q.id === x.id);
     const lang = x.id.startsWith('hindi') ? 'hi' : 'en';

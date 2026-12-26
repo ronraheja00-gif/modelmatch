@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { PROMPTS } from '../public/evals/prompts.js';
 import { detectTask, detectLanguage, detectPair, TASKS } from '../public/lib/tasks.js';
 import { PROFILES, resolveField } from '../public/lib/profiles.js';
 import { classifyLicence } from '../public/lib/licence.js';
@@ -278,6 +280,15 @@ test('repositories with only helper files are left out', () => {
   const r = recommend(answers(), ['a/Video-Companions-GGUF', 'a/umt5-text-encoder', 'a/chat'].map((id) => model({ id })));
   assert.deepEqual(r.picks.map((p) => p.id), ['a/chat']);
 });
+test('writing samples belong to tested models and known tasks', async () => {
+  const load = async (name) => JSON.parse(await readFile(new URL(`../public/evals/${name}.json`, import.meta.url), 'utf8'));
+  const [samples, results] = [await load('samples'), await load('results')];
+  for (const s of samples) {
+    assert.ok(results.some((r) => r.repo === s.repo && r.file === s.file), s.repo);
+    assert.deepEqual(s.samples.map((x) => x.id), PROMPTS.map((p) => p.id));
+    assert.ok(s.tokensPerSecond > 0);
+  }
+});
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',
     'Turn PDFs into text': 'image-read', 'Describe paintings': 'image-read', 'Track players in video': 'image-detect', 'Turn sketches into images': 'image-edit', 'Create character voices': 'text-to-speech',
@@ -315,7 +326,6 @@ test('names and links people paste', () => {
   for (const [text, id] of [['https://huggingface.co/Qwen/Qwen3-4B-GGUF/tree/main?x=1', 'Qwen/Qwen3-4B-GGUF'], [' hf.co/a/b:Q4_K_M ', 'a/b'], ['a/b#files', 'a/b'], ['Qwen3 4B', 'Qwen3 4B'], ['   ', '']]) assert.equal(parseName(text), id);
 });
 test('every script the page needs is loaded up front', async () => {
-  const { readFile } = await import('node:fs/promises');
   const at = (f) => new URL(`../public/${f}`, import.meta.url);
   const page = await readFile(at('index.html'), 'utf8');
   const listed = new Set([...page.matchAll(/modulepreload" href="([^"]+)"/g)].map((m) => m[1]));

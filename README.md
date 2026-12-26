@@ -4,6 +4,7 @@ Live site: https://ronraheja00-gif.github.io/modelmatch/
 
 Tell it your field, your goal and your limits. It searches Hugging Face and compares up to three AI models side by side: why each was picked, its licence, its hardware needs, and whether it is likely to run on your laptop. Facts Hugging Face does not report are shown as "Unknown".
 
+You can also check any model you already have in mind, save models on your device, compare saved ones, and copy the exact steps to run a model.
 
 The site opens on a landing page. **Start now** leads to two steps of questions, then to the comparison.
 
@@ -29,18 +30,24 @@ npm run demo
 | --- | --- |
 | `npm test` | Rules, search client and local server. No internet needed. |
 | `npm run test:e2e` | The whole flow in Chromium at phone, tablet and computer sizes, using invented models. Needs [Playwright](https://playwright.dev) installed. |
+| `npm run test:a11y` | Accessibility rules on every view, at computer and phone sizes. Needs Playwright and the path of [axe-core](https://github.com/dequelabs/axe-core) in `AXE_PATH`. |
 | `npm run check:live` | Real searches on Hugging Face. Needs internet access. |
 | `npm run check:site` | The published site, on computer and phone sizes. Waits until it serves your latest commit. |
 
 ## How models are tested
 
-ModelMatch runs real models and asks each the same 36 questions: 12 on law, 12 on education and 12 on retail. Every question has one checkable answer, and the site shows each model's replies, right or wrong.
+ModelMatch runs real models and asks each the same 84 questions, 12 for each of law, education, retail, healthcare, finance, software and Hindi. Every question has one checkable answer, and the site shows each model's replies, right or wrong. Each model also does three short writing tasks, shown unmarked for you to judge.
 
 - Questions and marking: `public/evals/questions.js`
 - Models to test: `evals/models.json`
-- Results the site shows: `public/evals/results.json`
+- Writing tasks: `public/evals/prompts.js`
+- Results the site shows: `public/evals/results.json` and `public/evals/samples.json`
 
 To test another model, add its Hugging Face repository and GGUF file to `evals/models.json` and push. The **Test AI models** workflow downloads each model and runs it with llama.cpp on GitHub's computers, which is free for public repositories. When it finishes, save each job's log and join them with `node evals/collect.mjs <log files>`, giving the logs of every model you want to keep. Read the replies marked wrong before publishing, in case the marking is at fault.
+
+**Sample AI models** does the same for the writing tasks. Join its logs with `node evals/collect-samples.mjs <log files>`.
+
+**Check the run steps** follows the site's own instructions for Ollama, llama.cpp and Python on small real models, whenever those instructions change.
 
 ## Landing page
 
@@ -56,12 +63,12 @@ GitHub Pages is not allowed for sites that mainly sell things or offer paid soft
 
 ## How it works
 
-1. Keywords turn the goal into one of 20 tasks. You can correct the task on the results page.
+1. Keywords turn the goal into one of 23 tasks. You can correct the task on the results page.
 2. Your browser searches Hugging Face for that task and field, and for a language or subject it recognises, such as “helmet”. Those words come from fixed lists in the code. The goal text itself is not sent.
 3. Models that break a hard limit are removed: a non-commercial licence for commercial use, or too large when it must run on your laptop.
 4. The rest are ordered by task, field, language, laptop fit, licence and popularity.
 
-Retail, education and law have their own examples, search terms and warnings. Any other field works too, using its own words as search terms.
+Law, education, retail, healthcare, finance and software have their own examples, search terms and warnings. Any other field works too, using its own words as search terms.
 
 Laptop estimates are rules of thumb, and licence summaries are not legal advice. [DECISIONS.md](DECISIONS.md) gives the formulas and reasons. [PLAN.md](PLAN.md) tracks the steps.
 
@@ -69,17 +76,16 @@ Laptop estimates are rules of thumb, and licence summaries are not legal advice.
 
 - The design does not follow the reference screenshots, because both files were completely blank. It follows a later written brief: mostly black, high contrast, technical.
 - Testing is small: 12 short questions a field, asked once, for a handful of models. It covers basic skills, not professional judgement, and a difference of one or two answers means little.
-- Tests cover written answers in law, education and retail. Other fields and tasks, such as search or speech, are not tested.
+- Tests cover written answers only. Other tasks, such as search, speech or pictures, are not tested.
 - Your own question is not tested live. That would need a paid server, or running the model on your computer.
 - The questions are public, so future models could have seen them.
 - Copying new test results into the site is a manual step.
 - Law and education searches often return general models, because the specialist ones found have few users. The field then changes the warnings more than the picks.
 - Field matching looks only at a model's name and tags, so a good model with a sparse listing can be missed.
 - Goals are read with keywords in English, Hindi and Hindi typed in English letters. Goals in other languages need the task chosen by hand.
-- Subjects are recognised from a list of about 30, in English. Others fall back to general models.
+- Subjects are recognised from a list of about 35, in English. Others fall back to general models.
 - Models without size metadata get an "Unknown" laptop estimate, even if their name suggests a size.
-- The app does not check that a 4-bit version really exists, or what renting a graphics card costs.
-- Some classifiers suit the task but not the subject. A search for sorting fish photos can suggest a bird classifier.
+- The app does not say what renting a graphics card costs.
 - Searches come from each visitor's own browser. Hugging Face limits how many one visitor can make in a few minutes, and the page then asks them to try again.
 
 ## Fonts

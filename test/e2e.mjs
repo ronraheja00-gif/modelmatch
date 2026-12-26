@@ -219,6 +219,12 @@ try {
   assert.match(await page.textContent('#answers-title'), /of 12 correct/);
   await page.keyboard.press('Escape');
   assert.ok(!(await page.isVisible('#answers')));
+  await page.click('text=Read its writing');
+  assert.equal(await page.locator('#samples-list li').count(), 3);
+  assert.match(await page.textContent('#samples-about'), /words a second/);
+  await noOverflow(page);
+  await page.keyboard.press('Escape');
+  assert.ok(!(await page.isVisible('#samples')));
   assert.deepEqual(errors, []);
   console.log('Browser tests passed');
 } finally {

@@ -102,7 +102,7 @@ export const QUESTIONS = {
     { id: 'hi-plural', skill: 'Know the language', ask: '"लड़का" का बहुवचन क्या है?', accept: /ल(\u095c|\u0921\u093c?)के/, right: 'लड़के', wrong: 'लड़की' },
     { id: 'hi-return', skill: 'Apply a returns policy', ask: 'नियम: "30 दिन के भीतर सामान लौटाया जा सकता है। सेल का सामान नहीं लौटाया जा सकता।"\nग्राहक ने 5 दिन पहले सेल से जूते खरीदे। क्या वह उन्हें लौटा सकता है? हाँ या नहीं में उत्तर दें।', accept: /^[\s"'“‘]*(नहीं|no\b|nahi)/i, right: 'नहीं', wrong: 'हाँ' },
     { id: 'hi-total', skill: 'Work out a total', ask: 'एक दुकानदार ने सुबह 35 और शाम को 48 दीये बेचे। उसने कुल कितने दीये बेचे?', accept: /\b83\b|८३/, right: '83', wrong: '73' },
-    { id: 'hi-capital', skill: 'Know the basics', ask: 'महाराष्ट्र की राजधानी क्या है?', accept: /मु(ं|म्)बई|mumbai/i, right: 'मुंबई', wrong: 'पुणे' },
+    { id: 'hi-capital', skill: 'Know the basics', ask: 'महाराष्ट्र की राजधानी क्या है?', accept: /मु(ं|म्)बई|umbai/i, right: 'मुंबई', wrong: 'पुणे' },
     { id: 'hi-roman', skill: 'Read Hindi in English letters', ask: 'Message: "Bhaiya, parcel aa gaya par dabba toota hua tha."\nCustomer ko kya dikkat hui?\nA) Parcel nahi aaya\nB) Galat cheez aayi\nC) Dabba toota tha\nD) Paise wapas nahi mile\nSirf ek letter likho.', accept: pick('C'), right: 'C', wrong: 'A' },
   ],
 };
