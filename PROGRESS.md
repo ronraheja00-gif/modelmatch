@@ -30,3 +30,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Chat models that also read images or sound, such as Gemma 4 and Qwen3.5, are searched for writing and summarising. They were missed before.
 - Healthcare, finance and software are full fields with examples and advice.
 - The score table shows all fields together, the top eight first, and opens a model's check when picked.
+- Up to three saved models can be compared side by side.

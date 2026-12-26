@@ -7,8 +7,11 @@ import { saved } from './saved.js';
 const $ = (id) => document.getElementById(id);
 const ID = /^[\w.-]+\/[\w.-]+$/;
 
-export function createChecker({ hub, tests, el, drawModel }) {
+const MOST = 3;
+
+export function createChecker({ hub, tests, el, drawModel, drawSheet }) {
   let last = 0;
+  let lastCompare = 0;
   for (const id of ['ram', 'gpu']) {
     $(`check-${id}`).append(...[...$(id).options].filter((o) => o.value).map((o) => el('option', { value: o.value, textContent: o.textContent })));
   }
@@ -65,8 +68,35 @@ export function createChecker({ hub, tests, el, drawModel }) {
   $('check-form').onsubmit = (e) => { e.preventDefault(); check($('check-name').value); };
   for (const id of ['check-ram', 'check-gpu']) $(id).onchange = () => { if (document.querySelector('#check-result .model')) check($('check-name').value); };
 
+  /** The newest saved models side by side, for the laptop chosen above. */
+  async function compare() {
+    const id = ++lastCompare;
+    const ids = saved.list().slice(-MOST);
+    const box = $('compared');
+    box.hidden = false;
+    box.replaceChildren(el('p', { className: 'none', textContent: 'Looking on Hugging Face' }));
+    const found = await Promise.all(ids.map(async (name) => {
+      try {
+        const model = await hub.details(name);
+        return inspect({ ...model, details: await read(model, hub, await tests) }, { ram: $('check-ram').value, gpu: $('check-gpu').value }, await tests);
+      } catch (e) { console.warn('Compare failed:', name, e.message); return null; }
+    }));
+    if (id !== lastCompare) return;
+    const good = found.filter(Boolean);
+    const lost = ids.filter((_, i) => !found[i]);
+    const sheet = el('div', { className: 'sheet' });
+    if (good.length) drawSheet(sheet, good);
+    box.replaceChildren(...(lost.length ? [el('p', { className: 'none', textContent: `Could not read ${lost.join(' and ')}. It may have been removed, or Hugging Face may be busy.` })] : []), sheet);
+    box.focus({ preventScroll: true });
+    box.scrollIntoView({ block: 'nearest' });
+  }
+  $('compare').onclick = compare;
+
   const drawSaved = (ids) => {
     $('saved').hidden = !ids.length;
+    $('compare').hidden = ids.length < 2;
+    $('compare').textContent = ids.length > MOST ? `Compare the last ${MOST} side by side` : 'Compare side by side';
+    if (ids.length < 2) { lastCompare++; $('compared').hidden = true; }
     $('saved-list').replaceChildren(...ids.map((id) => {
       const remove = el('button', { type: 'button', className: 'quiet', textContent: 'Remove', ariaLabel: `Remove ${id}` });
       remove.onclick = () => { saved.toggle(id); ($('saved-list').querySelector('button') ?? $('check-name')).focus(); };

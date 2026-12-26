@@ -4,6 +4,7 @@ import { laptopMemory } from './lib/memory.js';
 import { match } from './lib/match.js';
 import { hub, demo } from './lib/source.js';
 import { QUESTIONS } from './evals/questions.js';
+import { PROMPTS } from './evals/prompts.js';
 import { createTerrain } from './terrain.js';
 import { thinking } from './lights.js';
 import { createHome } from './home.js';
@@ -186,6 +187,14 @@ function loadTests() {
   return testsLoading;
 }
 
+// Writing, speed and memory recorded in our own runs. Shown where we have them.
+let samplesLoading;
+function loadSamples() {
+  samplesLoading ??= fetch('evals/samples.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+    .catch((e) => { console.warn('Samples missing:', e.message); samplesLoading = undefined; return []; });
+  return samplesLoading;
+}
+
 async function search() {
   const id = ++lastSearch;
   const fromResults = !$('results').hidden;
@@ -316,6 +325,19 @@ for (const d of document.querySelectorAll('dialog')) {
   d.onclick = (e) => { if (e.target === d) d.close(); };
 }
 
+/** Tokens are pieces of words. English averages about three words for every four tokens. */
+const wordsPerSecond = (s) => Math.max(1, Math.round(s.tokensPerSecond * 0.75));
+function showSamples(name, s) {
+  $('samples-title').textContent = `Writing by ${name}`;
+  $('samples-about').textContent = `We gave ${s.file} these tasks on ${dateText(s.date)}. Its replies are shown as written, without formatting or marks, so you can judge them yourself. It wrote about ${wordsPerSecond(s)} English words a second and used ${s.peakGB} GB of memory, on a cloud computer with four processor cores and no graphics card. Your laptop will differ.`;
+  $('samples-list').replaceChildren(...s.samples.map((x) => {
+    const p = PROMPTS.find((q) => q.id === x.id);
+    const lang = x.id.startsWith('hindi') ? 'hi' : 'en';
+    return el('li', {}, el('h3', { textContent: p.title }), el('p', { className: 'question', lang, textContent: p.ask }), el('p', { className: 'sample', lang, textContent: `${x.text || 'No answer'}${x.cut ? ' … (stopped at our length limit)' : ''}` }));
+  }));
+  openDialog('samples');
+}
+
 const testName = (field) => (field === 'general' ? 'Our tests' : `Our ${field === 'hindi' ? 'Hindi' : field} test`);
 function drawTest(name, test, field) {
   const title = testName(field);
@@ -325,7 +347,15 @@ function drawTest(name, test, field) {
   marks.setAttribute('aria-hidden', 'true');
   const see = el('button', { type: 'button', className: 'quiet see', textContent: 'See its answers', ariaLabel: `See the answers from ${name}` });
   see.onclick = () => showAnswers(name, test, field);
-  return block(title, el('p', { className: 'verdict', textContent: `${test.right} of ${test.total} right` }), marks, see);
+  const links = el('div', { className: 'tested' }, see);
+  loadSamples().then((all) => {
+    const s = all.find((x) => x.repo === test.repo);
+    if (!s) return;
+    const read = el('button', { type: 'button', className: 'quiet see', textContent: 'Read its writing', ariaLabel: `Read writing by ${name}` });
+    read.onclick = () => showSamples(name, s);
+    links.append(read);
+  });
+  return block(title, el('p', { className: 'verdict', textContent: `${test.right} of ${test.total} right` }), marks, links);
 }
 
 function saveButton(id, name) {
@@ -394,6 +424,15 @@ function drawModel(m, shared, best, field) {
   setOpen([article], false);
   return article;
 }
+/** Models chosen by hand, side by side. With no goal there is no "all three suit you", so every caution is shown. */
+function drawSheet(sheet, picks) {
+  // The same questions for everyone, or no test row at all.
+  const field = picks.some((m) => m.testField) ? 'general' : null;
+  const best = standouts(picks);
+  sheet.style.setProperty('--count', String(picks.length));
+  sheet.style.setProperty('--rows', String(field ? 7 : 6));
+  sheet.replaceChildren(...picks.map((m, i) => drawModel(m, { reasons: [], cautions: [] }, best[i], field)));
+}
 function drawResults(data) {
   const n = data.picks.length;
   $('results-title').textContent = COUNT[n];
@@ -429,7 +468,7 @@ function drawResults(data) {
   }
 }
 onInput();
-const checker = createChecker({ hub, tests: loadTests(), el, drawModel });
+const checker = createChecker({ hub, tests: loadTests(), el, drawModel, drawSheet });
 createHome({ tests: loadTests(), start, gauge, el, check: checker.open });
 
 // A link to a search fills in the answers and runs it. The address is then cleaned, so the goal does not linger there.

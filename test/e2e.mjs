@@ -70,6 +70,17 @@ try {
     await page.waitForSelector('text=Which one do you mean?');
     await page.click('#saved-list button');
     await page.waitForSelector('#check-result .model');
+    // Two saved models can be compared.
+    assert.ok(!(await page.isVisible('#compare')), 'one model is not a comparison');
+    await page.fill('#check-name', 'demo-models/sample-text-generation-unsized');
+    await page.press('#check-name', 'Enter');
+    await page.waitForSelector('#check-result >> text=sample-text-generation-unsized');
+    await page.click('#check-result >> text=/^Save$/');
+    await page.click('#compare');
+    await page.waitForSelector('#compared .model');
+    assert.equal(await page.locator('#compared .model').count(), 2);
+    await noOverflow(page);
+    await page.locator('#check').screenshot({ path: `${out}${name}-compare.png` });
     // A field card fills in the first step, Back returns to the same place, and the main button starts empty-handed.
     await page.click('#field-list >> text=Draft lesson plans');
     assert.equal(await page.inputValue('#goal'), 'Draft lesson plans and quizzes');

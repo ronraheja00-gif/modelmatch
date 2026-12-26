@@ -12,6 +12,7 @@ let ids = load();
 const tell = () => watchers.forEach((w) => w(ids));
 
 export const saved = {
+  list: () => ids,
   has: (id) => ids.includes(id),
   toggle(id) {
     ids = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id].slice(-50);

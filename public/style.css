@@ -167,10 +167,12 @@ dialog::backdrop { background: rgb(0 0 0 / 0.8); }
 dialog > * { margin: 0; padding: 0 1.5rem; }
 .dialog-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1rem; background: var(--black); border-bottom: 1px solid var(--line); }
 .dialog-head h2 { font-size: 1.35rem; overflow-wrap: anywhere; }
-#answers-about, #run-about { padding-block: 1.25rem; color: var(--muted); }
-#answers-list, #run-list { list-style: none; }
-#answers-list li, #run-list li { padding: 1.25rem 0; border-top: 1px solid var(--line); display: grid; gap: 0.6rem; }
-#answers-list h3, #run-list h3 { font-size: 1.0625rem; }
+#answers-about, #run-about, #samples-about { padding-block: 1.25rem; color: var(--muted); }
+#answers-list, #run-list, #samples-list { list-style: none; }
+#answers-list li, #run-list li, #samples-list li { padding: 1.25rem 0; border-top: 1px solid var(--line); display: grid; gap: 0.6rem; }
+#answers-list h3, #run-list h3, #samples-list h3 { font-size: 1.0625rem; }
+.sample { white-space: pre-line; color: var(--white); overflow-wrap: anywhere; }
+.tested { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 .question { white-space: pre-line; color: var(--muted); }
 #answers-list dl { grid-template-columns: 5.5rem 1fr; }
 #answers-list dd { text-align: left; white-space: pre-line; }

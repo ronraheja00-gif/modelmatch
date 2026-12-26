@@ -113,14 +113,17 @@ html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
 #check-result { padding: clamp(1.25rem, 2.4vw, 2.25rem); min-height: 14rem; }
 #check-result:focus { outline: none; }
 #check-result .model { border: 0; padding: 0; grid-template-rows: none; row-gap: 1.75rem; }
-#home #check-result section { padding: 0; }
-#home #check-result h2 { font: 600 1.5rem/1.2 var(--body); letter-spacing: -0.02em; }
-#home #check-result .model h3 { font-size: 1rem; }
+#home #check-result section, #home .compared section { padding: 0; }
+#home #check-result h2, #home .compared h2 { font: 600 1.5rem/1.2 var(--body); letter-spacing: -0.02em; }
+#home #check-result .model h3, #home .compared .model h3 { font-size: 1rem; }
 .matches, #saved-list { list-style: none; margin: 1rem 0 0; padding: 0; }
 .matches li, #saved-list li { border-top: 1px solid var(--line); display: flex; align-items: center; gap: 1rem; }
 .matches button, #saved-list button:first-child { flex: 1; min-width: 0; text-align: left; background: none; color: var(--white); padding: 0.6rem 0; font-weight: 400; overflow-wrap: anywhere; }
 .matches button:hover, #saved-list button:first-child:hover { text-decoration: underline; }
 .saved { width: 100%; }
+#compare { margin-top: 1rem; }
+.compared { grid-column: 1 / -1; display: grid; gap: 1rem; }
+.compared:focus { outline: none; }
 #home .saved h3 { font-size: 1.0625rem; }
 
 /* Fields */
