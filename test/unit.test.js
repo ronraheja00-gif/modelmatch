@@ -509,9 +509,11 @@ test('models for a neighbouring subject do not come first', () => {
 });
 test('Python steps end with an example for the task', () => {
   const step = (pipeline_tag, extra = {}, goal = {}) => waysToRun({ id: 'a/m', pipeline_tag, library_name: 'transformers', info: { auto_model: 'X' }, details: { type: 'whisper', siblings: [] }, ...extra }, null, goal)[0];
-  assert.match(step('automatic-speech-recognition', {}, { language: 'Hindi' }).code, /model\("recording\.mp3", generate_kwargs=\{"language": "hindi"\}\)\["text"\]/);
+  assert.match(step('automatic-speech-recognition', {}, { language: 'Hindi' }).code, /model\("recording\.mp3", chunk_length_s=30, generate_kwargs=\{"language": "hindi"\}\)\["text"\]/);
   assert.doesNotMatch(step('automatic-speech-recognition', { id: 'a/m.en' }, { language: 'Hindi' }).code, /generate_kwargs/);
   assert.match(step('automatic-speech-recognition').about, /ffmpeg/);
+  assert.match(step('automatic-speech-recognition', { details: { type: 'wav2vec2', siblings: [] }, info: { auto_model: 'AutoModelForCTC' } }).code, /"recording\.mp3", chunk_length_s=30\)/);
+  assert.match(step('automatic-speech-recognition', { details: { type: 'other', siblings: [] } }).code, /"recording\.mp3"\)/, 'only the kinds that need it');
   for (const tag of ['image-classification', 'text-to-speech', 'zero-shot-classification', 'object-detection']) assert.match(step(tag).code, /\nprint\(model\(|soundfile\.write/);
 });
 test('model families with their own library have steps', () => {

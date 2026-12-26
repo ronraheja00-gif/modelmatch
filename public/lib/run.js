@@ -62,10 +62,12 @@ export function waysToRun(m, file, goal = {}) {
     const example = EXAMPLES[m.pipeline_tag] ?? {};
     // Whisper guesses the language from the first seconds, so it is better told.
     const spoken = m.details?.type === 'whisper' && !/\.en$/.test(m.id) && goal.language ? `, generate_kwargs={"language": "${goal.language.toLowerCase()}"}` : '';
+    // These hear 30 seconds at a time. Without this, Whisper stops with an error on anything longer and the others run out of memory.
+    const long = m.pipeline_tag === 'automatic-speech-recognition' && (m.details?.type === 'whisper' || m.info.auto_model === 'AutoModelForCTC') ? ', chunk_length_s=30' : '';
     // MusicGen makes 30 seconds unless told otherwise, which takes minutes without a graphics card. 256 steps are about five seconds.
     const short = m.details?.type === 'musicgen' ? ', generate_kwargs={"max_new_tokens": 256}' : '';
     ways.push({ name: 'Python', setup: `pip install ${['transformers torch', example.packages].filter(Boolean).join(' ')}`, about: example.needs,
-      code: `${example.first ?? ''}from transformers import pipeline\n\nmodel = pipeline("${m.pipeline_tag}", model="${m.id}")${example.code ? `\n${example.code.replace('mp3")', `mp3"${spoken})`).replace('text")\nsound', `text"${short})\nsound`)}` : ''}` });
+      code: `${example.first ?? ''}from transformers import pipeline\n\nmodel = pipeline("${m.pipeline_tag}", model="${m.id}")${example.code ? `\n${example.code.replace('mp3")', `mp3"${long}${spoken})`).replace('text")\nsound', `text"${short})\nsound`)}` : ''}` });
   }
   if (!custom && FAMILY_TASKS[m.library_name] && FAMILY_TASKS[m.library_name] === m.pipeline_tag) ways.push({ name: 'Python', ...FAMILIES[m.library_name](m.id) });
   // MADLAD models are told the language to translate to with a code before the text.
