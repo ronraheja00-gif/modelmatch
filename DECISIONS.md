@@ -53,3 +53,4 @@
 51. **Marathi has its own questions.** They are written in Marathi, not translated from the Hindi set, and are left out of the general score like the Hindi ones.
 52. **Speed is measured, not estimated.** Speech models are timed on 28 seconds of joined recordings, because Whisper always works on 30 seconds at once. The site says it was a cloud computer with four cores.
 53. **Sizes of tested models are saved in a file.** `sizes.json` comes from the real files, so the score table needs no requests to Hugging Face. A unit test fails if a tested model has no size.
+54. **Every kind of run step is tried on a real model.** "Check the run steps" installs exactly what the site says and runs the step as shown, for 11 kinds of Python task, pictures and chat.

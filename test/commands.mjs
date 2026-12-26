@@ -1,14 +1,18 @@
-// Prints the exact steps the site would show for two very small real models, so GitHub Actions can run them.
+// Prints the exact steps the site would show for small real models, so GitHub Actions can run them.
 import { createHub } from '../public/lib/hf.js';
 import { read } from '../public/lib/match.js';
 import { modelNeeds } from '../public/lib/hardware.js';
 import { waysToRun } from '../public/lib/run.js';
+import { CHAT } from '../public/lib/tasks.js';
 
 const hub = createHub();
-const [id, name] = process.argv.slice(2);
+// The third word is "picture" when the goal is about pictures, or a language that is spoken.
+const [id, name, about] = process.argv.slice(2);
+const goal = about === 'picture' ? { sees: true } : { language: about || null };
 const m = await hub.details(id);
 const details = await read(m, hub);
-const { file } = modelNeeds({ ...m, details }, true, { ram: '16', gpu: 'none' });
-const way = waysToRun({ ...m, details, info: details.info }, file).find((w) => w.name === name);
+const { file } = modelNeeds({ ...m, details }, CHAT.includes(m.pipeline_tag), { ram: '16', gpu: 'none' });
+const way = waysToRun({ ...m, details, info: details.info }, file, goal).find((w) => w.name === name);
 if (!way) throw new Error(`No ${name} steps for ${id}`);
-console.log(way.code);
+// "install" prints what the site says to install, so that is tested too.
+console.log(process.env.INSTALL ? /pip install .+/.exec(way.about)[0] : way.code);

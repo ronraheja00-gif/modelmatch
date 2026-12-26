@@ -467,6 +467,13 @@ test('models for a neighbouring subject do not come first', () => {
   assert.equal(first('Detect spam emails', 'text-classification', ['a/spam-usernames-classifier', 'b/spam-detector']), 'b/spam-detector');
   assert.equal(first('Generate background music', 'text-to-audio', ['a/Best-Singer', 'b/MusicMaker']), 'b/MusicMaker');
 });
+test('Python steps end with an example for the task', () => {
+  const step = (pipeline_tag, extra = {}, goal = {}) => waysToRun({ id: 'a/m', pipeline_tag, library_name: 'transformers', info: { auto_model: 'X' }, details: { type: 'whisper', siblings: [] }, ...extra }, null, goal)[0];
+  assert.match(step('automatic-speech-recognition', {}, { language: 'Hindi' }).code, /model\("recording\.mp3", generate_kwargs=\{"language": "hindi"\}\)\["text"\]/);
+  assert.doesNotMatch(step('automatic-speech-recognition', { id: 'a/m.en' }, { language: 'Hindi' }).code, /generate_kwargs/);
+  assert.match(step('automatic-speech-recognition').about, /ffmpeg/);
+  for (const tag of ['image-classification', 'text-to-speech', 'zero-shot-classification', 'object-detection']) assert.match(step(tag).code, /\nprint\(model\(|soundfile\.write/);
+});
 test('every tested model has a size for the score table', async () => {
   const read = async (name) => JSON.parse(await readFile(new URL(`../public/evals/${name}.json`, import.meta.url), 'utf8'));
   const sizes = await read('sizes');

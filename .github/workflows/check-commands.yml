@@ -21,19 +21,46 @@ jobs:
           - { name: llama.cpp, model: bartowski/SmolLM2-135M-Instruct-GGUF, install: 'curl -LsSf https://llama.app/install.sh | sh', suffix: '-p "Say hello" -n 20 --single-turn' }
           - { name: Ollama, model: unsloth/Qwen3.5-0.8B-GGUF, install: 'curl -fsSL https://ollama.com/install.sh | sh', suffix: '"Say hello"' }
           - { name: llama.cpp, model: unsloth/Qwen3.5-0.8B-GGUF, install: 'curl -LsSf https://llama.app/install.sh | sh', suffix: '-p "Say hello" -n 20 --single-turn' }
-          - { name: Python, model: distilbert/distilbert-base-uncased-finetuned-sst-2-english, install: 'pip install transformers torch --extra-index-url https://download.pytorch.org/whl/cpu', suffix: 'print(model("I like it"))' }
-          - { name: Python, model: udgamlabs/Paar-en-hi, install: 'pip install transformers torch sentencepiece sacremoses --extra-index-url https://download.pytorch.org/whl/cpu', suffix: '' }
-          - { name: Python, model: sentence-transformers/all-MiniLM-L6-v2, install: 'pip install sentence-transformers torch --extra-index-url https://download.pytorch.org/whl/cpu', suffix: '' }
-    name: ${{ matrix.name }} with ${{ matrix.model }}
+          - { name: llama.cpp, model: unsloth/Qwen3.5-0.8B-GGUF, about: picture, install: 'curl -LsSf https://llama.app/install.sh | sh', suffix: '-p "What is the total to pay on this bill?" -n 60 --single-turn' }
+          - { name: Ollama, model: unsloth/Qwen3.5-0.8B-GGUF, about: picture, install: 'curl -fsSL https://ollama.com/install.sh | sh', suffix: '"What is the total to pay on this bill? ./photo.jpg"' }
+          - { name: Python, model: distilbert/distilbert-base-uncased-finetuned-sst-2-english }
+          - { name: Python, model: udgamlabs/Paar-en-hi }
+          - { name: Python, model: sentence-transformers/all-MiniLM-L6-v2 }
+          - { name: Python, model: openai/whisper-tiny, about: English }
+          - { name: Python, model: superb/wav2vec2-base-superb-ks }
+          - { name: Python, model: dslim/distilbert-NER }
+          - { name: Python, model: MoritzLaurer/deberta-v3-xsmall-zeroshot-v1.1-all-33 }
+          - { name: Python, model: microsoft/resnet-18 }
+          - { name: Python, model: nvidia/segformer-b0-finetuned-ade-512-512 }
+          - { name: Python, model: hustvl/yolos-tiny }
+          - { name: Python, model: openai/clip-vit-base-patch32 }
+          - { name: Python, model: google/owlvit-base-patch32 }
+          - { name: Python, model: facebook/mms-tts-eng }
+          - { name: Python, model: facebook/musicgen-small }
+    name: ${{ matrix.name }} with ${{ matrix.model }} ${{ matrix.about }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Read the steps from the site's code
-        run: node test/commands.mjs "${{ matrix.model }}" "${{ matrix.name }}" | tee step.txt
+        run: |
+          node test/commands.mjs "${{ matrix.model }}" "${{ matrix.name }}" "${{ matrix.about }}" | tee step.txt
+          # A picture and a recording for the steps that need one.
+          cp public/evals/pictures/p-bill.jpg photo.jpg
+          cp public/evals/speech/a-price.mp3 recording.mp3
       - name: Install
+        if: matrix.install
         run: ${{ matrix.install }}
+      - name: Install what the step says
+        if: matrix.name == 'Python'
+        env:
+          # The same packages, without the parts for graphics cards.
+          PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
+        run: |
+          sudo apt-get install -yq ffmpeg > /dev/null
+          INSTALL=1 node test/commands.mjs "${{ matrix.model }}" Python > install.sh
+          cat install.sh; bash install.sh > /dev/null
       - name: Open Ollama, as the step says
         if: matrix.name == 'Ollama'
         run: |
@@ -45,5 +72,5 @@ jobs:
           NAME: ${{ matrix.name }}
         run: |
           export PATH="$HOME/.local/bin:$HOME/.llama/bin:$PATH"
-          if [ "$NAME" = Python ]; then { cat step.txt; echo "$SUFFIX"; } > step.py; timeout 600 python step.py
+          if [ "$NAME" = Python ]; then cp step.txt step.py; timeout 600 python step.py
           else echo "$(cat step.txt) $SUFFIX" > step.sh; cat step.sh; timeout 600 bash step.sh < /dev/null; fi

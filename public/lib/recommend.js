@@ -261,7 +261,7 @@ function assess(m, brief) {
   return { excluded, score, id: m.id, url: `https://huggingface.co/${m.id}`, licence, fit, reasons, cautions, test,
     needs: { params: needs.params, publishedGB: rounded(needs.publishedGB), compactGB: rounded(needs.compactGB) },
     // Null until the model's file list has been read.
-    file: needs.file ?? null, run: m.details ? waysToRun({ ...m, info: m.details.info }, needs.file) : null, gated: Boolean(m.gated),
+    file: needs.file ?? null, run: m.details ? waysToRun({ ...m, info: m.details.info }, needs.file, { sees: brief.taskInfo.id === 'image-read', language: brief.language?.name }) : null, gated: Boolean(m.gated),
     facts: { downloads, updated: typeof m.lastModified === 'string' ? m.lastModified.slice(0, 10) : null, languages: languages.slice(0, 6), moreLanguages: Math.max(0, languages.length - 6) } };
 }
 

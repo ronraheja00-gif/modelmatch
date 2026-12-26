@@ -343,7 +343,7 @@ function howTo(name, m) {
         catch { getSelection().selectAllChildren(code); copy.textContent = 'Selected'; }
         setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
       };
-      return el('li', {}, el('h3', { textContent: w.name }), el('p', { textContent: w.about }),
+      return el('li', {}, el('h3', { textContent: w.name }), el('p', { className: 'lines', textContent: w.about }),
         w.install ? el('p', {}, el('a', { href: w.install, target: '_blank', rel: 'noopener noreferrer', textContent: `Get ${w.name}` })) : null, el('div', { className: 'code' }, code, copy));
     }));
     $('run-page').href = m.url;

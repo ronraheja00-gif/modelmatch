@@ -56,3 +56,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Speech and picture tests are being timed, so the site can say how long an hour of speech or one picture takes.
 - 44 real briefs were tried again after these changes. Drug names, spam emails and background music now get models for exactly that.
 - The score table can show only the models that suit a laptop with 8, 16, 32 or 64 GB of memory. A nearly full bar no longer looks full.
+- The Python steps now show how to use the model, not only how to load it, and the terminal steps say how to add a picture. GitHub runs each kind on a small real model.
