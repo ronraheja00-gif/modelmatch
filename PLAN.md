@@ -15,7 +15,7 @@ Recommend up to three Hugging Face models for a person's field, goal and constra
 2. [x] Task detection, field profiles, licence rules, laptop estimate, ranking, with unit tests
 3. [x] Hugging Face client and server, with tests against a fake Hub
 4. [x] Interface: two question steps, then a side-by-side comparison
-5. [ ] Browser tests on phone and computer sizes, screenshots reviewed
+5. [x] Browser tests on phone and computer sizes, screenshots reviewed
 6. [ ] README
 7. [ ] Check against the live Hugging Face API
 
