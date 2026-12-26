@@ -38,7 +38,7 @@ export function createHub({ fetchImpl = fetch, timeout = 12000, now = Date.now }
     const hit = cache.get(url);
     if (hit && now() - hit.at < TTL) return hit.data;
     const res = await fetchImpl(url, { signal: AbortSignal.timeout(timeout), headers: { accept: 'application/json' } });
-    if (!res.ok) throw new HubError(`Hugging Face replied with status ${res.status}`);
+    if (!res.ok) throw Object.assign(new HubError(`Hugging Face replied with status ${res.status}`), { status: res.status });
     const data = await res.json();
     if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
     cache.set(url, { at: now(), data });
@@ -48,6 +48,8 @@ export function createHub({ fetchImpl = fetch, timeout = 12000, now = Date.now }
   return {
     /** One model with its file sizes. */
     details: (id) => get(`${BASE}/${id}?blobs=true`),
+    /** Models whose names contain the text, most downloaded first. */
+    find: (text) => list(`${BASE}?${new URLSearchParams([['search', text], ['sort', 'downloads'], ['direction', '-1'], ['limit', '12']])}`),
     /** Compressed copies of a model, most downloaded first. */
     copies: (id) => list(`${BASE}?${new URLSearchParams([['filter', `base_model:quantized:${id}`], ['filter', 'gguf'], ['sort', 'downloads'], ['direction', '-1'], ['limit', '10']])}`),
     async search(answers) {

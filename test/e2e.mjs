@@ -36,7 +36,7 @@ try {
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await page.goto(base);
     // The landing page: every section is there, scores are real, and its controls work.
-    assert.equal(await page.locator('#home section').count(), 9);
+    assert.equal(await page.locator('#home section').count(), 10);
     await noOverflow(page);
     await page.waitForSelector('#score-list li');
     assert.equal(await page.locator('#screen article').count(), 3);
@@ -48,6 +48,26 @@ try {
     assert.notEqual(await page.textContent('#reply .question'), question);
     await page.click('#memory >> text=64 GB');
     assert.equal(await page.locator('#fits .no').count(), 0, '64 GB holds a 70 billion model at 4-bit');
+    // Checking one model: found by name, saved, checked again after a hardware change, and errors explained.
+    await page.click('#check-form >> text=Check this model');
+    assert.match(await page.textContent('#check-error'), /Enter a model/);
+    await page.fill('#check-name', 'https://huggingface.co/demo-models/sample-text-generation-small/tree/main?x=1');
+    await page.press('#check-name', 'Enter');
+    await page.waitForSelector('#check-result .model');
+    assert.match(await page.textContent('#check-result'), /Made forWrite, chat/);
+    assert.ok(await page.evaluate(() => document.querySelector('#check-result').offsetHeight) < 1100, 'the answer is compact');
+    await noOverflow(page);
+    await page.locator('#check').screenshot({ path: `${out}${name}-check.png` });
+    await page.click('#check-result >> text=/^Save$/');
+    assert.equal(await page.locator('#saved-list li').count(), 1);
+    await page.fill('#check-name', 'nothing/like-this');
+    await page.press('#check-name', 'Enter');
+    await page.waitForSelector('text=No public model on Hugging Face matches');
+    await page.fill('#check-name', 'text-generation');
+    await page.press('#check-name', 'Enter');
+    await page.waitForSelector('text=Which one do you mean?');
+    await page.click('#saved-list button');
+    await page.waitForSelector('#check-result .model');
     // A field card fills in the first step, Back returns to the same place, and the main button starts empty-handed.
     await page.click('#field-list >> text=Draft lesson plans');
     assert.equal(await page.inputValue('#goal'), 'Draft lesson plans and quizzes');
@@ -95,6 +115,28 @@ try {
     assert.equal(new Set(tops).size, width >= 900 ? 1 : 3);
     await page.screenshot({ path: `${out}${name}-3.png`, fullPage: true });
     assert.equal(await page.locator('#ask .thinking, #results .thinking').count(), 0, 'the thinking lights stop with the search');
+    // The saved model is known here too, more options can be opened, and a link brings the same search back.
+    assert.equal(await page.locator('.toggle-save').first().textContent(), 'Saved');
+    await page.click('#others summary');
+    assert.equal(await page.locator('#others-list li').count(), 1);
+    await noOverflow(page);
+    await page.evaluate(() => { window.copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.copied.push(t); } } }); });
+    await page.click('#copy-text');
+    await page.click('#copy-link');
+    await page.waitForSelector('#copy-link >> text=Copied');
+    const [text, link] = await page.evaluate(() => window.copied);
+    assert.match(text, /1\. demo-models\/sample-text-generation-small[\s\S]*Commercial use: Allowed[\s\S]*Not legal advice/);
+    assert.ok(!link.split('#')[0].includes('letters') && link.split('#')[1].includes('letters'), 'the goal sits after the #');
+    const other = await open({ viewport: { width, height } });
+    const asked = [];
+    other.on('request', (r) => asked.push(r.url()));
+    await other.goto(link);
+    await other.waitForSelector('.model');
+    assert.equal(await other.textContent('#results-brief'), await page.textContent('#results-brief'));
+    assert.ok(!asked.join().includes('letters') && !other.url().includes('letters'), 'and never reaches a server or stays in the address');
+    await other.goto(`${base}/#search?field=Law&goal=x&budget=lots`);
+    assert.ok(await other.isVisible('#home'), 'a broken link opens the landing page');
+    await other.close();
     await page.selectOption('#task', 'translation');
     await page.waitForSelector('text=sample-translation-small');
     assert.match(await page.textContent('#reading-note'), /You chose/);

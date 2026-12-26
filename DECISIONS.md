@@ -28,3 +28,6 @@
 26. **Translation direction.** Models named for the wrong direction or another language pair are removed. The T5 family is treated as translating from English only, which is what it was trained for.
 27. **Real files.** After ranking, the browser reads the file lists of the leading models and ranks again with true sizes, so a model that turns out too large is replaced. Q4_K_M is preferred, then the nearest file that fits. A compressed copy by someone else is used only if its name is the same model, and the page says who made it. If a file list cannot be read, the estimate stays and no run steps are shown.
 28. **Run steps.** Steps come only from Hugging Face's current guides, and only for kinds of model those guides cover. For the rest the page says so and links to the model. GitHub Actions runs the Ollama, llama.cpp and Python steps on small real models whenever that code changes.
+29. **Files under 3 bits.** Very strong compression costs a lot of quality, so 1-bit and 2-bit files are suggested only when a model has nothing else, as with models trained that way.
+30. **Links to a search.** The answers sit after the `#`, which browsers do not send to servers. The page reads them, then removes them from the address. Invalid links open the landing page.
+31. **Saved models** live in the browser's local storage. There are no accounts.

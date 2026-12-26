@@ -19,3 +19,8 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Listed sizes far below what a model's name claims are treated as unknown.
 - Results use each model's real files: exact compressed file, download size, and copies made by others.
 - "How to run it" gives exact steps for Ollama, LM Studio, llama.cpp or Python, with copy buttons.
+- "Check a model" on the landing page: any model by name or link, with fit, licence, score and run steps.
+- "Copy a link to this search" brings the same answers back.
+- Up to six more options below the three picks.
+- Models can be saved to a list on the device.
+- Copy the comparison as text, or print it on white paper.

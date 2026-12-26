@@ -12,9 +12,9 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 // Copied from a real search on the date shown on the page. Test scores are looked up.
 const EXAMPLE = [
-  { repo: 'XHToken/Spark-X2.6-4B-GGUF', need: 2.7, licence: 'Apache 2.0', downloads: '1.1M' },
-  { repo: 'peculiar-ragdoll/Sharp-Spark-X2.5-4B-GGUF', need: 2.5, licence: 'Apache 2.0', downloads: '1.2M' },
-  { repo: 'Qwen/Qwen3-4B-GGUF', need: 2.4, licence: 'Apache 2.0', downloads: '1.6M' },
+  { repo: 'Qwen/Qwen3-4B-GGUF', fit: 'Likely, compressed', need: 3, licence: 'Apache 2.0', downloads: '1.6M' },
+  { repo: 'ornith-ai/Ornith-1.5-9B-GGUF', fit: 'Slowly, compressed', need: 6.9, licence: 'MIT', downloads: '5.7M' },
+  { repo: 'XHToken/Spark-X2.6-4B-GGUF', fit: 'Slowly, compressed', need: 4.3, licence: 'Apache 2.0', downloads: '1.1M' },
 ];
 const ROOM = 12;
 const SIZES = [['1 billion', 1e9], ['4 billion', 4e9], ['8 billion', 8e9], ['14 billion', 14e9], ['32 billion', 32e9], ['70 billion', 70e9]];
@@ -63,7 +63,7 @@ function showTests(tests, { gauge, el }) {
   $('screen').append(...EXAMPLE.map((m) => {
     const law = tests.find((t) => t.repo === m.repo)?.fields.law;
     return el('article', {}, el('h3', { textContent: m.repo.split('/')[1] }), el('p', { className: 'author', textContent: `by ${m.repo.split('/')[0]}` }),
-      el('h4', { textContent: 'Runs on your laptop?' }), el('p', { className: 'verdict', textContent: 'Likely, compressed' }), gauge(m.need, ROOM),
+      el('h4', { textContent: 'Runs on your laptop?' }), el('p', { className: 'verdict', textContent: m.fit }), gauge(m.need, ROOM),
       el('p', { textContent: `Needs ${m.need} GB, you have ${ROOM} GB free` }),
       ...(law ? [el('h4', { textContent: 'Our law test' }), el('p', { className: 'verdict', textContent: `${right(law)} of ${law.length} right` }), marks(law)] : []),
       el('dl', {}, el('dt', { textContent: 'Commercial use' }), el('dd', { textContent: 'Allowed' }), el('dt', { textContent: 'Licence' }), el('dd', { textContent: m.licence }),

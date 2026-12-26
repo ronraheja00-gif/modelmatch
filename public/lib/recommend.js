@@ -1,6 +1,6 @@
 import { classifyLicence } from './licence.js';
 import { modelNeeds, estimateFit } from './hardware.js';
-import { detectLanguage, detectPair, detectTask, languageName, taskById } from './tasks.js';
+import { detectLanguage, detectPair, detectTask, languageName, taskById, TASKS } from './tasks.js';
 import { findSubjects, offTopic } from './subjects.js';
 import { resolveField } from './profiles.js';
 import { family } from './names.js';
@@ -175,13 +175,27 @@ function assess(m, brief) {
     facts: { downloads, updated: typeof m.lastModified === 'string' ? m.lastModified.slice(0, 10) : null, languages: languages.slice(0, 6), moreLanguages: Math.max(0, languages.length - 6) } };
 }
 
-export function recommend(answers, models, tests = []) {
+function prepare(answers, tests) {
   const brief = readBrief(answers);
   brief.testField = testField(brief);
   brief.tests = brief.testField ? tests : null;
   // Built once per search, not per model: it keeps slow phones quick.
   brief.termTests = brief.profile.terms.map(wordTest);
   brief.goalTests = goalWords(brief.goal).map(wordTest);
+  return brief;
+}
+
+/** Facts about one model for one laptop, with no goal to judge it against. */
+export function inspect(m, hardware, tests = []) {
+  const task = (m.pipeline_tag === 'text-generation' ? taskById('write') : TASKS.find((t) => t.tags.includes(m.pipeline_tag))) ?? null;
+  const brief = prepare({ field: '', goal: '', task: task?.id, budget: 'flexible', privacy: 'any', commercial: 'unsure', ...hardware }, tests);
+  const { score, excluded, reasons, ...facts } = assess({ ...m, pipeline_tag: m.pipeline_tag ?? '' }, brief);
+  // Reasons compare a model with a goal, and there is none here.
+  return { ...facts, reasons: [], made: task?.label ?? m.pipeline_tag?.replaceAll('-', ' ') ?? null, testField: brief.testField };
+}
+
+export function recommend(answers, models, tests = []) {
+  const brief = prepare(answers, tests);
   const removed = { licence: 0, hardware: 0, budget: 0, language: 0 };
   const unique = [...new Map(models.map((m) => [m.id, m])).values()]
     .filter((m) => isUsable(m) && brief.taskInfo.tags.includes(m.pipeline_tag) && !(brief.taskInfo.id === 'classify' && RERANKER.test(`${m.id} ${(m.tags ?? []).join(' ')}`)));
@@ -202,6 +216,12 @@ export function recommend(answers, models, tests = []) {
     }
   }
   const picks = ranked.filter((a) => chosen.includes(a)).map(({ score, excluded, ...pick }) => pick);
+  const others = [];
+  for (const a of ranked) {
+    if (others.length === 6) break;
+    if ([...chosen, ...others].some((c) => family(c.id) === family(a.id))) continue;
+    others.push(a);
+  }
   const tested = brief.tests ? unique.filter((m) => findTest(m.id, brief.testField, tests)).length : null;
-  return { picks, considered: unique.length, tested, testField: brief.testField, removed, task: { id: brief.taskInfo.id, label: brief.taskInfo.label, sure: brief.sure, note: brief.taskInfo.note }, caution: brief.profile.caution };
+  return { picks, others: others.map(({ id, url, fit, licence, facts, test }) => ({ id, url, fit, licence, facts, test })), considered: unique.length, tested, testField: brief.testField, removed, task: { id: brief.taskInfo.id, label: brief.taskInfo.label, sure: brief.sure, note: brief.taskInfo.note }, caution: brief.profile.caution };
 }

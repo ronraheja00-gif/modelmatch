@@ -7,6 +7,9 @@ import { QUESTIONS } from './evals/questions.js';
 import { createTerrain } from './terrain.js';
 import { thinking } from './lights.js';
 import { createHome } from './home.js';
+import { createChecker } from './check.js';
+import { saved } from './saved.js';
+import { fromHash, toHash } from './lib/link.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('form');
@@ -207,7 +210,7 @@ async function search() {
     if (id !== lastSearch) return;
     console.warn('Search failed:', e.message);
     errorBox.textContent = 'Hugging Face could not be reached, so there are no results to show. Your answers are still here. Check your connection and try again in a minute.';
-    if (fromResults) { $('sheet').replaceChildren(); $('shared').textContent = ''; searchedText = ''; $('before').hidden = true; $('empty').hidden = true; $('results-title').textContent = 'Search failed'; $('removed').textContent = ''; $('reading-note').textContent = ''; }
+    if (fromResults) { $('sheet').replaceChildren(); $('shared').textContent = ''; searchedText = ''; $('before').hidden = true; $('others').hidden = true; $('keep').hidden = true; $('empty').hidden = true; $('results-title').textContent = 'Search failed'; $('removed').textContent = ''; $('reading-note').textContent = ''; }
   }
   idle();
 }
@@ -325,6 +328,44 @@ function drawTest(name, test, field) {
   return block(title, el('p', { className: 'verdict', textContent: `${test.right} of ${test.total} right` }), marks, see);
 }
 
+function saveButton(id, name) {
+  const b = el('button', { type: 'button', className: 'quiet toggle-save' });
+  const draw = () => { const on = saved.has(id); b.textContent = on ? 'Saved' : 'Save'; b.ariaLabel = on ? `Remove ${name} from saved models` : `Save ${name} on this device`; };
+  b.onclick = () => { saved.toggle(id); draw(); };
+  draw();
+  return b;
+}
+function drawOthers(others, field) {
+  $('others').hidden = !others.length;
+  $('others').open = false;
+  $('others').querySelector('summary').textContent = others.length === 1 ? 'Show one more option' : `Show ${others.length} more options`;
+  $('others-list').replaceChildren(...others.map((m) => el('li', {},
+    el('a', { className: 'open-link', href: m.url, target: '_blank', rel: 'noopener noreferrer', textContent: m.id.split('/').pop(), ariaLabel: `Open ${m.id} on Hugging Face (new tab)` }),
+    el('span', { textContent: `by ${m.id.split('/')[0]}` }),
+    el('span', { textContent: `Runs on your laptop? ${m.fit.label}${m.fit.needGB ? `, about ${m.fit.needGB} GB` : ''}` }),
+    el('span', { textContent: `Licence: ${m.licence.name}` }),
+    field ? el('span', { textContent: m.test ? `${testName(field)}: ${m.test.right} of ${m.test.total}` : 'Not tested yet' }) : null)));
+}
+
+/* Keeping a comparison */
+let shownData = null;
+const flash = (b, text) => { b.dataset.label ??= b.textContent; b.textContent = text; clearTimeout(b.timer); b.timer = setTimeout(() => { b.textContent = b.dataset.label; }, 2500); };
+async function copyFrom(button, text) {
+  try { await navigator.clipboard.writeText(text); flash(button, 'Copied'); } catch { flash(button, 'Your browser blocked copying'); }
+}
+function asText(data) {
+  const lines = [$('results-brief').textContent, ''];
+  data.picks.forEach((m, i) => lines.push(`${i + 1}. ${m.id}`, `   Runs on your laptop? ${m.fit.label}${m.fit.needGB ? `, needs about ${m.fit.needGB} GB` : ''}`,
+    `   Commercial use: ${COMMERCIAL_USE[m.licence.status] ?? 'Unknown'} (licence: ${m.licence.name})`,
+    ...(data.testField ? [`   ${testName(data.testField)}: ${m.test ? `${m.test.right} of ${m.test.total} right` : 'Not tested yet'}`] : []),
+    ...m.cautions.map((c) => `   Watch out: ${c}`), `   ${m.url}`, ''));
+  lines.push([...$('cautions').children].map((li) => `Before you use any of these: ${li.textContent}`).join('\n'), '', `From ModelMatch on ${dateText(new Date().toISOString().slice(0, 10))}. Estimates, not tests on your laptop. Not legal advice.`);
+  return lines.join('\n');
+}
+$('copy-link').onclick = () => copyFrom($('copy-link'), `${location.href.split('#')[0]}${toHash(answers(), $('task').value)}`);
+$('copy-text').onclick = () => copyFrom($('copy-text'), asText(shownData));
+$('print').onclick = () => window.print();
+
 function drawModel(m, shared, best, field) {
   const [author, name] = m.id.includes('/') ? m.id.split('/') : [null, m.id];
   const { fit, needs, licence } = m;
@@ -340,16 +381,16 @@ function drawModel(m, shared, best, field) {
     field ? drawTest(name, m.test, field) : null,
     facts([['Commercial use', COMMERCIAL_USE[licence.status]], ['Licence', licence.name === 'Unknown' ? null : licence.name],
       ['Downloads last month', m.facts.downloads === null ? null : compactNumber(m.facts.downloads)]]),
-    block('Stands out for', best.length ? el('p', { className: 'strong lines', textContent: best.join('\n') }) : el('p', { className: 'none', textContent: 'Nothing over the others' })),
+    !best ? block('Made for', el('p', { className: m.made ? 'strong' : 'none', textContent: m.made ?? 'Not stated in its listing' })) : block('Stands out for', best.length ? el('p', { className: 'strong lines', textContent: best.join('\n') }) : el('p', { className: 'none', textContent: 'Nothing over the others' })),
     block('Watch out for', cautions.length ? list(cautions) : el('p', { className: 'none', textContent: 'Nothing specific to this model' })),
-    el('footer', {}, el('a', { className: 'open-link', href: m.url, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open on Hugging Face', ariaLabel: `Open ${name} on Hugging Face (new tab)` }), toggle),
+    el('footer', {}, el('a', { className: 'open-link', href: m.url, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open on Hugging Face', ariaLabel: `Open ${name} on Hugging Face (new tab)` }), saveButton(m.id, name), toggle),
     more('Laptop estimate', el('p', { textContent: fit.detail })),
     more('Memory needed', facts([['As published', gb(needs.publishedGB)], ...(needs.compactGB ? [[m.file ? `Compressed${m.file.quant ? ` (${m.file.quant})` : ''}` : 'Compressed to 4-bit', gb(needs.compactGB)]] : []),
       ...(m.file ? [['File to download', `${m.file.gb} GB`]] : []),
       ['Size', needs.params ? `${compactNumber(needs.params)} parameters` : null]])),
     more('Licence terms', el('p', { textContent: licence.summary })),
     more('Listing', reasons.length ? list(reasons) : null, facts([['Updated', dateText(m.facts.updated)], ['Languages', languageText(m.facts)]])));
-  toggle.onclick = () => setOpen(wide.matches ? allModels() : [article], !article.classList.contains('open'));
+  toggle.onclick = () => setOpen(wide.matches ? [...article.parentElement.children] : [article], !article.classList.contains('open'));
   setOpen([article], false);
   return article;
 }
@@ -370,6 +411,9 @@ function drawResults(data) {
   const best = standouts(data.picks);
   $('shared').replaceChildren(...(shared.reasons.length ? [el('span', { className: 'strong', textContent: `${n === 3 ? 'All three' : 'Both'}: ` }), shared.reasons.join(' ')] : []));
   $('sheet').replaceChildren(...data.picks.map((m, i) => drawModel(m, shared, best[i], data.testField)));
+  shownData = data;
+  $('keep').hidden = !n;
+  drawOthers(data.others, data.testField);
   $('before').hidden = !n;
   $('cautions').replaceChildren(...[data.caution, data.task.note, ...shared.cautions].map((t) => el('li', { textContent: t })));
   const r = data.removed;
@@ -386,3 +430,18 @@ function drawResults(data) {
 }
 onInput();
 createHome({ tests: loadTests(), start, gauge, el });
+createChecker({ hub, tests: loadTests(), el, drawModel });
+
+// A link to a search fills in the answers and runs it. The address is then cleaned, so the goal does not linger there.
+function openLink() {
+  const shared = fromHash(location.hash, TASKS.map((t) => t.id));
+  if (!shared) return;
+  history.replaceState({ view: 'home' }, '', location.pathname + location.search);
+  for (const [k, v] of Object.entries(shared)) if (k !== 'task') form.elements[k].value = v;
+  onInput();
+  $('task').value = shared.task ?? '';
+  show(1); show(2);
+  search();
+}
+window.addEventListener('hashchange', openLink);
+openLink();

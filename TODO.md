@@ -4,15 +4,10 @@ Most useful first. Finished items move to PROGRESS.md.
 
 ## Next
 
-1. "Check a model": type a model's name and get its fit, licence and test score.
-2. Share or bookmark a search with a link, without sending the goal to any server.
-3. Show the next-best options below the three picks.
-4. Save models to a shortlist on this device.
-5. Test more fields and more models.
-6. Accessibility audit with axe on every view.
-7. Speed: page weight, first paint on a slow phone.
-8. A picture and title for shared links, a sitemap, and a "page not found" page.
-9. Copy or print the comparison.
+1. Test more fields and more models.
+2. Accessibility audit with axe on every view.
+3. Speed: page weight, first paint on a slow phone.
+4. A picture and title for shared links, a sitemap, and a "page not found" page.
 
 ## Rules
 

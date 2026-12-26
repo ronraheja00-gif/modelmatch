@@ -31,6 +31,11 @@ jobs:
         run: node test/commands.mjs "${{ matrix.model }}" "${{ matrix.name }}" | tee step.txt
       - name: Install
         run: ${{ matrix.install }}
+      - name: Open Ollama, as the step says
+        if: matrix.name == 'Ollama'
+        run: |
+          pgrep -x ollama || (nohup ollama serve > ollama.log 2>&1 &)
+          for i in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version && exit 0; sleep 1; done; exit 1
       - name: Run the step as shown
         env:
           SUFFIX: ${{ matrix.suffix }}

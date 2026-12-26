@@ -27,8 +27,10 @@ export function ggufFiles(siblings) {
 /** The file to suggest: the best balance that fits the roomiest place, or the smallest one. */
 export function chooseFile(files, rooms, overhead) {
   if (!files.length) return null;
+  // Squeezing a model below 3 bits costs a lot of quality, so those files count only when there is nothing else.
   const known = files.filter((f) => f.common);
-  const pool = known.length ? known : files;
+  const sound = known.filter((f) => !/^(UD[-_])?[IT]?Q[12]_/i.test(f.quant));
+  const pool = sound.length ? sound : known.length ? known : files;
   for (const room of rooms.filter(Boolean)) {
     const fits = pool.filter((f) => f.gb * overhead <= room);
     if (fits.length) return fits.sort((a, b) => rank(a.quant ?? '') - rank(b.quant ?? '') || a.gb - b.gb)[0];

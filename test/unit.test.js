@@ -8,7 +8,9 @@ import { chooseFile, ggufFiles, weightsGB } from '../public/lib/files.js';
 import { match, read } from '../public/lib/match.js';
 import { waysToRun } from '../public/lib/run.js';
 import { buildQueries } from '../public/lib/hf.js';
-import { recommend, family, isUsable } from '../public/lib/recommend.js';
+import { parseName } from '../public/lib/names.js';
+import { fromHash, toHash } from '../public/lib/link.js';
+import { recommend, inspect, family, isUsable } from '../public/lib/recommend.js';
 
 const answers = (o = {}) => ({ field: 'Retail', goal: 'Write product descriptions', budget: 'flexible', ram: '16', gpu: 'none', privacy: 'any', commercial: 'yes', ...o });
 const model = (o = {}) => ({ id: 'example/chat-1b', pipeline_tag: 'text-generation', tags: ['conversational', 'license:apache-2.0'], downloads: 1000,
@@ -222,8 +224,9 @@ test('real files replace size estimates', () => {
   const files = ggufFiles([f('M-Q4_K_M-00001-of-00002.gguf', 3), f('M-Q4_K_M-00002-of-00002.gguf', 2), f('M-Q8_0.gguf', 9), f('M-Q2_K.gguf', 2), f('mmproj-M-F16.gguf', 1), f('README.md', 1)]);
   assert.deepEqual(files.map((x) => [x.quant, x.gb]), [['Q2_K', 2], ['Q4_K_M', 5], ['Q8_0', 9]]);
   assert.equal(chooseFile(files, [null, 12], 1.2).quant, 'Q4_K_M');
-  assert.equal(chooseFile(files, [null, 4], 1.2).quant, 'Q2_K', 'a smaller file when the usual one does not fit');
-  assert.equal(chooseFile(files, [null, 1], 1.2).quant, 'Q2_K', 'the smallest when nothing fits');
+  assert.equal(chooseFile(files, [null, 4], 1.2).quant, 'Q4_K_M', 'a 2-bit file is not offered as a fit');
+  assert.equal(chooseFile([...files, ...ggufFiles([f('M-Q3_K_M.gguf', 3)])], [null, 4], 1.2).quant, 'Q3_K_M', 'a smaller file when the usual one does not fit');
+  assert.equal(chooseFile(files.slice(0, 1), [null, 4], 1.2).quant, 'Q2_K', 'unless there is nothing else');
   assert.equal(chooseFile([], [12], 1.2), null);
   assert.equal(ggufFiles([f('model-UD-IQ2_M.gguf', 1)])[0].quant, 'UD-IQ2_M');
   assert.equal(ggufFiles([f('Bonsai-PQ2_0.gguf', 1)])[0].common, false);
@@ -260,4 +263,23 @@ test('steps to run a model', () => {
   assert.deepEqual(names(t), ['Python']);
   assert.deepEqual(names({ ...t, tags: ['custom_code'] }), []);
   assert.deepEqual(names({ ...t, pipeline_tag: 'translation' }), [], 'the current library has no translation pipeline');
+});
+
+test('links to a search', () => {
+  const a = answers({ goal: 'Draft & send: 50% off #1 हिंदी' });
+  assert.deepEqual(fromHash(toHash(a, 'write'), ['write']), { ...a, task: 'write' });
+  assert.equal(fromHash(toHash(a), ['write']).task, undefined);
+  assert.equal(fromHash(toHash({ ...a, budget: 'lots' }), []), null);
+  assert.equal(fromHash('#how', []), null);
+  assert.equal(fromHash(toHash({ ...a, goal: 'x'.repeat(999) }), []).goal.length, 300);
+});
+test('one model on its own', () => {
+  const d = inspect(model({ id: 'a/m', pipeline_tag: 'text-generation' }), { ram: '16', gpu: 'none' });
+  assert.equal(d.made, 'Write, chat or answer questions');
+  assert.deepEqual(d.reasons, []);
+  assert.equal(inspect({ id: 'a/b' }, { ram: '8', gpu: 'none' }).made, null, 'a bare listing gives unknowns, not errors');
+  assert.equal(inspect({ id: 'a/b' }, { ram: '8', gpu: 'none' }).fit.status, 'unknown');
+});
+test('names and links people paste', () => {
+  for (const [text, id] of [['https://huggingface.co/Qwen/Qwen3-4B-GGUF/tree/main?x=1', 'Qwen/Qwen3-4B-GGUF'], [' hf.co/a/b:Q4_K_M ', 'a/b'], ['a/b#files', 'a/b'], ['Qwen3 4B', 'Qwen3 4B'], ['   ', '']]) assert.equal(parseName(text), id);
 });

@@ -22,9 +22,11 @@ export const hub = {
   search: async () => ({ models: ALL, partial: false }),
   details: async (id) => {
     const siblings = files[id.split('-').pop().toLowerCase()] ?? (id.endsWith('GGUF') ? files.copy : null);
-    if (!siblings) throw new Error('No details in the demo');
-    return { siblings };
+    const model = ALL.find((m) => m.id === id);
+    if (!siblings) throw Object.assign(new Error('No details in the demo'), { status: model ? 500 : 404 });
+    return { ...model, siblings };
   },
+  find: async (text) => ALL.filter((m) => m.id.includes(text)).slice(0, 6),
   copies: async (id) => (id.endsWith('small') ? [{ id: `demo-copies/${id.split('/')[1]}-GGUF` }] : []),
 };
 export const demo = true;

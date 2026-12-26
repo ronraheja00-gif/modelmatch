@@ -11,11 +11,11 @@ export function waysToRun(m, file) {
     // Repositories with folders or several models per size need the exact file, which these short names cannot give.
     const plain = !file.name.includes('/');
     if (plain && m.pipeline_tag === 'text-generation') {
-      ways.push({ name: 'Ollama', about: 'Runs in a terminal.', install: 'https://ollama.com/download', code: `ollama run hf.co/${repo}:${file.quant}` });
+      ways.push({ name: 'Ollama', about: 'Open the Ollama app, then run this in a terminal.', install: 'https://ollama.com/download', code: `ollama run hf.co/${repo}:${file.quant}` });
     }
     ways.push({ name: 'LM Studio', about: `An app with a chat window. Open its model search, paste this link, and choose ${file.quant}.`, install: 'https://lmstudio.ai/download', code: `https://huggingface.co/${repo}` });
     if (plain && m.pipeline_tag === 'text-generation') {
-      ways.push({ name: 'llama.cpp', about: 'Runs in a terminal.', install: 'https://github.com/ggml-org/llama.cpp', code: `llama cli -hf ${repo}:${file.quant}` });
+      ways.push({ name: 'llama.cpp', about: 'Run this in a terminal.', install: 'https://github.com/ggml-org/llama.cpp', code: `llama cli -hf ${repo}:${file.quant}` });
     }
     return ways;
   }

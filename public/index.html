@@ -21,6 +21,7 @@
         <a href="#how">How it works</a>
         <a href="#proof">Tests</a>
         <a href="#results-table">Scores</a>
+        <a href="#check">Check a model</a>
         <a href="#fields">Fields</a>
         <a href="#questions">Questions</a>
       </nav>
@@ -101,6 +102,27 @@
         <ol id="score-list"></ol>
       </section>
 
+      <section class="checker" id="check" aria-labelledby="check-title">
+        <div class="row-text">
+          <h2 id="check-title" class="lit">Already have a model in mind?</h2>
+          <p>See if it fits your laptop, what its licence allows and how to run it. The name you type is sent to Hugging Face.</p>
+          <form id="check-form" novalidate>
+            <div class="field">
+              <label for="check-name">Model name or link</label>
+              <input id="check-name" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="For example, Qwen3-4B-GGUF">
+            </div>
+            <div class="pair">
+              <div class="field"><label for="check-ram">Laptop memory</label><select id="check-ram"></select></div>
+              <div class="field"><label for="check-gpu">Graphics</label><select id="check-gpu"></select></div>
+            </div>
+            <p class="error" id="check-error" role="alert"></p>
+            <button class="primary" type="submit">Check this model</button>
+          </form>
+          <div id="saved" class="saved" hidden><h3>Saved on this device</h3><ul id="saved-list"></ul></div>
+        </div>
+        <div class="screen" id="check-result" aria-live="polite" tabindex="-1"><p class="none">The answer appears here.</p></div>
+      </section>
+
       <section class="fields" id="fields" aria-labelledby="fields-title">
         <h2 id="fields-title" class="lit">Start from your field</h2>
         <p class="lead">Pick a task to fill in the first step. For any other field, type your own.</p>
@@ -111,7 +133,7 @@
         <h2 id="questions-title" class="lit">Questions</h2>
         <div>
           <details><summary>Does it cost anything?</summary><p>ModelMatch is free. If you choose a model that is too large for your laptop, renting a cloud computer to run it costs money.</p></details>
-          <details><summary>Does ModelMatch run the model for me?</summary><p>No. It helps you choose, then links to the model on Hugging Face, where you can download it.</p></details>
+          <details><summary>Does ModelMatch run the model for me?</summary><p>No. It helps you choose, then shows the steps to download the model and run it on your own computer.</p></details>
           <details><summary>Are all recommended models tested?</summary><p>No. We have tested a small number, with written questions on law, education and retail. For other fields we show the total. A model we have not run says “Not tested yet”.</p></details>
           <details><summary>Can I rely on the answers of a model that scored well?</summary><p>Not without checking. Our tests are short and cover basic skills, not professional judgement.</p></details>
         </div>
@@ -231,10 +253,17 @@
       <p id="shared" class="shared"></p>
       <div id="sheet" class="sheet"></div>
       <div id="empty" class="empty" hidden></div>
+      <details id="others" class="others"><summary></summary><p>Sizes here are estimates. We read real files only for the models above.</p><ul id="others-list"></ul></details>
       <section id="before" class="before">
         <h2>Before you use any of these</h2>
         <ul id="cautions"></ul>
       </section>
+      <div class="keep" id="keep">
+        <button class="light" id="copy-link" type="button">Copy a link to this search</button>
+        <button class="light" id="copy-text" type="button">Copy the comparison</button>
+        <button class="light" id="print" type="button">Print</button>
+        <p>The link holds your answers, goal included. Only people you give it to can read them.</p>
+      </div>
       <div class="footnotes">
         <p id="removed"></p>
         <p>Laptop estimates use file sizes and rules of thumb, not tests on your machine. Licence summaries are not legal advice. Our tests are short and cover basic skills only.</p>
