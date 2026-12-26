@@ -43,7 +43,7 @@ export function estimateFit(needs, hardware) {
   for (const need of options) {
     if (usableGpu && need <= usableGpu) {
       const c = isCompact(need);
-      return result(c ? 'compact' : 'yes', c ? 'Likely, as a 4-bit version' : 'Likely yes', need, usableGpu, 'gpu', c,
+      return result(c ? 'compact' : 'yes', c ? 'Likely, compressed' : 'Likely yes', need, usableGpu, 'gpu', c,
         c ? 'It should fit in graphics memory if a 4-bit version is available. Quality can drop a little.' : 'It should fit in graphics memory at its published size.');
     }
   }
@@ -52,7 +52,7 @@ export function estimateFit(needs, hardware) {
     if (usableRam && need <= usableRam) {
       const c = isCompact(need);
       const slow = need > 3;
-      return result(slow ? 'slow' : c ? 'compact' : 'yes', slow ? (c ? 'Slowly, as a 4-bit version' : 'Yes, but slowly') : c ? 'Likely, as a 4-bit version' : 'Likely yes',
+      return result(slow ? 'slow' : c ? 'compact' : 'yes', slow ? (c ? 'Slowly, compressed' : 'Slowly') : c ? 'Likely, compressed' : 'Likely yes',
         need, usableRam, 'ram', c,
         `It should fit in main memory${c ? ' if a 4-bit version is available' : ''}.${slow ? ' Expect slow responses without a suitable graphics chip.' : ''}`);
     }

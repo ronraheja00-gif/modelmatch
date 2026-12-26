@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createApp, validate } from '../server.js';
+import { createApp } from '../server.js';
+import { validate } from '../src/api.js';
+import worker from '../worker.js';
 import { createHub, buildQueries } from '../src/hf.js';
 import { demoHub } from '../fixtures/demo.js';
 
@@ -70,3 +72,11 @@ test('files outside public are not served', () => withApp({ hub: demoHub }, asyn
   assert.equal(await status('/%'), 400);
   assert.equal(await status('/lib/tasks.js'), 200);
 }));
+test('the Cloudflare Worker rejects bad requests the same way', async () => {
+  const call = async (path, init) => (await worker.fetch(new Request(`https://x.test${path}`, init))).status;
+  assert.equal(await call('/other'), 404);
+  assert.equal(await call('/api/recommend'), 405);
+  assert.equal(await call('/api/recommend', { method: 'POST', body: '{' }), 400);
+  assert.equal(await call('/api/recommend', { method: 'POST', body: JSON.stringify({ ...answers, ram: '7' }) }), 400);
+  assert.equal(await call('/api/recommend', { method: 'POST', body: 'x'.repeat(20000) }), 413);
+});

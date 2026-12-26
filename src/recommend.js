@@ -25,7 +25,7 @@ export function isUsable(m) {
 export const family = (id) => id.split('/').pop().toLowerCase()
   .replace(/[-_.](gguf|gptq|awq|bnb|mlx|fp8|fp16|int[48]|[2-8]-?bit|q\d\w*|quantized|onnx|dynamic|unsloth|imat|v\d+)(?=[-_.]|$)/g, '');
 
-const wordMatch = (text, term) => new RegExp(`(^|[^a-z])${term.replace(/[^\p{L}\p{N}]/gu, '')}([^a-z]|$)`, 'iu').test(text);
+const wordTest = (word) => ({ word, re: new RegExp(`(^|[^a-z])${word.replace(/[^\p{L}\p{N}]/gu, '')}([^a-z]|$)`, 'iu') });
 
 // Words too general to show that a model suits a goal.
 const GENERAL = new Set(['about', 'answer', 'customer', 'create', 'describe', 'document', 'draft', 'extract', 'generate', 'image', 'language', 'large', 'model',
@@ -38,14 +38,15 @@ function assess(m, brief) {
   const needs = modelNeeds(m, GENERATOR_TAGS.has(m.pipeline_tag));
   const fit = estimateFit(needs, brief);
   const ownTags = tags.filter((t) => !/^(region|license|base_model|arxiv|endpoints_compatible|deploy)/.test(t));
-  const term = brief.profile.terms.find((t) => wordMatch(`${m.id} ${ownTags.join(' ')}`, t));
+  const words = `${m.id} ${ownTags.join(' ')}`;
+  const term = brief.termTests.find((t) => t.re.test(words))?.word;
   const languages = [m.cardData?.language].flat().filter((l) => typeof l === 'string').map((l) => l.toLowerCase());
   const lists = (code) => languages.includes(code) || tags.includes(code);
   const speaks = brief.language && lists(brief.language.code);
   const downloads = Number.isFinite(m.downloads) ? m.downloads : null;
   // A field match counts for less when hardly anyone uses the model.
   const trackRecord = Math.min(1, Math.log10((downloads ?? 0) + 1) / 5) ** 2;
-  const goalWord = goalWords(brief.goal).find((w) => w !== term && wordMatch(`${m.id} ${ownTags.join(' ')}`, w));
+  const goalWord = brief.goalTests.find((t) => t.word !== term && t.re.test(words))?.word;
   const mustBeLocal = brief.privacy === 'device' || brief.budget === 'free';
   const minNeed = Math.min(needs.publishedGB ?? Infinity, needs.compactGB ?? Infinity);
 
@@ -57,7 +58,7 @@ function assess(m, brief) {
   const reasons = [];
   const cautions = [];
   let score = m.pipeline_tag === brief.taskInfo.tags[0] ? 30 : 26;
-  reasons.push(`Listed on Hugging Face for ${m.pipeline_tag.replaceAll('-', ' ')}, which matches your goal.`);
+  reasons.push(`Listed for ${m.pipeline_tag.replaceAll('-', ' ')}, which suits your goal.`);
   if (term) { score += 14 * trackRecord; reasons.push(`Its name or tags mention “${term}”, which is close to your field.`); }
   if (goalWord) { score += 8 * trackRecord; reasons.push(`Its name or tags mention “${goalWord}”, a word from your goal.`); }
   if (brief.language) {
@@ -90,10 +91,9 @@ function assess(m, brief) {
   }
   if (downloads) score += Math.min(16, Math.log10(downloads + 1) * 2.5);
   if (downloads !== null && downloads < 500) cautions.push('Few people have downloaded it, so test it carefully.');
-  if (downloads >= 100000) reasons.push('Widely used, so guides and help should be easier to find.');
+  if (downloads >= 100000) reasons.push('Widely used.');
   if (m.gated) { score -= 4; cautions.push('You must sign in and accept terms on Hugging Face before downloading.'); }
   if (tags.includes('custom_code')) { score -= 6; cautions.push('It runs code supplied by the author. Review that code first.'); }
-  cautions.push(brief.taskInfo.note);
 
   const rounded = (n) => (n === null ? null : Math.round(n * 10) / 10 || 0.1);
   return { excluded, score, id: m.id, url: `https://huggingface.co/${m.id}`, licence, fit, reasons, cautions,
@@ -103,6 +103,9 @@ function assess(m, brief) {
 
 export function recommend(answers, models) {
   const brief = readBrief(answers);
+  // Built once per search, not per model: Cloudflare's free plan allows little processor time.
+  brief.termTests = brief.profile.terms.map(wordTest);
+  brief.goalTests = goalWords(brief.goal).map(wordTest);
   const removed = { licence: 0, hardware: 0, budget: 0 };
   const unique = [...new Map(models.map((m) => [m.id, m])).values()]
     .filter((m) => isUsable(m) && brief.taskInfo.tags.includes(m.pipeline_tag));
@@ -123,5 +126,5 @@ export function recommend(answers, models) {
     }
   }
   const picks = ranked.filter((a) => chosen.includes(a)).map(({ score, excluded, ...pick }) => pick);
-  return { picks, considered: unique.length, removed, task: { id: brief.taskInfo.id, label: brief.taskInfo.label, sure: brief.sure }, caution: brief.profile.caution };
+  return { picks, considered: unique.length, removed, task: { id: brief.taskInfo.id, label: brief.taskInfo.label, sure: brief.sure, note: brief.taskInfo.note }, caution: brief.profile.caution };
 }

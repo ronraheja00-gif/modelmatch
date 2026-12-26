@@ -26,6 +26,15 @@ npm run demo
 | `npm run test:e2e` | The whole flow in Chromium at phone, tablet and computer sizes, using invented models. Needs [Playwright](https://playwright.dev) installed. |
 | `npm run check:live` | Real searches on Hugging Face. Needs internet access. |
 
+## Put it on Cloudflare
+
+`worker.js` and `wrangler.jsonc` are ready for Cloudflare Workers. No key or database is needed. In the Cloudflare dashboard, create a Worker from this repository, choose the branch, leave the build command empty and use `npx wrangler deploy` as the deploy command.
+
+Before you do:
+
+- Check that no Worker in the account is already called `modelmatch-review`. Deploying would replace it.
+- The free plan's daily request limit is shared by every Worker in the account. If something important runs there, use a separate account for this review copy.
+
 ## How it works
 
 1. Keywords turn the goal into one of 13 tasks. You can correct the task on the results page.
@@ -47,6 +56,8 @@ Laptop estimates are rules of thumb, and licence summaries are not legal advice.
 - Models without size metadata get an "Unknown" laptop estimate, even if their name suggests a size.
 - The app does not check that a 4-bit version really exists, or what renting a graphics card costs.
 - Some classifiers suit the task but not the subject. A search for sorting fish photos can suggest a bird classifier.
+- The Worker has been run only on a local copy of Cloudflare's runtime, never on Cloudflare itself.
+- A search can come close to the 10 ms of processor time per request on Cloudflare's free plan. If searches fail there, that is the first thing to check.
 - There is no rate limiting, so add some before putting it on the public internet.
 
 ## Fonts

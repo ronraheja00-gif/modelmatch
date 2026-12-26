@@ -19,6 +19,8 @@ Recommend up to three Hugging Face models for a person's field, goal and constra
 6. [x] README
 7. [x] Check against the live Hugging Face API
 8. [x] Black and white redesign
+9. [x] Simpler results page
+10. [ ] Review copy on Cloudflare (the Worker is ready, nothing is deployed)
 
 ## Design
 

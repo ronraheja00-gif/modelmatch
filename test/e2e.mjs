@@ -51,6 +51,13 @@ try {
     assert.ok(await page.isVisible('#demo'));
     assert.ok((await page.locator('.unknown-value').count()) > 0, 'unknown facts are marked');
     await noOverflow(page);
+    assert.ok(!(await page.locator('.more').first().isVisible()), 'details start hidden');
+    await page.locator('.toggle').first().click();
+    assert.equal(await page.locator('.model.open').count(), width >= 900 ? 3 : 1);
+    await noOverflow(page);
+    await page.screenshot({ path: `${out}${name}-4.png`, fullPage: true });
+    await page.locator('.toggle').first().click();
+    assert.equal(await page.locator('.model.open').count(), 0);
     const tops = await page.locator('.model').evaluateAll((n) => n.map((x) => Math.round(x.getBoundingClientRect().top)));
     assert.equal(new Set(tops).size, width >= 900 ? 1 : 3);
     await page.screenshot({ path: `${out}${name}-3.png`, fullPage: true });

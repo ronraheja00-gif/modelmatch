@@ -11,8 +11,8 @@ export function buildQueries(answers) {
   const queries = [];
   for (const pipeline_tag of taskInfo.tags) {
     queries.push({ pipeline_tag, limit: '60' });
-    for (const search of profile.terms.slice(0, 2)) queries.push({ pipeline_tag, search, limit: '20' });
-    if (language) queries.push({ pipeline_tag, filter: language.code, limit: '30' });
+    for (const search of profile.terms.slice(0, 2)) queries.push({ pipeline_tag, search, limit: '15' });
+    if (language) queries.push({ pipeline_tag, filter: language.code, limit: '20' });
   }
   return queries;
 }

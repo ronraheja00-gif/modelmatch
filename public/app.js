@@ -169,7 +169,7 @@ async function search() {
   } catch (e) {
     if (id !== lastSearch) return;
     errorBox.textContent = e instanceof TypeError || e instanceof SyntaxError ? 'ModelMatch did not respond. Check that it is still running, then try again.' : e.message;
-    if (fromResults) { $('sheet').replaceChildren(); $('empty').hidden = true; $('results-title').textContent = 'Search failed'; $('removed').textContent = ''; $('reading-note').textContent = ''; }
+    if (fromResults) { $('sheet').replaceChildren(); $('shared').textContent = ''; $('before').hidden = true; $('empty').hidden = true; $('results-title').textContent = 'Search failed'; $('removed').textContent = ''; $('reading-note').textContent = ''; }
   }
   idle();
 }
@@ -190,23 +190,66 @@ const facts = (rows) => el('dl', {}, ...rows.flatMap(([k, v]) => [el('dt', { tex
 const block = (title, ...children) => el('section', {}, el('h3', { textContent: title }), ...children);
 const list = (items) => el('ul', {}, ...items.map((t) => el('li', { textContent: t })));
 
-function drawModel(m) {
+const COMMERCIAL_USE = { yes: 'Allowed', conditional: 'With conditions', no: 'Not allowed', unknown: null };
+
+/** What sets each model apart from the others shown. Ties and unknown values earn nothing. */
+function standouts(picks) {
+  const out = picks.map(() => []);
+  const award = (label, value, better) => {
+    const values = picks.map(value);
+    if (values.some((v) => v === null)) return;
+    const best = values.reduce((a, b) => (better(b, a) ? b : a));
+    if (values.filter((v) => v === best).length === 1) out[values.indexOf(best)].push(label);
+  };
+  if (picks.length > 1) {
+    award('Most downloaded', (m) => m.facts.downloads, (a, b) => a > b);
+    award('Needs least memory', (m) => m.fit.needGB, (a, b) => a < b);
+    award('Largest model', (m) => m.needs.params, (a, b) => a > b);
+    award('Updated most recently', (m) => m.facts.updated, (a, b) => a > b);
+  }
+  return out;
+}
+const inAll = (picks, key) => (picks.length > 1 ? picks[0][key].filter((x) => picks.every((m) => m[key].includes(x))) : []);
+
+// Columns open together on wide screens so details stay comparable. On phones each opens alone.
+const wide = matchMedia('(min-width: 900px)');
+function setOpen(models, open) {
+  for (const m of models) {
+    m.classList.toggle('open', open);
+    const b = m.querySelector('.toggle');
+    b.setAttribute('aria-expanded', String(open));
+    b.textContent = open ? 'Hide details' : 'Show details';
+  }
+}
+const allModels = () => [...$('sheet').children];
+wide.addEventListener('change', () => { if (wide.matches) setOpen(allModels(), allModels().some((m) => m.classList.contains('open'))); });
+
+function drawModel(m, shared, best) {
   const [author, name] = m.id.includes('/') ? m.id.split('/') : [null, m.id];
   const { fit, needs, licence } = m;
-  const memory = fit.needGB ? `Needs about ${fit.needGB} GB. ${fit.availableGB ? `Your laptop has about ${fit.availableGB} GB of ${fit.where === 'gpu' ? 'graphics' : 'main'} memory free.` : ''}` : '';
-  return el('article', { className: `model ${fit.status}` },
+  const room = !fit.needGB ? 'Size not reported' : fit.availableGB ? `Needs ${fit.needGB} GB${fit.compact ? ' at 4-bit' : ''}, you have ${fit.availableGB} GB free` : `Needs about ${fit.needGB} GB`;
+  const cautions = m.cautions.filter((c) => !shared.cautions.includes(c));
+  const reasons = m.reasons.filter((r) => !shared.reasons.includes(r));
+  const more = (title, ...children) => { const b = block(title, ...children); b.classList.add('more'); return b; };
+  const toggle = el('button', { type: 'button', className: 'toggle quiet' });
+  const article = el('article', { className: `model ${fit.status}` },
     el('header', {}, el('h2', { textContent: name }), author ? el('p', { className: 'author', textContent: `by ${author}` }) : null),
-    block('Will it run on my laptop?', el('p', { className: 'verdict', textContent: fit.label }),
-      fit.needGB && fit.availableGB ? gauge(fit.needGB, fit.availableGB) : null, el('p', { textContent: `${memory} ${fit.detail}`.trim() })),
-    block('Why it was picked', list(m.reasons)),
-    block('Licence', el('p', { className: 'strong', textContent: licence.name }), el('p', { textContent: licence.summary })),
-    block('Hardware needs', facts([['Memory, as published', gb(needs.publishedGB)], ...(needs.compactGB ? [['Memory, 4-bit version', gb(needs.compactGB)]] : []),
+    block('Runs on your laptop?', el('p', { className: 'verdict', textContent: fit.label }),
+      fit.needGB && fit.availableGB ? gauge(fit.needGB, fit.availableGB) : null, el('p', { textContent: room })),
+    facts([['Commercial use', COMMERCIAL_USE[licence.status]], ['Licence', licence.name === 'Unknown' ? null : licence.name],
+      ['Downloads last month', m.facts.downloads === null ? null : compactNumber(m.facts.downloads)]]),
+    block('Stands out for', best.length ? el('p', { className: 'strong lines', textContent: best.join('\n') }) : el('p', { className: 'none', textContent: 'Nothing over the others' })),
+    block('Watch out for', cautions.length ? list(cautions) : el('p', { className: 'none', textContent: 'Nothing specific to this model' })),
+    el('footer', {}, el('a', { className: 'open-link', href: m.url, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open on Hugging Face', ariaLabel: `Open ${name} on Hugging Face (new tab)` }), toggle),
+    more('Laptop estimate', el('p', { textContent: fit.detail })),
+    more('Memory needed', facts([['As published', gb(needs.publishedGB)], ...(needs.compactGB ? [['Compressed to 4-bit', gb(needs.compactGB)]] : []),
       ['Size', needs.params ? `${compactNumber(needs.params)} parameters` : null]])),
-    block('Check first', list(m.cautions)),
-    el('footer', {}, facts([['Downloads last month', m.facts.downloads === null ? null : compactNumber(m.facts.downloads)], ['Updated', dateText(m.facts.updated)], ['Languages', languageText(m.facts)]]),
-      el('a', { className: 'open', href: m.url, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open on Hugging Face', ariaLabel: `Open ${name} on Hugging Face (new tab)` })));
+    more('Licence terms', el('p', { textContent: licence.summary })),
+    more('Listing', reasons.length ? list(reasons) : null, facts([['Updated', dateText(m.facts.updated)], ['Languages', languageText(m.facts)]])));
+  toggle.onclick = () => setOpen(wide.matches ? allModels() : [article], !article.classList.contains('open'));
+  setOpen([article], false);
+  return article;
 }
-
 function drawResults(data) {
   const n = data.picks.length;
   $('results-title').textContent = COUNT[n];
@@ -216,13 +259,17 @@ function drawResults(data) {
   $('results-error').textContent = '';
   const chosen = $('task').value && $('task').value !== detectTask(form.goal.value).task.id;
   $('task').value = data.task.id;
-  $('reading-note').textContent = chosen ? 'You chose this task.' : data.task.sure ? 'This is how we read your goal. Change it if it’s wrong.' : 'We could not tell from your goal, so this is a guess. Please check it.';
+  $('reading-note').textContent = chosen ? 'You chose this task.' : data.task.sure ? 'Read from your goal. Change it if it’s wrong.' : 'We could not tell from your goal, so this is a guess. Please check it.';
   $('sheet').style.setProperty('--count', String(Math.max(n, 1)));
-  $('sheet').replaceChildren(...data.picks.map(drawModel));
+  const shared = { reasons: inAll(data.picks, 'reasons'), cautions: inAll(data.picks, 'cautions') };
+  const best = standouts(data.picks);
+  $('shared').replaceChildren(...(shared.reasons.length ? [el('span', { className: 'strong', textContent: `${n === 3 ? 'All three' : 'Both'}: ` }), shared.reasons.join(' ')] : []));
+  $('sheet').replaceChildren(...data.picks.map((m, i) => drawModel(m, shared, best[i])));
+  $('before').hidden = !n;
+  $('cautions').replaceChildren(...[data.caution, data.task.note, ...shared.cautions].map((t) => el('li', { textContent: t })));
   const r = data.removed;
   const removed = [[r.licence, 'with a non-commercial licence'], [r.hardware, 'too large for your laptop'], [r.budget, 'too large for one rented graphics card']].filter(([c]) => c);
   $('removed').textContent = `Looked at ${data.considered} ${data.considered === 1 ? 'model' : 'models'}.${removed.length ? ` Left out ${removed.map(([c, t]) => `${c} ${t}`).join(', ')}.` : ''}`;
-  $('caution').textContent = data.caution;
   $('empty').hidden = n > 0;
   if (!n) {
     const tips = ['Pick a different task above.'];

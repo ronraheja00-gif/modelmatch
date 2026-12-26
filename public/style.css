@@ -109,11 +109,20 @@ dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 1re
 dt { color: var(--muted); }
 dd { margin: 0; text-align: right; overflow-wrap: anywhere; color: var(--white); font-variant-numeric: tabular-nums; }
 .unknown-value { color: var(--muted); border-bottom: 1px dotted var(--edge); }
-.open { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 0.4rem; font-weight: 550; }
+.open-link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 550; }
 .empty { max-width: 60ch; display: grid; gap: 0.75rem; }
 .empty ul { margin: 0; padding-left: 1.2rem; }
 .footnotes { display: grid; gap: 0.6rem; max-width: 75ch; color: var(--muted); }
-#caution { color: var(--white); font-weight: 550; }
+.shared { max-width: 75ch; }
+.lines { white-space: pre-line; }
+.none { color: var(--muted); }
+.model footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; }
+.toggle { min-height: 2.75rem; padding: 0; font-weight: 400; }
+.model:not(.open) .more { display: none; }
+.more ul + dl { margin-top: 0.6rem; }
+.before { border: 1px solid var(--edge); padding: 1.5rem; display: grid; gap: 0.9rem; }
+.before h2 { font-size: 1.3rem; }
+.before ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; list-style: square; max-width: 75ch; }
 
 @media (max-width: 859px) {
   .ask.on-step2 .panel h1 { display: none; }
@@ -135,8 +144,9 @@ dd { margin: 0; text-align: right; overflow-wrap: anywhere; color: var(--white);
 }
 @media (min-width: 900px) {
   /* One comparison sheet: subgrid keeps every fact on the same row across models. */
-  .sheet { grid-template-columns: repeat(var(--count, 3), minmax(0, 28rem)); grid-template-rows: repeat(7, auto); }
-  .model { grid-row: span 7; grid-template-rows: subgrid; row-gap: 2rem; padding: 1.75rem 1.75rem 1rem; }
+  .sheet { grid-template-columns: repeat(var(--count, 3), minmax(0, 28rem)); }
+  .model { grid-row: span 6; grid-template-rows: subgrid; row-gap: 2rem; padding: 1.75rem 1.75rem 1rem; }
+  .model.open { grid-row: span 10; }
   .model:first-child { padding-left: 0; }
   .model + .model { border-left: 1px solid var(--line); }
 }
