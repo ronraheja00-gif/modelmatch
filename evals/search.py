@@ -1,14 +1,17 @@
 """Asks embedding models our search questions. Usage: python search.py questions.json models.json out.json
 Only models that load without running code from their own repository are used."""
-import datetime, json, sys
+import datetime, json, os, sys
 import numpy as np
 from huggingface_hub import HfApi
 from sentence_transformers import SentenceTransformer
 
 sets = json.load(open(sys.argv[1]))
 results = []
+only = os.environ.get('ONLY', '').split()
 for m in json.load(open(sys.argv[2])):
     repo = m['repo']
+    if only and repo not in only:
+        continue
     try:
         revision = HfApi().model_info(repo).sha
         model = SentenceTransformer(repo, revision=revision, device='cpu', trust_remote_code=False)

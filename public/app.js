@@ -460,7 +460,7 @@ function drawResults(data) {
   $('before').hidden = !n;
   $('cautions').replaceChildren(...[data.caution, data.task.note, ...shared.cautions].map((t) => el('li', { textContent: t })));
   const r = data.removed;
-  const removed = [[r.language, 'that translate other languages or the wrong way'], [r.licence, 'with a non-commercial licence'], [r.hardware, 'too large for your laptop'], [r.budget, 'too large for one rented graphics card']].filter(([c]) => c);
+  const removed = [[r.apple, 'that run only on Apple computers'], [r.language, 'that translate other languages or the wrong way'], [r.licence, 'with a non-commercial licence'], [r.hardware, 'too large for your laptop'], [r.budget, 'too large for one rented graphics card']].filter(([c]) => c);
   $('removed').textContent = removed.length ? `Left out ${removed.map(([c, t]) => `${c} ${t}`).join(', ')}.` : '';
   $('empty').hidden = n > 0;
   if (!n) {

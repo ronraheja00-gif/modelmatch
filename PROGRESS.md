@@ -44,3 +44,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - A check of one model can be shared as a link, which opens with the same laptop picked.
 - Test questions load only when someone opens a model's answers.
 - Translation results for three small translation models, both ways between English and Hindi and English and Marathi.
+- Test results for 20 models that sort text. Goals such as "turn speech into text" and "answer questions about a picture" are now read correctly.

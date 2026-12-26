@@ -4,7 +4,7 @@ Most useful first. Finished items move to PROGRESS.md.
 
 ## Next
 
-1. Publish the sorting results, and the rest of the translation results, once their workflows finish.
+1. Publish the rest of the translation results, and two sorting models being run again, once their workflows finish.
 2. Test speech to text: our own spoken sentences, in English and Hindi, checked for the facts that must survive.
 3. Test models that read pictures: a printed bill, a sign and a chart we draw ourselves.
 

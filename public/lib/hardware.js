@@ -50,9 +50,14 @@ function listedNeeds(model, isGenerator) {
   return { params: quantised ? null : total, publishedGB, compactGB: isGenerator && !quantised ? (total * 0.5 * OVERHEAD) / GB : null };
 }
 
+/** True for models packed in Apple's own formats, which run on no other computer. */
+export const appleOnly = (m) => /(^|[-_/])(mlx|coreml)([-_/]|$)/i.test(m.id) ||
+  (['mlx', 'coreml'].some((t) => m.tags?.includes(t)) && !['transformers', 'gguf', 'onnx', 'pytorch'].some((t) => m.tags.includes(t)));
+
 export function estimateFit(needs, hardware) {
   const { usableRam, usableGpu } = laptopMemory(hardware);
   const base = { needGB: null, availableGB: null, where: null, compact: false };
+  if (needs.appleOnly && hardware.gpu && !['apple', 'unknown'].includes(hardware.gpu)) return { ...base, status: 'no', label: 'No', detail: 'It is packed for Apple computers only.' };
   const smallest = Math.min(needs.publishedGB ?? Infinity, needs.compactGB ?? Infinity);
   if (smallest === Infinity) {
     return { ...base, status: 'unknown', label: 'Unknown', detail: needs.parts ? 'It comes as several files that work together, so its full size is unclear.' : 'Hugging Face does not report enough about this model’s size to estimate.' };

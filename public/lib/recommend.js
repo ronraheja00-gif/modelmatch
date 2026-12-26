@@ -1,5 +1,5 @@
 import { classifyLicence } from './licence.js';
-import { modelNeeds, estimateFit } from './hardware.js';
+import { modelNeeds, appleOnly, estimateFit } from './hardware.js';
 import { detectLanguage, detectPair, detectTask, languageName, taskById, CHAT, TASKS } from './tasks.js';
 import { findSubjects, offTopic, alsoAbout } from './subjects.js';
 import { resolveField } from './profiles.js';
@@ -110,7 +110,8 @@ function assess(m, brief) {
   const tags = m.tags ?? [];
   const licence = classifyLicence(m);
   const needs = modelNeeds(m, GENERATOR_TAGS.has(m.pipeline_tag), brief);
-  const fit = estimateFit(needs, brief);
+  const apple = appleOnly(m);
+  const fit = estimateFit({ ...needs, appleOnly: apple }, brief);
   const ownTags = tags.filter((t) => !/^(region|license|base_model|arxiv|endpoints_compatible|deploy)/.test(t));
   const words = `${m.id} ${ownTags.join(' ')}`;
   const term = brief.termTests.find((t) => t.re.test(words))?.word;
@@ -125,7 +126,8 @@ function assess(m, brief) {
   const minNeed = Math.min(needs.publishedGB ?? Infinity, needs.compactGB ?? Infinity);
 
   let excluded = null;
-  if (brief.pair && translates(m, brief.pair, lists) === 'no') excluded = 'language';
+  if (apple && !['apple', 'unknown'].includes(brief.gpu)) excluded = 'apple';
+  else if (brief.pair && translates(m, brief.pair, lists) === 'no') excluded = 'language';
   else if (brief.commercial === 'yes' && licence.status === 'no') excluded = 'licence';
   else if (mustBeLocal && fit.status === 'no') excluded = 'hardware';
   else if (brief.budget === 'small' && fit.status === 'no' && minNeed > SMALL_BUDGET_GB) excluded = 'budget';
@@ -164,6 +166,7 @@ function assess(m, brief) {
     // Direction is handled above.
   } else if (brief.language) {
     if (speaks) { score += 18; reasons.push(`Lists ${brief.language.name} as a supported language.`); }
+    else if (languages.length && !['multilingual', 'mul'].some(lists)) { score -= 14; cautions.push(`Its listing names other languages, not ${brief.language.name}.`); }
     else cautions.push(`${brief.language.name} support is unknown. The listing does not mention it.`);
   } else if (!lists('en') && !lists('multilingual') && (languages.length || detectLanguage(m.id))) {
     // The goal is in English, so a model listed only for other languages is probably a poor fit.
@@ -173,7 +176,8 @@ function assess(m, brief) {
   score += { yes: 24, compact: 21, slow: 12, unknown: 3, no: 0 }[fit.status];
   if (fit.status === 'yes' || fit.status === 'compact') reasons.push(brief.privacy === 'device' ? 'Small enough to keep your data on this laptop.' : 'Small enough to run on your laptop.');
   if (fit.status === 'slow') reasons.push('Should run on your laptop, though slowly.');
-  if (fit.status === 'no') cautions.push('You would need a stronger computer or a rented one.');
+  if (apple) { score -= brief.gpu === 'apple' ? 0 : 12; cautions.push('It runs only on Apple computers.'); }
+  else if (fit.status === 'no') cautions.push('You would need a stronger computer or a rented one.');
   if (fit.status === 'unknown') cautions.push(brief.privacy === 'device' ? 'We cannot confirm it will run on your device, which your privacy choice requires.' : 'We cannot confirm it will run on your laptop.');
 
   if (brief.commercial !== 'no') {
@@ -243,7 +247,7 @@ export function inspect(m, hardware, tests = []) {
 
 export function recommend(answers, models, tests = []) {
   const brief = prepare(answers, tests);
-  const removed = { licence: 0, hardware: 0, budget: 0, language: 0 };
+  const removed = { apple: 0, licence: 0, hardware: 0, budget: 0, language: 0 };
   const unique = [...new Map(models.map((m) => [m.id, m])).values()]
     .filter((m) => isUsable(m) && brief.taskInfo.tags.includes(m.pipeline_tag) && !(brief.taskInfo.id === 'classify' && RERANKER.test(`${m.id} ${(m.tags ?? []).join(' ')}`)));
   const ranked = [];

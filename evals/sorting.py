@@ -1,13 +1,16 @@
 """Asks text-sorting models our questions. Usage: python sorting.py questions.json models.json out.json
 Zero-shot models choose from our labels. Sentiment models use their own labels, matched by the "labels" listed for each model."""
-import datetime, json, sys
+import datetime, json, os, sys
 from huggingface_hub import HfApi
 from transformers import pipeline
 
 sets = json.load(open(sys.argv[1]))
 results = []
+only = os.environ.get('ONLY', '').split()
 for m in json.load(open(sys.argv[2])):
     repo = m['repo']
+    if only and repo not in only:
+        continue
     try:
         info = HfApi().model_info(repo)
         kind = 'text-classification' if m.get('sentiment') else 'zero-shot-classification'

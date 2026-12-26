@@ -3,9 +3,12 @@ name: Test translation models
 # Asks translation models our own sentences, on GitHub's computers. Free on public repositories.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: Repositories to test, separated by spaces. Leave empty for all.
   push:
-    # The sentences file also holds the marking, which needs no new run. After changing a sentence, start this by hand.
-    paths: [evals/translation-models.json, evals/translation.py, evals/translation.mjs]
+    # After changing the questions or the scripts, start this by hand.
+    paths: [evals/translation-models.json]
 
 permissions:
   contents: read
@@ -18,7 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: read
-        run: echo "models=$(jq -c .llama evals/translation-models.json)" >> "$GITHUB_OUTPUT"
+        run: echo "models=$(jq -c --arg only "$ONLY" '.llama | map(select($only == "" or (.repo | IN($only | splits(" +")))))' evals/translation-models.json)" >> "$GITHUB_OUTPUT"
+        env:
+          ONLY: ${{ inputs.only }}
   python:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -30,10 +35,15 @@ jobs:
         with:
           node-version: 22
       - run: pip install -q transformers sentencepiece protobuf sacremoses torch --extra-index-url https://download.pytorch.org/whl/cpu
+      # The copy that comes with the computer is too old for some tokenizers.
+      - run: pip install -q -U --ignore-installed protobuf
       - run: node evals/questions-json.mjs translation > questions.json
       - run: python evals/translation.py questions.json evals/translation-models.json
+        env:
+          ONLY: ${{ inputs.only }}
   llama:
     needs: list
+    if: needs.list.outputs.models != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:

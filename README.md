@@ -49,7 +49,7 @@ To test another model, add its Hugging Face repository and GGUF file to `evals/m
 
 **Sample AI models** does the same for the writing tasks. Join its logs with `node evals/collect-samples.mjs <log files>`.
 
-**Test search models** and **Test sorting models** run the models in `evals/search-models.json` and `evals/sorting-models.json` whenever those lists or their questions change. Save the job's log and run `node evals/collect-python.mjs search <log file>`, or `sorting`. They never run code from a model's own repository, so a few models cannot be tested. **Test translation models** does the same for `evals/translation-models.json`. Save the log of every job and run `node evals/collect-translation.mjs <log files>`, which marks the translations again, so a fix to the marking needs no new run. Add `SHOW=1` to read the ones marked wrong.
+**Test search models** and **Test sorting models** run the models in `evals/search-models.json` and `evals/sorting-models.json` whenever those lists change. After changing a question, start them by hand. A run started by hand can also be limited to some models. Save the log of each job and run `node evals/collect-python.mjs search <log files>`, or `sorting`. They never run code from a model's own repository, so a few models cannot be tested. **Test translation models** does the same for `evals/translation-models.json`. Save the log of every job and run `node evals/collect-translation.mjs <log files>`, which marks the translations again, so a fix to the marking needs no new run. Add `SHOW=1` to read the ones marked wrong.
 
 **Check the run steps** follows the site's own instructions for Ollama, llama.cpp and Python on small real models, whenever those instructions change.
 

@@ -3,7 +3,7 @@ const GB = 1e9;
 const QUANT = /(?:^|[-_.])((?:UD[-_])?(?:(?:IQ|TQ|Q)\d(?:_[A-Z0-9]+)*|BF16|F16|F32))(?=\.gguf$|-\d{5}-of-\d{5}\.gguf$|[-_.])/gi;
 const COMMON = /^(UD[-_])?(IQ[1-4]_(XXS|XS|S|M|NL)|Q[2-6]_K(_(S|M|L|XL))?|Q[458]_[01]|TQ[12]_0|BF16|F16|F32)$/i;
 // Helpers that sit beside a model in the same repository.
-const HELPER = /mmproj|imatrix|draft|[-_](mtp|dflash|eagle)|(^|[-_/])(vae|text[-_]?encoder|clip|t5xxl|umt5)/i;
+const HELPER = /mmproj|imatrix|draft|(^|[-_/])(mtp|dflash|eagle)|(^|[-_/])(vae|text[-_]?encoder|clip|t5xxl|umt5)/i;
 // Q4_K_M is the usual balance of size and quality. After it, prefer more quality, then less.
 const PREFERRED = ['Q4_K_M', 'UD-Q4_K_XL', 'UD-Q4_K_M', 'Q4_K_S', 'IQ4_XS', 'IQ4_NL', 'Q4_K', 'Q4_0', 'Q4_1', 'Q5_K_M', 'Q5_K_S', 'Q5_0', 'Q5_1', 'Q6_K', 'Q8_0', 'IQ3_M', 'Q3_K_M', 'Q3_K_S', 'Q2_K', 'BF16', 'F16', 'F32'];
 const rank = (q) => { const i = PREFERRED.indexOf(q.toUpperCase().replace('UD_', 'UD-')); return i < 0 ? PREFERRED.length : i; };

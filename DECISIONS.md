@@ -43,3 +43,4 @@
 41. **Speed is not on the cards.** Our runs used different computers, so putting speeds side by side would mislead. It is given with each model's writing samples, with that warning.
 42. **A check's link holds the model's name and laptop after the "#"**, like search links, so it never reaches the site's server.
 43. **A fair translation is not marked wrong for its wording.** Every failed reply was read. "Closes at 9 p.m." and "isn't on Tuesday" now count.
+44. **Models packed for Apple computers are left out for other laptops.** MLX and Core ML files run nowhere else, so a memory estimate alone was misleading.

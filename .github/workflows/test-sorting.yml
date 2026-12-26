@@ -3,8 +3,12 @@ name: Test sorting models
 # Asks models that sort text our own questions, on GitHub's computers. Free on public repositories.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: Repositories to test, separated by spaces. Leave empty for all.
   push:
-    paths: [evals/sorting-models.json, evals/sorting.py, public/evals/sorting.js]
+    # After changing the questions or the scripts, start this by hand.
+    paths: [evals/sorting-models.json]
 
 permissions:
   contents: read
@@ -21,5 +25,9 @@ jobs:
         with:
           node-version: 22
       - run: pip install -q transformers sentencepiece protobuf tiktoken torch --extra-index-url https://download.pytorch.org/whl/cpu
+      # The copy that comes with the computer is too old for some tokenizers.
+      - run: pip install -q -U --ignore-installed protobuf
       - run: node evals/questions-json.mjs sorting > questions.json
       - run: python evals/sorting.py questions.json evals/sorting-models.json results.json
+        env:
+          ONLY: ${{ inputs.only }}

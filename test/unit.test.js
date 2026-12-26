@@ -28,6 +28,8 @@ test('goals map to the expected tasks', () => {
     'Draft lesson plans and quizzes': 'write', 'Transcribe recorded lectures': 'speech-to-text', 'Summarise long readings': 'summarise',
     'Search case files by meaning': 'search', 'Summarise contracts': 'summarise', 'Redact personal details from documents': 'extract',
     'Translate notices into Hindi': 'translation', 'Create images for posters': 'image-create', 'Classify photos of leaves': 'image-classify',
+    'Turn speech into text': 'speech-to-text', 'Turn a podcast into text': 'speech-to-text', 'Turn text into speech': 'text-to-speech', 'Write a voice over script': 'write', 'Record a voice over': 'text-to-speech',
+    'Answer questions about a picture': 'image-read', 'Turn photos into text': 'image-read', 'Make images from text': 'image-create', 'Blur faces in photos': 'image-detect', 'Find anomalies in sensor data': 'table-predict', 'Fix bugs': 'write',
     'Count products on shelves': 'image-detect', 'Read handwritten forms': 'image-read', 'Answer customer questions': 'write',
   })) assert.equal(detectTask(goal).task.id, id, goal);
 });
@@ -357,6 +359,21 @@ test('a check survives the trip through a link, and a bad link is refused', () =
   assert.deepEqual(fromCheckHash(toCheckHash(c)), c);
   assert.deepEqual(fromCheckHash('#model?name=a/b&ram=999'), { model: 'a/b', ram: null, gpu: null });
   for (const bad of ['', '#check', '#model?', '#model?name=<img>', '#model?name=a/b/c', '#model?name=../x/y']) assert.equal(fromCheckHash(bad), null, bad);
+});
+test('models packed for Apple computers are left out for other laptops', () => {
+  const list = [model({ id: 'mlx-community/hear', pipeline_tag: 'automatic-speech-recognition', tags: ['mlx'] }), model({ id: 'a/hear', pipeline_tag: 'automatic-speech-recognition', tags: ['mlx', 'transformers'] })];
+  const run = (gpu) => recommend(answers({ goal: 'Turn speech into text', gpu }), list);
+  assert.deepEqual(run('none').picks.map((p) => p.id), ['a/hear']);
+  assert.equal(run('none').removed.apple, 1);
+  assert.equal(run('apple').picks.length, 2);
+  assert.ok(run('unknown').picks.find((p) => p.id === 'mlx-community/hear').cautions.some((c) => /only on Apple/.test(c)));
+  assert.equal(inspect(list[0], { ram: '16', gpu: 'none' }).fit.label, 'No');
+});
+test('a model that lists other languages is not preferred for Hindi speech', () => {
+  const m = (id, language) => model({ id, pipeline_tag: 'automatic-speech-recognition', cardData: { language, license: 'mit' } });
+  const { picks } = recommend(answers({ goal: 'Transcribe Hindi audio' }), [m('a/english', ['en']), m('b/unsaid'), m('c/hindi', ['hi', 'en'])]);
+  assert.deepEqual(picks.map((p) => p.id), ['c/hindi', 'b/unsaid', 'a/english']);
+  assert.ok(picks[2].cautions.includes('Its listing names other languages, not Hindi.'));
 });
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',

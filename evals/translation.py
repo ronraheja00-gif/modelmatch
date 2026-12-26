@@ -1,14 +1,17 @@
 """Asks translation models our sentences. Usage: python translation.py questions.json models.json
 Prints replies only. They are marked by evals/collect-translation.mjs."""
-import datetime, gc, json, sys
+import datetime, gc, json, os, sys
 import torch
 from huggingface_hub import HfApi
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
 sets = json.load(open(sys.argv[1]))
 results = []
+only = os.environ.get('ONLY', '').split()
 for m in json.load(open(sys.argv[2]))['python']:
     repo = m['repo']
+    if only and repo not in only:
+        continue
     try:
         info = HfApi().model_info(repo)
         # Never runs code from a model's own repository.
