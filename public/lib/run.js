@@ -31,7 +31,7 @@ const EXAMPLES = {
 const FAMILIES = {
   'chronos-forecasting': (id) => ({ about: 'Install with: pip install chronos-forecasting\nReplace the numbers with your own, oldest first. It prints the next three.',
     code: `from chronos import BaseChronosPipeline\nimport torch\n\nmodel = BaseChronosPipeline.from_pretrained("${id}")\npast = [torch.tensor([12.0, 15.0, 14.0, 18.0, 17.0, 21.0, 20.0, 24.0])]\nranges, likely = model.predict_quantiles(past, prediction_length=3)\nprint(likely[0])` }),
-  gliner: (id) => ({ about: 'Install with: pip install gliner protobuf tiktoken\nThe labels are what to look for. Use your own words.',
+  gliner: (id) => ({ about: 'Install with: pip install gliner protobuf\nThe labels are what to look for. Use your own words.',
     code: `from gliner import GLiNER\n\nmodel = GLiNER.from_pretrained("${id}")\nfound = model.predict_entities("Priya paid 500 rupees in Pune", ["person", "price", "city"])\nfor item in found:\n    print(item["label"], item["text"])` }),
   gliner2: (id) => ({ about: 'Install with: pip install "gliner2[local]" protobuf sentencepiece\nThe labels are what to look for. Use your own words.',
     code: `from gliner2 import GLiNER2\n\nmodel = GLiNER2.from_pretrained("${id}")\nprint(model.extract_entities("Priya paid 500 rupees in Pune", ["person", "price", "city"]))` }),
@@ -62,8 +62,10 @@ export function waysToRun(m, file, goal = {}) {
     const example = EXAMPLES[m.pipeline_tag] ?? {};
     // Whisper guesses the language from the first seconds, so it is better told.
     const spoken = m.details?.type === 'whisper' && !/\.en$/.test(m.id) && goal.language ? `, generate_kwargs={"language": "${goal.language.toLowerCase()}"}` : '';
+    // MusicGen makes 30 seconds unless told otherwise, which takes minutes without a graphics card. 256 steps are about five seconds.
+    const short = m.details?.type === 'musicgen' ? ', generate_kwargs={"max_new_tokens": 256}' : '';
     ways.push({ name: 'Python', about: [`Install with: pip install ${['transformers torch', example.packages].filter(Boolean).join(' ')}`, example.needs].filter(Boolean).join('\n'),
-      code: `${example.first ?? ''}from transformers import pipeline\n\nmodel = pipeline("${m.pipeline_tag}", model="${m.id}")${example.code ? `\n${example.code.replace('mp3")', `mp3"${spoken})`)}` : ''}` });
+      code: `${example.first ?? ''}from transformers import pipeline\n\nmodel = pipeline("${m.pipeline_tag}", model="${m.id}")${example.code ? `\n${example.code.replace('mp3")', `mp3"${spoken})`).replace('text")\nsound', `text"${short})\nsound`)}` : ''}` });
   }
   if (!custom && FAMILY_TASKS[m.library_name] && FAMILY_TASKS[m.library_name] === m.pipeline_tag) ways.push({ name: 'Python', ...FAMILIES[m.library_name](m.id) });
   // MADLAD models are told the language to translate to with a code before the text.

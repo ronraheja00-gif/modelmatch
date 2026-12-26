@@ -63,7 +63,9 @@ jobs:
           # The same packages, without the parts for graphics cards.
           PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
         run: |
-          sudo apt-get install -yq ffmpeg > /dev/null
+          sudo apt-get install -yq ffmpeg python3-venv > /dev/null
+          # A clean Python, because the computer comes with some old packages.
+          python3 -m venv clean; . clean/bin/activate
           INSTALL=1 node test/commands.mjs "${{ matrix.model }}" Python "${{ matrix.about }}" > install.sh
           cat install.sh; bash install.sh > /dev/null
       - name: Open Ollama, as the step says
@@ -77,5 +79,5 @@ jobs:
           NAME: ${{ matrix.name }}
         run: |
           export PATH="$HOME/.local/bin:$HOME/.llama/bin:$PATH"
-          if [ "$NAME" = Python ]; then cp step.txt step.py; timeout 600 python step.py
+          if [ "$NAME" = Python ]; then cp step.txt step.py; timeout 600 clean/bin/python step.py
           else echo "$(cat step.txt) $SUFFIX" > step.sh; cat step.sh; timeout 600 bash step.sh < /dev/null; fi
