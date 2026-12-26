@@ -303,7 +303,7 @@ function drawResults(data) {
   $('reading-note').textContent = chosen ? 'You chose this task.' : data.task.sure ? 'Read from your goal. Change it if it’s wrong.' : 'We could not tell from your goal, so this is a guess. Please check it.';
   $('sheet').style.setProperty('--count', String(Math.max(n, 1)));
   $('sheet').style.setProperty('--rows', String(data.testField ? 7 : 6));
-  $('searched').textContent = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested} of them on ${data.testField} questions.` : 'We have not run our own tests for this field and task yet.'}`;
+  $('searched').textContent = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested || 'none'} of them on ${data.testField} questions.` : 'We have not run our own tests for this field and task yet.'}`;
   const shared = { reasons: inAll(data.picks, 'reasons'), cautions: inAll(data.picks, 'cautions') };
   const best = standouts(data.picks);
   $('shared').replaceChildren(...(shared.reasons.length ? [el('span', { className: 'strong', textContent: `${n === 3 ? 'All three' : 'Both'}: ` }), shared.reasons.join(' ')] : []));
