@@ -6,6 +6,7 @@ import { hub, demo } from './lib/source.js';
 import { QUESTIONS } from './evals/questions.js';
 import { createTerrain } from './terrain.js';
 import { thinking } from './lights.js';
+import { createHome } from './home.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('form');
@@ -19,6 +20,7 @@ const answers = () => Object.fromEntries([...new FormData(form)].map(([k, v]) =>
 let step = 1;
 let lastSearch = 0;
 let searchedText = '';
+let homeScroll = 0;
 const terrain = createTerrain($('terrain'));
 const terrainDone = createTerrain($('terrain-done'));
 terrainDone.progress(1);
@@ -100,9 +102,12 @@ form.addEventListener('input', (e) => { if (e.target.name === 'goal') $('task').
 /* Moving between views. The browser's Back button works too. */
 function show(view, { push = true, focus = true } = {}) {
   const onResults = view === 'results';
-  $('ask').hidden = onResults;
+  const onHome = view === 'home';
+  if (!$('home').hidden && !onHome) homeScroll = scrollY;
+  $('home').hidden = !onHome;
+  $('ask').hidden = onResults || onHome;
   $('results').hidden = !onResults;
-  if (!onResults) {
+  if (!onResults && !onHome) {
     step = view;
     $('step1').hidden = step !== 1;
     $('step2').hidden = step !== 2;
@@ -110,13 +115,26 @@ function show(view, { push = true, focus = true } = {}) {
     drawBrief();
   }
   if (push) history.pushState({ view }, '');
-  if (focus) {
-    window.scrollTo(0, 0);
+  if (onHome) window.scrollTo({ top: homeScroll, behavior: 'instant' });
+  else if (focus) {
+    window.scrollTo({ top: 0, behavior: 'instant' });
     (onResults ? $('results-title') : $(`step${step}`).querySelector('h2')).focus({ preventScroll: true });
   }
 }
-history.replaceState({ view: 1 }, '');
-window.addEventListener('popstate', (e) => { lastSearch++; idle(); show(e.state?.view ?? 1, { push: false }); });
+history.replaceState({ view: 'home' }, '');
+/** Leaves the landing page, with any answers already picked there filled in. */
+function start({ field, goal } = {}) {
+  if (field) form.field.value = field;
+  if (goal) { form.goal.value = goal; $('task').value = ''; }
+  onInput();
+  show(1);
+}
+window.addEventListener('popstate', (e) => { 
+  // Links to a section of the landing page also land here. The browser scrolls to those itself.
+  if (!e.state && !$('home').hidden) return;
+  lastSearch++; idle(); show(e.state?.view ?? 'home', { push: false });
+});
+document.querySelectorAll('.home-link').forEach((b) => { b.onclick = () => { lastSearch++; idle(); homeScroll = 0; show('home'); }; });
 
 /* Checking answers */
 const REQUIRED = { 1: { field: 'Enter your field.', goal: 'Describe your goal.' },
@@ -333,3 +351,4 @@ function drawResults(data) {
   }
 }
 onInput();
+createHome({ tests: loadTests(), start, gauge, el });

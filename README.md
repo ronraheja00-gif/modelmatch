@@ -2,6 +2,9 @@
 
 Tell it your field, your goal and your limits. It searches Hugging Face and compares up to three AI models side by side: why each was picked, its licence, its hardware needs, and whether it is likely to run on your laptop. Facts Hugging Face does not report are shown as "Unknown".
 
+
+The site opens on a landing page. **Start now** leads to two steps of questions, then to the comparison.
+
 ## Run it
 
 You need Node.js 20 or newer. There is nothing to install and no key to set up.
@@ -35,6 +38,10 @@ ModelMatch runs real models and asks each the same 36 questions: 12 on law, 12 o
 - Results the site shows: `public/evals/results.json`
 
 To test another model, add its Hugging Face repository and GGUF file to `evals/models.json` and push. The **Test AI models** workflow downloads each model and runs it with llama.cpp on GitHub's computers, which is free for public repositories. When it finishes, save each job's log and join them with `node evals/collect.mjs <log files>`, giving the logs of every model you want to keep. Read the replies marked wrong before publishing, in case the marking is at fault.
+
+## Landing page
+
+`public/home.js` and `public/home.css` hold the landing page. Its scores and replies are read from the test results. The example search near the top is a copy of a real one, dated on the page, so update `EXAMPLE` and the date together. The robot is a MakeHuman figure (CC0 when exported) turned into metal with Blender. The scripts in `art/` rebuild it: `figure.py` shapes the face, `render.py` adds the metal and draws the 13 head angles, and `finish.py` adds haze and film grain and saves `public/robot/0.webp` to `12.webp`. Each file starts with how to run it.
 
 ## Publish it
 

@@ -10,13 +10,134 @@
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="home.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <main id="ask" class="ask">
+  <div id="home">
+    <header class="bar">
+      <a class="wordmark" href="#top">ModelMatch</a>
+      <nav aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#proof">Tests</a>
+        <a href="#results-table">Scores</a>
+        <a href="#fields">Fields</a>
+        <a href="#questions">Questions</a>
+      </nav>
+      <button class="primary" type="button" data-start>Start now</button>
+    </header>
+    <main>
+      <section class="hero" id="top">
+        <div class="robot"><img id="robot" src="robot/6.webp" width="1920" height="1080" alt="A robot with a strong jaw, in dark metal, with two lines of light for eyes behind black glass" fetchpriority="high"><canvas id="robot-turn" width="1920" height="1080" aria-hidden="true"></canvas><div id="eyes" class="eyes" aria-hidden="true"><i></i><i></i></div></div>
+        <p class="hero-text">There are more AI models than anyone can try. ModelMatch finds up to three that suit your work and your laptop, and shows you how they did in our tests.</p>
+        <h1>ModelMatch</h1>
+        <div class="hero-foot">
+          <button class="primary" type="button" data-start>Start now</button>
+          <p>Free to use, with no account</p>
+          <a href="#example">See an example</a>
+        </div>
+      </section>
+
+      <section class="example" id="example" aria-labelledby="example-title">
+        <h2 id="example-title" class="lit">Three models, side by side</h2>
+        <p class="lead">A real search from 26 December 2026: summarise contracts, on a 16 GB laptop with built-in graphics.</p>
+        <div class="stage"><div class="horizon" aria-hidden="true"></div><div class="screen" id="screen"></div></div>
+      </section>
+
+      <section class="belt" aria-labelledby="belt-title">
+        <h2 id="belt-title">Models we have tested so far</h2>
+        <div class="belt-window"><ul id="belt"></ul></div>
+      </section>
+
+      <section class="how" id="how" aria-labelledby="how-title">
+        <h2 id="how-title" class="lit">From your words to a short list</h2>
+        <div class="cells">
+          <div class="cell say">
+            <h3>Say what you do</h3>
+            <p>Use your own words. Any field works.</p>
+            <p class="sentence">I work in <span class="slot">law</span> and want to <span class="slot">summarise contracts</span>. My data <span class="slot">must stay on my laptop</span>.</p>
+          </div>
+          <div class="cell look">
+            <h3>It searches Hugging Face</h3>
+            <p>Every search is live, so the list is current.</p>
+            <div id="big-lights"></div>
+          </div>
+          <div class="cell licence">
+            <h3>It reads the licence</h3>
+            <p>Can you use the model for business?</p>
+            <dl><dt>Apache 2.0</dt><dd>Allowed</dd><dt>Llama 3.2</dt><dd>With conditions</dd><dt>CC BY-NC 4.0</dt><dd>Not allowed</dd><dt>None given</dt><dd><span class="unknown-value">Unknown</span></dd></dl>
+          </div>
+          <div class="cell private">
+            <h3>It keeps your goal private</h3>
+            <p>Hugging Face gets only what it needs to search. Like any website, it can also see your IP address.</p>
+            <dl><dt>The goal you typed</dt><dd>Stays in your browser</dd><dt>Your laptop, budget and privacy answers</dt><dd>Stay in your browser</dd><dt>Search terms for your field and task</dt><dd>Sent to Hugging Face</dd></dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="rows" id="proof" aria-label="What makes it different">
+        <div class="row">
+          <div class="row-text">
+            <h2 class="lit">See what each model really said</h2>
+            <p>We run models ourselves and ask each one the same questions about law, education and retail. You see every reply, right or wrong.</p>
+            <button class="light" id="next-question" type="button">Show another question</button>
+          </div>
+          <div class="screen" id="reply" aria-live="polite"></div>
+        </div>
+        <div class="row flip">
+          <div class="row-text">
+            <h2 class="lit">Know if it fits before you download</h2>
+            <p>Pick your laptop’s memory. These are estimates for a laptop with built-in graphics and a model compressed to 4-bit.</p>
+            <div class="chips" id="memory" role="group" aria-label="Laptop memory"></div>
+          </div>
+          <div class="screen" id="fits" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="scores" id="results-table" aria-labelledby="scores-title">
+        <h2 id="scores-title" class="lit">How the models scored</h2>
+        <p class="lead">Twelve short questions a field, each asked once. This checks basic skills. A gap of one or two answers means little.</p>
+        <div class="chips" id="score-fields" role="group" aria-label="Field"></div>
+        <ol id="score-list"></ol>
+      </section>
+
+      <section class="fields" id="fields" aria-labelledby="fields-title">
+        <h2 id="fields-title" class="lit">Start from your field</h2>
+        <p class="lead">Pick a task to fill in the first step. For any other field, type your own.</p>
+        <div id="field-list" class="field-list"></div>
+      </section>
+
+      <section class="questions" id="questions" aria-labelledby="questions-title">
+        <h2 id="questions-title" class="lit">Questions</h2>
+        <div>
+          <details><summary>Does it cost anything?</summary><p>ModelMatch is free. If you choose a model that is too large for your laptop, renting a cloud computer to run it costs money.</p></details>
+          <details><summary>Does ModelMatch run the model for me?</summary><p>No. It helps you choose, then links to the model on Hugging Face, where you can download it.</p></details>
+          <details><summary>Are all recommended models tested?</summary><p>No. We have tested a small number, for written tasks in law, education and retail. A model we have not run says “Not tested yet”.</p></details>
+          <details><summary>Can I rely on the answers of a model that scored well?</summary><p>Not without checking. Our tests are short and cover basic skills, not professional judgement.</p></details>
+        </div>
+      </section>
+
+      <section class="last" aria-labelledby="last-title">
+        <canvas id="terrain-home" aria-hidden="true"></canvas>
+        <h2 id="last-title">What do you work on?</h2>
+        <form id="quick" novalidate>
+          <label class="sr" for="quick-field">Your field</label>
+          <input id="quick-field" maxlength="80" autocomplete="off" placeholder="For example, law or marine biology">
+          <button class="primary" type="submit">Start now</button>
+        </form>
+      </section>
+    </main>
+    <footer class="foot">
+      <p class="wordmark">ModelMatch</p>
+      <nav aria-label="Footer"><a href="#how">How it works</a><a href="#results-table">Scores</a><a href="#fields">Fields</a><a href="#questions">Questions</a></nav>
+      <p>Model listings come from Hugging Face. ModelMatch is independent and is not part of Hugging Face. Licence summaries are not legal advice.</p>
+    </footer>
+  </div>
+
+  <main id="ask" class="ask" hidden>
     <section class="panel" aria-label="Your brief">
       <canvas id="terrain" aria-hidden="true"></canvas>
-      <p class="wordmark">ModelMatch</p>
+      <button class="wordmark home-link" type="button" aria-label="ModelMatch, back to the home page">ModelMatch</button>
       <h1>Find an AI model that fits your work and your laptop</h1>
       <div class="brief">
         <p id="brief"></p>
@@ -92,7 +213,7 @@
   <main id="results" class="results" hidden>
     <header class="band">
       <canvas id="terrain-done" aria-hidden="true"></canvas>
-      <p class="wordmark">ModelMatch</p>
+      <button class="wordmark home-link" type="button" aria-label="ModelMatch, back to the home page">ModelMatch</button>
       <h1 id="results-title" tabindex="-1"></h1>
       <p id="results-brief" class="results-brief"></p>
       <button class="light" id="change" type="button">Change answers</button>

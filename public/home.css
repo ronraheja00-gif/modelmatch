@@ -1,0 +1,183 @@
+/* Landing page */
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+#home { overflow-x: clip; }
+#home section { padding: clamp(4.5rem, 9vw, 8.5rem) var(--pad); }
+#home h2 { font: 900 clamp(2.1rem, 1.2rem + 3.3vw, 4rem)/0.98 var(--dots); letter-spacing: -0.045em; }
+#home h3 { font-size: 1.35rem; }
+.lead { margin-top: 1.1rem; max-width: 60ch; color: var(--muted); }
+.wordmark { text-decoration: none; }
+.home-link { min-height: 2.75rem; padding: 0; background: none; border: 0; justify-self: start; align-self: start; font: 900 1.45rem/1 var(--dots); }
+
+.bar { position: sticky; top: 0; z-index: 5; height: 4.75rem; margin-bottom: -4.75rem; padding: 0 var(--pad); display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+  background: linear-gradient(rgb(0 0 0 / 0.94) 68%, transparent); }
+.bar.clear { background: none; }
+.bar nav { display: none; gap: 0.4rem; }
+.bar nav a, .foot nav a { color: var(--text); text-decoration: none; padding: 0.65rem 0.8rem; }
+.bar nav a:hover, .foot nav a:hover { color: var(--white); text-decoration: underline; }
+.bar .primary { min-height: 2.75rem; padding: 0.4rem 1.2rem; }
+
+/* First screen */
+#home .hero { position: relative; min-height: 100svh; padding-block: 6rem 1.75rem; display: grid; align-content: end; overflow: hidden; }
+.robot { position: absolute; left: 50%; top: 3.75rem; width: 205vw; max-width: 72rem; aspect-ratio: 16 / 9; transform: translateX(-50%); overflow: hidden; }
+.robot > img, .robot > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#robot-turn { opacity: 0; }
+#robot-turn.ready { opacity: 1; }
+/* Two lights over the eyes. They come on before anything else, then glow slowly. */
+.eyes i { position: absolute; z-index: 2; top: 4%; left: 40.1%; width: 8.4%; height: 0.9%; margin-left: -4.2%; border-radius: 50%; background: var(--white); filter: blur(3px);
+  box-shadow: 0 0 1.2vw 0.3vw rgb(255 255 255 / 0.75), 0 0 5vw 1.6vw rgb(255 255 255 / 0.3); }
+.eyes i + i { left: 59.9%; }
+.robot::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 3.4%; background: linear-gradient(var(--black), transparent); }
+.robot::after { content: ''; position: absolute; inset: 42% 0 -1px; background: linear-gradient(transparent, var(--black) 80%); }
+.hero > :not(.robot) { position: relative; }
+.hero h1 { font: 900 17.2vw/0.8 var(--dots); letter-spacing: -0.06em; margin: 0 0 1.5rem -0.04em; color: rgb(255 255 255 / 0.46); white-space: nowrap; }
+.hero-text { max-width: 34ch; margin-bottom: 1.75rem; grid-row: 2; }
+.hero-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; grid-row: 3; }
+.hero-foot p { color: var(--muted); }
+.hero-foot a { padding: 0.6rem 0; }
+
+/* A panel that shows the product */
+.screen { background: var(--black); border: 1px solid var(--edge); border-radius: 2px; }
+#home .example { position: relative; text-align: center; padding-top: clamp(6rem, 11vw, 10rem); }
+.example .lead { margin-inline: auto; }
+.example h2, .example .lead, .example .screen { position: relative; }
+.stage { position: relative; perspective: 1400px; padding-top: clamp(5.5rem, 15vw, 12rem); }
+.horizon { position: absolute; left: calc(-1 * var(--pad)); right: calc(-1 * var(--pad)); top: 0; height: clamp(20rem, 48vw, 40rem); overflow: hidden; mask-image: linear-gradient(#000 45%, transparent); }
+.horizon::before { content: ''; position: absolute; left: 50%; top: 3rem; width: clamp(34rem, 112vw, 100rem); aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%;
+  border-top: 2px solid var(--white); box-shadow: 0 -4px 44px rgb(255 255 255 / 0.32), inset 0 24px 80px rgb(255 255 255 / 0.28); }
+.example .screen { margin: 0 auto; max-width: 72rem; text-align: left; display: grid; }
+.example article { padding: 1.75rem; display: grid; align-content: start; min-width: 0; }
+.example article + article { border-top: 1px solid var(--line); }
+.example article h3 { overflow-wrap: anywhere; }
+.example h4 { margin: 1.5rem 0 0.4rem; font-size: 1rem; font-weight: 400; color: var(--muted); }
+.example dl { margin-top: 1.5rem; }
+
+/* Tested models, passing by */
+#home .belt { padding: 2.25rem 0; border-block: 1px solid var(--line); }
+#home .belt h2 { font: 400 1.0625rem/1.4 var(--body); letter-spacing: 0; color: var(--muted); text-align: center; }
+.belt-window { overflow: hidden; margin-top: 1.25rem; mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent); }
+#belt { display: flex; width: max-content; margin: 0; padding: 0; list-style: none; animation: belt 48s linear infinite; }
+#belt li { padding-right: 3.5rem; font: 900 1.5rem/1.3 var(--dots); color: var(--white); white-space: nowrap; }
+.belt-window:hover #belt { animation-play-state: paused; }
+@keyframes belt { to { transform: translateX(-50%); } }
+
+/* How it works */
+.cells { margin-top: clamp(2.5rem, 5vw, 4rem); display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.cell { background: var(--black); padding: clamp(1.5rem, 2.6vw, 2.5rem); display: grid; align-content: start; gap: 0.6rem; min-width: 0; }
+.cell > p:not(.sentence) { color: var(--muted); max-width: 52ch; }
+.sentence { margin-top: 2rem; font-size: clamp(1.35rem, 1.1rem + 1.1vw, 2rem); line-height: 1.4; color: var(--muted); }
+.cell dl { margin-top: 1.5rem; gap: 0.7rem 1rem; }
+#big-lights { margin-top: 2rem; }
+#big-lights .thinking { display: grid; justify-items: center; gap: 1.5rem; }
+#big-lights .lights { grid-template-columns: repeat(7, 12px); gap: 5px; }
+#big-lights .lights i { height: 12px; border-radius: 3px; }
+#big-lights .glow { font-size: 1.2rem; }
+
+/* Two ideas, text and picture in turn */
+.rows { display: grid; gap: clamp(5rem, 10vw, 9rem); }
+.row { display: grid; gap: 2.5rem; align-items: center; }
+.row > * { min-width: 0; }
+.row-text { display: grid; gap: 1.4rem; justify-items: start; }
+.row-text p { max-width: 50ch; }
+#reply, #fits { padding: clamp(1.25rem, 2.4vw, 2.25rem); }
+#reply .which { color: var(--white); font-weight: 550; margin-bottom: 0.75rem; }
+#reply ul { list-style: none; margin: 1.5rem 0 1rem; padding: 0; }
+#reply li { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; padding: 0.85rem 0; border-top: 1px solid var(--line); }
+#reply .who { color: var(--muted); overflow-wrap: anywhere; }
+#reply .said { grid-row: 2; color: var(--white); overflow-wrap: anywhere; }
+#reply .mark { grid-row: 1 / 3; grid-column: 2; align-self: center; font: 900 1.25rem/1 var(--dots); color: var(--white); }
+#reply .wrong .mark { color: var(--muted); }
+.tally { color: var(--muted); }
+#fits dl { gap: 0; grid-template-columns: 1fr auto; }
+#fits dt, #fits dd { padding: 0.95rem 0; border-top: 1px solid var(--line); display: flex; align-items: center; }
+#fits dt:first-of-type, #fits dd:first-of-type { border-top: 0; }
+#fits dd { font: 900 1.2rem/1.1 var(--dots); justify-content: end; padding-left: 1rem; }
+#fits .no { color: var(--muted); }
+
+/* Scores */
+.scores .chips { margin-top: 2rem; }
+#score-list { list-style: none; margin: 1.5rem 0 0; padding: 0; }
+#score-list li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.6rem 1rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+#score-list .who { font-size: 1.15rem; font-weight: 550; color: var(--white); overflow-wrap: anywhere; min-width: 0; }
+#score-list .marks { grid-row: 2; grid-column: 1 / -1; }
+#score-list .score { font: 900 1.45rem/1 var(--dots); color: var(--white); white-space: nowrap; }
+
+/* Fields */
+.field-list { margin-top: 3rem; display: grid; gap: 2.5rem; }
+#home .field-list h3 { font: 900 2rem/1 var(--dots); padding-bottom: 1rem; border-bottom: 1px solid var(--white); }
+.field-list ul { list-style: none; margin: 0; padding: 0; }
+.field-list button { width: 100%; text-align: left; font-weight: 400; background: none; color: var(--text); border: 0; border-bottom: 1px solid var(--line); padding: 1rem 0; transition: padding 0.15s; }
+.field-list button:hover { background: var(--white); color: var(--black); padding-inline: 1rem; }
+
+.questions { display: grid; gap: 2.5rem; }
+.questions details { border-top: 1px solid var(--line); font-size: 1.0625rem; }
+.questions summary { padding: 1.1rem 0; color: var(--white); font-size: 1.2rem; }
+.questions details p { padding-bottom: 1.4rem; max-width: 60ch; }
+
+/* Last call */
+#home .last { position: relative; overflow: hidden; border-top: 1px solid var(--line); padding-bottom: clamp(16rem, 30vw, 26rem); display: grid; justify-items: center; gap: 2rem; text-align: center; }
+.last canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: clamp(17rem, 34vw, 30rem); }
+.last > :not(canvas) { position: relative; }
+.last form { display: flex; flex-wrap: wrap; gap: 0.6rem; width: 100%; max-width: 34rem; }
+.last input { flex: 1 1 15rem; width: auto; }
+.last .primary { flex: 0 0 auto; }
+
+.foot { border-top: 1px solid var(--line); padding: 2.5rem var(--pad); display: grid; gap: 1.5rem; color: var(--muted); }
+.foot nav { display: flex; flex-wrap: wrap; margin-left: -0.8rem; }
+.foot > p:last-child { max-width: 60ch; }
+
+@media (min-width: 700px) {
+  .field-list { grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+  #score-list li { grid-template-columns: minmax(0, 1fr) auto 8.5rem; }
+  #score-list .marks { grid-row: auto; grid-column: auto; }
+  #score-list .score { text-align: right; }
+}
+@media (min-width: 860px) {
+  .bar nav { display: flex; }
+  .robot { top: 3.25rem; width: max(100vw, 160vh); max-width: none; }
+  .robot::after { inset: 68% 0 -1px; }
+  #home .hero { padding-bottom: 2.25rem; }
+  .hero-text { position: absolute !important; left: var(--pad); top: 40vh; grid-row: auto; max-width: 17rem; margin: 0; }
+  .hero h1 { font-size: 17.2vw; margin-bottom: 2.25rem; }
+  .hero-foot { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .hero-foot > :first-child { justify-self: start; }
+  .hero-foot > :last-child { justify-self: end; }
+  .example .screen { grid-template-columns: repeat(3, 1fr); }
+  .example article + article { border-top: 0; border-left: 1px solid var(--line); }
+  .cells { grid-template-columns: repeat(5, 1fr); }
+  .say, .private { grid-column: span 3; }
+  .look, .licence { grid-column: span 2; }
+  .row { grid-template-columns: 1fr 1.15fr; gap: clamp(3rem, 7vw, 7rem); }
+  .row.flip { grid-template-columns: 1.15fr 1fr; }
+  .row.flip .row-text { order: 2; }
+  .questions { grid-template-columns: 1fr 1.4fr; }
+}
+
+/* Opening: darkness, then the eyes, then light reaches the metal, then the name. The menu and buttons work throughout. */
+@media (prefers-reduced-motion: no-preference) {
+  .robot > img, .robot > canvas { animation: light-up 2.2s 0.85s cubic-bezier(0.3, 0, 0.2, 1) backwards; }
+  .eyes { animation: ignite 0.9s 0.15s backwards, breathe 5s 3s ease-in-out infinite; }
+  .hero h1 { animation: name 1.3s 1.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .hero-text { animation: appear 0.9s 2.1s backwards; }
+}
+@keyframes light-up { from { filter: brightness(0); transform: scale(1.05); } }
+@keyframes ignite { 0% { opacity: 0; } 18% { opacity: 0.7; } 30% { opacity: 0.1; } 100% { opacity: 1; } }
+@keyframes breathe { 50% { opacity: 0.55; } }
+@keyframes name { from { opacity: 0; letter-spacing: 0.05em; filter: blur(12px); } }
+@keyframes appear { from { opacity: 0; } }
+
+/* Moves with the scroll, where the browser can. Elsewhere everything simply shows. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lit { animation: lit linear both; animation-timeline: view(); animation-range: entry 40% cover 34%; }
+    .example .screen { transform-origin: 50% 0; animation: raise linear both; animation-timeline: view(); animation-range: entry 0% cover 32%; }
+    .hero .robot { animation: recede linear both; animation-timeline: scroll(); animation-range: 0 90vh; }
+  }
+}
+@keyframes lit { from { color: #3d3d3d; } to { color: var(--white); } }
+@keyframes raise { from { transform: rotateX(32deg) scale(0.9); } to { transform: none; } }
+@keyframes recede { to { opacity: 0.15; transform: translateX(-50%) translateY(12vh); } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  #belt { flex-wrap: wrap; justify-content: center; width: auto; }
+  #belt li[aria-hidden] { display: none; }
+}

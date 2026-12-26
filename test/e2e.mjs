@@ -16,6 +16,7 @@ const browser = await chromium.launch();
 const open = async (options) => { const page = await browser.newPage(options); page.setDefaultTimeout(8000); return page; };
 
 async function fill(page, { field = 'Law', goal = 'Draft letters to clients', budget = 'flexible', ram = '16', gpu = 'none', privacy = 'any', commercial = 'yes' } = {}) {
+  if (await page.isVisible('#home')) await page.click('.hero [data-start]');
   await page.fill('#field', field);
   await page.fill('#goal', goal);
   await page.click('text=Continue');
@@ -34,6 +35,28 @@ try {
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     await page.goto(base);
+    // The landing page: every section is there, scores are real, and its controls work.
+    assert.equal(await page.locator('#home section').count(), 9);
+    await noOverflow(page);
+    await page.waitForSelector('#score-list li');
+    assert.equal(await page.locator('#screen article').count(), 3);
+    const first = await page.textContent('#score-list');
+    await page.click('#score-fields >> text=Retail');
+    assert.notEqual(await page.textContent('#score-list'), first);
+    const question = await page.textContent('#reply .question');
+    await page.click('#next-question');
+    assert.notEqual(await page.textContent('#reply .question'), question);
+    await page.click('#memory >> text=64 GB');
+    assert.equal(await page.locator('#fits .no').count(), 0, '64 GB holds a 70 billion model at 4-bit');
+    // A field card fills in the first step, Back returns to the same place, and the main button starts empty-handed.
+    await page.click('#field-list >> text=Draft lesson plans');
+    assert.equal(await page.inputValue('#goal'), 'Draft lesson plans and quizzes');
+    assert.equal(await page.inputValue('#field'), 'Education');
+    await page.goBack();
+    assert.ok(await page.isVisible('#home'));
+    assert.ok(await page.evaluate(() => scrollY) > 500, 'Back keeps the place on the landing page');
+    await page.reload();
+    await page.click('.hero [data-start]');
     await page.click('text=Continue');
     assert.match(await page.textContent('#step1 [data-error]'), /field.*goal/);
     await page.click('#profiles >> text=Education');
@@ -60,7 +83,7 @@ try {
     const tops = await page.locator('.model').evaluateAll((n) => n.map((x) => Math.round(x.getBoundingClientRect().top)));
     assert.equal(new Set(tops).size, width >= 900 ? 1 : 3);
     await page.screenshot({ path: `${out}${name}-3.png`, fullPage: true });
-    assert.equal(await page.locator('.thinking').count(), 0, 'the thinking lights stop with the search');
+    assert.equal(await page.locator('#ask .thinking, #results .thinking').count(), 0, 'the thinking lights stop with the search');
     await page.selectOption('#task', 'translation');
     await page.waitForSelector('text=sample-translation-small');
     assert.match(await page.textContent('#reading-note'), /You chose/);
@@ -88,7 +111,7 @@ try {
   await page.waitForSelector('text=Hugging Face could not be reached');
   assert.ok(await page.isVisible('#step2'));
   down = false;
-  assert.equal(await page.locator('.thinking').count(), 0, 'a failed search stops the lights');
+  assert.equal(await page.locator('#ask .thinking, #results .thinking').count(), 0, 'a failed search stops the lights');
   await page.click('#find');
   await page.waitForSelector('.model');
   assert.equal(await page.locator('.model').count(), 1, 'unsafe names and models that do not fit are left out');
@@ -110,7 +133,7 @@ try {
   assert.ok(await page.getByRole('button', { name: 'Searching models' }).isVisible());
   release();
   await page.waitForSelector('.model');
-  assert.equal(await page.locator('.thinking').count(), 0);
+  assert.equal(await page.locator('#ask .thinking, #results .thinking').count(), 0);
   const searched = await page.textContent('#searched');
   hold();
   await page.selectOption('#task', 'translation');
@@ -123,7 +146,7 @@ try {
   await page.selectOption('#task', 'write');
   await page.waitForSelector('.see');
   assert.equal(await page.locator('.model').first().locator('h2').textContent(), 'Qwen3-4B-GGUF');
-  assert.equal(await page.getByText('Not tested yet').count(), 1);
+  assert.equal(await page.locator('#results').getByText('Not tested yet').count(), 1);
   await page.click('.see');
   assert.equal(await page.locator('#answers-list li').count(), 12);
   assert.match(await page.textContent('#answers-title'), /of 12 correct/);
