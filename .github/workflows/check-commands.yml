@@ -7,6 +7,9 @@ on:
       only:
         description: Part of a model's name, to check only its steps.
         default: ''
+      models:
+        description: 'Other models whose Python steps to check, as a list, such as ["openai/whisper-small"].'
+        default: ''
   push:
     paths: [public/lib/run.js, public/lib/files.js, test/commands.mjs, .github/workflows/check-commands.yml]
 
@@ -15,6 +18,7 @@ permissions:
 
 jobs:
   run:
+    if: ${{ !inputs.models }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -54,7 +58,7 @@ jobs:
     env:
       SKIP: ${{ inputs.only && !contains(matrix.model, inputs.only) }}
     name: ${{ matrix.name }} with ${{ matrix.model }} ${{ matrix.about }}
-    steps:
+    steps: &steps
       - if: env.SKIP != 'true'
         uses: actions/checkout@v4
       - if: env.SKIP != 'true'
@@ -99,3 +103,15 @@ jobs:
           export PATH="$HOME/.local/bin:$HOME/.llama/bin:$PATH"
           if [ "$NAME" = Python ]; then cp step.txt step.py; timeout 600 clean/bin/python step.py
           else echo "$(cat step.txt) $SUFFIX" > step.sh; cat step.sh; timeout 600 bash step.sh < /dev/null; fi
+  # Models the site suggested in trial searches, to find steps that fail.
+  others:
+    if: ${{ inputs.models }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJson(inputs.models || '[]') }}
+        name: [Python]
+    name: ${{ matrix.model }}
+    steps: *steps
