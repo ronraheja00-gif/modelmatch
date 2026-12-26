@@ -1,5 +1,5 @@
 import { laptopMemory } from './memory.js';
-import { chooseFile, ggufFiles, weightsGB } from './files.js';
+import { chooseFile, ggufFiles, inParts, weightsGB } from './files.js';
 export { laptopMemory };
 
 const BYTES = { F64: 8, I64: 8, U64: 8, F32: 4, I32: 4, U32: 4, F16: 2, BF16: 2, I16: 2, U16: 2, I8: 1, U8: 1, BOOL: 1,
@@ -17,6 +17,7 @@ export function modelNeeds(model, isGenerator, hardware = {}) {
   // The real files are known, so use them in place of estimates.
   const { usableRam, usableGpu } = laptopMemory(hardware);
   const own = ggufFiles(details.siblings);
+  if (!isGenerator && inParts(own)) return { params: null, publishedGB: null, compactGB: null, noCopy: false, parts: true, file: null };
   const file = chooseFile(own.length ? own : ggufFiles(details.copy?.siblings), [usableGpu, usableRam], OVERHEAD);
   const weights = weightsGB(details.siblings);
   return { params: listed.params,
@@ -52,7 +53,7 @@ export function estimateFit(needs, hardware) {
   const base = { needGB: null, availableGB: null, where: null, compact: false };
   const smallest = Math.min(needs.publishedGB ?? Infinity, needs.compactGB ?? Infinity);
   if (smallest === Infinity) {
-    return { ...base, status: 'unknown', label: 'Unknown', detail: 'Hugging Face does not report enough about this model’s size to estimate.' };
+    return { ...base, status: 'unknown', label: 'Unknown', detail: needs.parts ? 'It comes as several files that work together, so its full size is unclear.' : 'Hugging Face does not report enough about this model’s size to estimate.' };
   }
   const bestKnown = Math.max(usableRam ?? 0, usableGpu ?? 0);
   const compactWhen = needs.file ? ` using ${needs.file.quant ? `the ${needs.file.quant}` : 'its compressed'} file` : ' if a 4-bit version is available';

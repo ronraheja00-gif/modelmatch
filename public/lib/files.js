@@ -25,6 +25,9 @@ export function ggufFiles(siblings) {
   return [...files.values()].map(({ bytes, ...f }) => ({ ...f, gb: bytes / GB })).sort((a, b) => a.gb - b.gb);
 }
 
+/** True when a repository holds several different models or parts, so one file's size says little about the whole. */
+export const inParts = (files) => new Set(files.map((f) => f.name.split('/').pop().replace(/-\d{5}-of-\d{5}(?=\.gguf$)/i, '').replace(QUANT, '').toLowerCase())).size > 1;
+
 /** The file to suggest: the best balance that fits the roomiest place, or the smallest one. */
 export function chooseFile(files, rooms, overhead) {
   if (!files.length) return null;

@@ -26,7 +26,7 @@ export function isUsable(m) {
   if (tags.some((t) => /^(lora|adapter|peft)$/i.test(t) || t.startsWith('base_model:adapter:')) || m.library_name === 'peft') return false;
   if (tags.some((t) => /^(not-for-all-audiences|uncensored|no-refusals|abliterated|nsfw)$/i.test(t)) || /uncensored|abliterated|heretic|nsfw/i.test(m.id)) return false;
   // Parts of a larger model, which do nothing useful alone.
-  if (/decoder|vavae|[-_]vae|vocoder|bigvgan|codec|mmproj|text-encoder/i.test(m.id.split('/').pop())) return false;
+  if (/companion|decoder|vavae|[-_]vae|vocoder|bigvgan|codec|mmproj|text-encoder/i.test(m.id.split('/').pop())) return false;
   return !/tokenizer|tiny-random|internal-testing|(^|[/_-])(dummy|test-model)/i.test(m.id);
 }
 
@@ -58,7 +58,7 @@ export function findTest(id, field, tests) {
   return answers ? { repo: t.repo, file: t.file, date: t.date, answers, right: answers.filter((a) => a.correct).length, total: answers.length } : null;
 }
 
-const FIXED_LABELS = new Set(['classify', 'extract', 'image-classify', 'image-detect', 'sound-classify', 'audio-clean', 'background']);
+const FIXED_LABELS = new Set(['classify', 'extract', 'image-classify', 'image-detect', 'sound-classify', 'audio-clean', 'background', 'speakers', 'make-3d']);
 // Rerankers are listed as text classifiers, but they score search results.
 const RERANKER = /rerank|ms-marco/i;
 
@@ -118,7 +118,7 @@ function assess(m, brief) {
     reasons.push(m.pipeline_tag === 'zero-shot-object-detection' ? 'You can name the objects it should look for.' : 'You can give it your own labels.');
   } else if (FIXED_LABELS.has(brief.taskInfo.id)) {
     if (offTopic(m.id, brief.subjects, brief.profile.terms)) { score -= 22; cautions.push('Its name suggests it is made for a different purpose.'); }
-    else if (brief.subjects.length) cautions.push(`Nothing in its listing mentions ${brief.subjects[0].name}. Check its labels.`);
+    else if (brief.subjects.length) cautions.push(`Nothing in its listing mentions ${brief.subjects[0].name}. Check its page.`);
   }
   if (brief.pair) {
     const fits = translates(m, brief.pair, lists);

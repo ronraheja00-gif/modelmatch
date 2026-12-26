@@ -267,6 +267,22 @@ test('a result counts for the original model, and its file is the one suggested'
   const cooking = await match(answers({ field: 'Cooking' }), hub, tests);
   assert.deepEqual([cooking.testField, cooking.picks[0].test.total], ['general', 12], 'Hindi is not part of the general total');
 });
+test('a model that comes in several parts has an unknown size', () => {
+  const parts = { siblings: ['shape-Q4_K_M.gguf', 'texture-Q4_K_M.gguf'].map((rfilename) => ({ rfilename, size: 1e8 })) };
+  const m = { id: 'a/shapes-GGUF', pipeline_tag: 'image-to-3d', tags: ['gguf', 'license:mit'], gguf: { total: 1e8 }, details: parts };
+  assert.equal(modelNeeds(m, false, { ram: '16' }).compactGB, null);
+  const sizes = { siblings: ['shape-Q4_K_M.gguf', 'shape-Q8_0.gguf'].map((rfilename) => ({ rfilename, size: 1e8 })) };
+  assert.ok(modelNeeds({ ...m, details: sizes }, false, { ram: '16' }).compactGB > 0, 'sizes of one file are not parts');
+});
+test('repositories with only helper files are left out', () => {
+  const r = recommend(answers(), ['a/Video-Companions-GGUF', 'a/umt5-text-encoder', 'a/chat'].map((id) => model({ id })));
+  assert.deepEqual(r.picks.map((p) => p.id), ['a/chat']);
+});
+test('new kinds of goal are recognised', () => {
+  for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',
+    'Turn PDFs into text': 'image-read', 'Describe paintings': 'image-read', 'Track players in video': 'image-detect', 'Turn sketches into images': 'image-edit', 'Create character voices': 'text-to-speech',
+    'Create an image of a voice actor': 'image-create', 'Turn photos into videos': 'video-create', 'Extract names from PDFs': 'extract' })) assert.equal(detectTask(goal).task.id, id, goal);
+});
 test('steps to run a model', () => {
   const file = { repo: 'a/m-GGUF', name: 'm-Q4_K_M.gguf', quant: 'Q4_K_M', common: true };
   const names = (m, f) => waysToRun({ id: 'a/m', pipeline_tag: 'text-generation', ...m }, f).map((w) => w.name);
