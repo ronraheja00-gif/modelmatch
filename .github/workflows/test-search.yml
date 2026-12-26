@@ -1,0 +1,25 @@
+name: Test search models
+
+# Asks models that search by meaning our own questions, on GitHub's computers. Free on public repositories.
+on:
+  workflow_dispatch:
+  push:
+    paths: [evals/search-models.json, evals/search.py, public/evals/search.js]
+
+permissions:
+  contents: read
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -q sentence-transformers torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: node evals/search-questions.mjs > questions.json
+      - run: python evals/search.py questions.json evals/search-models.json results.json
