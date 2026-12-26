@@ -5,7 +5,7 @@ export const PROFILES = [
     examples: ['Sort customer reviews by sentiment', 'Write product descriptions', 'Forecast weekly sales'],
     caution: 'Remove customer names, addresses and payment details before testing.' },
   { id: 'education', label: 'Education', aliases: ['educat', 'teach', 'school', 'universit', 'college', 'tutor', 'classroom'],
-    terms: ['education', 'math', 'student'],
+    terms: ['education', 'tutor'],
     examples: ['Draft lesson plans and quizzes', 'Transcribe recorded lectures', 'Summarise long readings'],
     caution: 'Protect student records, and do not use a model alone to grade or judge students.' },
   { id: 'law', label: 'Law', aliases: ['law\\b', 'lawyer', 'legal', 'attorney', 'solicitor', 'barrister', 'paralegal', 'litigat'],

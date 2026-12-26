@@ -29,7 +29,7 @@ async function fill(page, { field = 'Law', goal = 'Draft letters to clients', bu
 const noOverflow = async (page) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'page scrolls sideways');
 
 try {
-  for (const [name, width, height] of [['phone', 375, 812], ['tablet', 900, 1100], ['computer', 1440, 900]]) {
+  await Promise.all([['phone', 375, 812], ['tablet', 900, 1100], ['computer', 1440, 900]].map(async ([name, width, height]) => {
     const page = await browser.newPage({ viewport: { width, height } });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -62,7 +62,7 @@ try {
     assert.equal(await page.inputValue('#ram'), '16');
     assert.deepEqual(errors, []);
     await page.close();
-  }
+  }));
   const page = await browser.newPage();
   await page.goto(base);
   await fill(page, { field: 'Beekeeping', goal: 'Find objects in photos', privacy: 'device', budget: 'free' });

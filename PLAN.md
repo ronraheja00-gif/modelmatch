@@ -17,7 +17,7 @@ Recommend up to three Hugging Face models for a person's field, goal and constra
 4. [x] Interface: two question steps, then a side-by-side comparison
 5. [x] Browser tests on phone and computer sizes, screenshots reviewed
 6. [x] README
-7. [ ] Check against the live Hugging Face API
+7. [x] Check against the live Hugging Face API
 
 ## Design
 

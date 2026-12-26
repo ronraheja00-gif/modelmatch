@@ -119,3 +119,19 @@ test('missing facts are null', () => {
   assert.deepEqual([p.needs.params, p.facts.downloads, p.facts.updated], [null, null, null]);
   assert.equal(p.fit.status, 'unknown');
 });
+test('ranking lessons from real searches', () => {
+  const law = answers({ field: 'Law', goal: 'Summarise contracts' });
+  const popular = model({ id: 'big/chat', downloads: 2e6 });
+  // A field match with no users does not beat a widely used model.
+  assert.equal(recommend(law, [popular, model({ id: 'x/legal-chat', downloads: 7 })]).picks[0].id, 'big/chat');
+  // An English goal does not lead to a model listed only for another language.
+  const tr = recommend(law, [popular, model({ id: 'x/legal-tr', downloads: 9e4, cardData: { license: 'mit', language: ['tr'] } })]);
+  assert.equal(tr.picks[0].id, 'big/chat'); assert.match(tr.picks[1].cautions.join(), /not English/);
+  assert.equal(recommend(law, [popular, model({ id: 'x/Bangla-legal', downloads: 9e6 })]).picks[0].id, 'big/chat');
+  // One author does not fill the table when there are alternatives.
+  const r = recommend(law, [sized('x/a', 1e9), sized('x/b', 1e9), sized('x/c', 1e9), sized('y/d', 1e9, { downloads: 10 }), sized('z/e', 1e9, { downloads: 10 })]);
+  assert.equal(new Set(r.picks.map((p) => p.id.split('/')[0])).size, 3);
+  assert.equal(recommend(law, [sized('x/a', 1e9), sized('x/b', 1e9)]).picks.length, 2);
+  assert.equal(isUsable(model({ id: 'x/Some-Tokenizer-base' })), false);
+  assert.equal(family('x/Chat-v4-GGUF'), family('x/Chat-v5-GGUF'));
+});

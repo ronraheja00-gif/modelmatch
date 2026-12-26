@@ -17,15 +17,20 @@ export function isUsable(m) {
   const tags = m.tags ?? [];
   if (!ID.test(m.id ?? '') || m.private || m.disabled) return false;
   if (tags.some((t) => /^(lora|adapter|peft)$/i.test(t) || t.startsWith('base_model:adapter:')) || m.library_name === 'peft') return false;
-  if (tags.includes('not-for-all-audiences') || /uncensored|abliterated|heretic|nsfw/i.test(m.id)) return false;
-  return !/tiny-random|internal-testing|(^|[/_-])(dummy|test-model)/i.test(m.id);
+  if (tags.some((t) => /^(not-for-all-audiences|uncensored|no-refusals|abliterated|nsfw)$/i.test(t)) || /uncensored|abliterated|heretic|nsfw/i.test(m.id)) return false;
+  return !/tokenizer|tiny-random|internal-testing|(^|[/_-])(dummy|test-model)/i.test(m.id);
 }
 
 /** The same model repackaged in several formats should take one place, not three. */
 export const family = (id) => id.split('/').pop().toLowerCase()
-  .replace(/[-_.](gguf|gptq|awq|bnb|mlx|fp8|fp16|int[48]|[2-8]-?bit|q\d\w*|quantized|onnx|dynamic|unsloth)(?=[-_.]|$)/g, '');
+  .replace(/[-_.](gguf|gptq|awq|bnb|mlx|fp8|fp16|int[48]|[2-8]-?bit|q\d\w*|quantized|onnx|dynamic|unsloth|imat|v\d+)(?=[-_.]|$)/g, '');
 
 const wordMatch = (text, term) => new RegExp(`(^|[^a-z])${term.replace(/[^\p{L}\p{N}]/gu, '')}([^a-z]|$)`, 'iu').test(text);
+
+// Words too general to show that a model suits a goal.
+const GENERAL = new Set(['about', 'answer', 'customer', 'create', 'describe', 'document', 'draft', 'extract', 'generate', 'image', 'language', 'large', 'model',
+  'photo', 'picture', 'question', 'search', 'short', 'small', 'student', 'their', 'these', 'those', 'using', 'weekly', 'daily', 'write', 'classify', 'find', 'from', 'into', 'long', 'make', 'sort', 'text', 'that', 'this', 'with', 'work']);
+export const goalWords = (goal) => [...new Set((goal.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((w) => w.replace(/([^s])s$/, '$1')))].filter((w) => !GENERAL.has(w));
 
 function assess(m, brief) {
   const tags = m.tags ?? [];
@@ -35,7 +40,12 @@ function assess(m, brief) {
   const ownTags = tags.filter((t) => !/^(region|license|base_model|arxiv|endpoints_compatible|deploy)/.test(t));
   const term = brief.profile.terms.find((t) => wordMatch(`${m.id} ${ownTags.join(' ')}`, t));
   const languages = [m.cardData?.language].flat().filter((l) => typeof l === 'string').map((l) => l.toLowerCase());
-  const speaks = brief.language && (languages.includes(brief.language.code) || tags.includes(brief.language.code));
+  const lists = (code) => languages.includes(code) || tags.includes(code);
+  const speaks = brief.language && lists(brief.language.code);
+  const downloads = Number.isFinite(m.downloads) ? m.downloads : null;
+  // A field match counts for less when hardly anyone uses the model.
+  const trackRecord = Math.min(1, Math.log10((downloads ?? 0) + 1) / 5) ** 2;
+  const goalWord = goalWords(brief.goal).find((w) => w !== term && wordMatch(`${m.id} ${ownTags.join(' ')}`, w));
   const mustBeLocal = brief.privacy === 'device' || brief.budget === 'free';
   const minNeed = Math.min(needs.publishedGB ?? Infinity, needs.compactGB ?? Infinity);
 
@@ -48,10 +58,14 @@ function assess(m, brief) {
   const cautions = [];
   let score = m.pipeline_tag === brief.taskInfo.tags[0] ? 30 : 26;
   reasons.push(`Listed on Hugging Face for ${m.pipeline_tag.replaceAll('-', ' ')}, which matches your goal.`);
-  if (term) { score += 18; reasons.push(`Its name or tags mention “${term}”, which is close to your field.`); }
+  if (term) { score += 14 * trackRecord; reasons.push(`Its name or tags mention “${term}”, which is close to your field.`); }
+  if (goalWord) { score += 8 * trackRecord; reasons.push(`Its name or tags mention “${goalWord}”, a word from your goal.`); }
   if (brief.language) {
     if (speaks) { score += 18; reasons.push(`Lists ${brief.language.name} as a supported language.`); }
     else cautions.push(`${brief.language.name} support is unknown. The listing does not mention it.`);
+  } else if (!lists('en') && !lists('multilingual') && (languages.length || detectLanguage(m.id))) {
+    // The goal is in English, so a model listed only for other languages is probably a poor fit.
+    score -= 25; cautions.push('It appears to be for another language, not English.');
   }
 
   score += { yes: 25, compact: 20, slow: 12, unknown: 3, no: 0 }[fit.status];
@@ -74,8 +88,8 @@ function assess(m, brief) {
     // Larger models tend to handle open-ended writing better, so prefer them only among those that fit.
     if (needs.params && fit.status !== 'no') score += Math.max(0, Math.min(8, Math.log2(needs.params / 5e8) * 2));
   }
-  const downloads = Number.isFinite(m.downloads) ? m.downloads : null;
-  if (downloads) score += Math.min(12, Math.log10(downloads + 1) * 2);
+  if (downloads) score += Math.min(16, Math.log10(downloads + 1) * 2.5);
+  if (downloads !== null && downloads < 500) cautions.push('Few people have downloaded it, so test it carefully.');
   if (downloads >= 100000) reasons.push('Widely used, so guides and help should be easier to find.');
   if (m.gated) { score -= 4; cautions.push('You must sign in and accept terms on Hugging Face before downloading.'); }
   if (tags.includes('custom_code')) { score -= 6; cautions.push('It runs code supplied by the author. Review that code first.'); }
@@ -99,13 +113,15 @@ export function recommend(answers, models) {
     else ranked.push(a);
   }
   ranked.sort((a, b) => b.score - a.score || (b.facts.downloads ?? 0) - (a.facts.downloads ?? 0) || a.id.localeCompare(b.id));
-  const seen = new Set();
-  const picks = [];
-  for (const { score, excluded, ...pick } of ranked) {
-    if (seen.has(family(pick.id))) continue;
-    seen.add(family(pick.id));
-    picks.push(pick);
-    if (picks.length === 3) break;
+  // First pass: one model per author, for a real choice. Second pass: fill any gaps.
+  const chosen = [];
+  for (const onePerAuthor of [true, false]) {
+    for (const a of ranked) {
+      if (chosen.length === 3) break;
+      if (chosen.some((c) => family(c.id) === family(a.id) || (onePerAuthor && c.id.split('/')[0] === a.id.split('/')[0]))) continue;
+      chosen.push(a);
+    }
   }
+  const picks = ranked.filter((a) => chosen.includes(a)).map(({ score, excluded, ...pick }) => pick);
   return { picks, considered: unique.length, removed, task: { id: brief.taskInfo.id, label: brief.taskInfo.label, sure: brief.sure }, caution: brief.profile.caution };
 }

@@ -10,4 +10,5 @@
 8. **Unknowns are ranked lower, not hidden.** They come with a visible warning.
 9. **No match percentage.** The internal score only orders results. Showing it would suggest precision that does not exist. Downloads are described as popularity, not quality.
 10. **Add-ons are excluded.** LoRA and adapter repositories report only their own small size and need another model. Test models and adult-tagged models are excluded too.
-11. **No silent fallback data.** If Hugging Face fails, the page says so. `npm run demo` uses invented models and shows a banner on every result.
+11. **Lessons from live searches (26 December 2026).** The first version favoured barely used models with a field word in the name, models for other languages, and several models by one author. Now a field or goal word counts for more as downloads grow, English goals push down models for other languages, and each author gets one place unless there are not enough alternatives.
+12. **No silent fallback data.** If Hugging Face fails, the page says so. `npm run demo` uses invented models and shows a banner on every result.

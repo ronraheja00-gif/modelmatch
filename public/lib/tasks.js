@@ -56,7 +56,7 @@ export function detectTask(goal) {
 }
 
 const LANGUAGES = {
-  hindi: 'hi', marathi: 'mr', gujarati: 'gu', tamil: 'ta', telugu: 'te', bengali: 'bn', kannada: 'kn', malayalam: 'ml',
+  hindi: 'hi', marathi: 'mr', gujarati: 'gu', tamil: 'ta', telugu: 'te', bengali: 'bn', bangla: 'bn', thai: 'th', hebrew: 'he', persian: 'fa', greek: 'el', czech: 'cs', swedish: 'sv', kannada: 'kn', malayalam: 'ml',
   punjabi: 'pa', urdu: 'ur', spanish: 'es', french: 'fr', german: 'de', portuguese: 'pt', italian: 'it', dutch: 'nl',
   arabic: 'ar', chinese: 'zh', japanese: 'ja', korean: 'ko', russian: 'ru', turkish: 'tr', vietnamese: 'vi',
   indonesian: 'id', swahili: 'sw', polish: 'pl', ukrainian: 'uk',
