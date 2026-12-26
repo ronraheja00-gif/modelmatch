@@ -1,0 +1,14 @@
+name: Pick a voice
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -yq ffmpeg > /dev/null
+      - run: pip install -q onnxruntime phonemizer-fork espeakng-loader numpy huggingface_hub transformers torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: node evals/questions-json.mjs speech > questions.json
+      - run: python evals/pick-voice.py

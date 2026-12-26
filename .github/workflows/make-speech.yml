@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 22
       - run: sudo apt-get install -yq ffmpeg > /dev/null
-      - run: pip install -q onnxruntime phonemizer-fork espeakng-loader numpy huggingface_hub piper-tts
+      - run: pip install -q onnxruntime phonemizer-fork espeakng-loader numpy huggingface_hub torch --extra-index-url https://download.pytorch.org/whl/cpu
       - run: node evals/questions-json.mjs speech > questions.json
       - run: python evals/speech-audio.py questions.json public/evals/speech
       - run: for f in $(git ls-files --others public/evals/speech); do echo "FILE $(basename "$f") $(base64 -w0 "$f")"; done
