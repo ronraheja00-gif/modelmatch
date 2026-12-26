@@ -17,6 +17,7 @@ import { chooseFile, ggufFiles, weightsGB } from '../public/lib/files.js';
 import { match, read } from '../public/lib/match.js';
 import { waysToRun } from '../public/lib/run.js';
 import { buildQueries } from '../public/lib/hf.js';
+import { PROBLEMS } from '../public/lib/problems.js';
 import { parseName, parseNames } from '../public/lib/names.js';
 import { fromHash, toHash, fromCheckHash, toCheckHash, fromCompareHash, toCompareHash } from '../public/lib/link.js';
 import { translates, recommend, inspect, family, isUsable } from '../public/lib/recommend.js';
@@ -516,7 +517,7 @@ test('Python steps end with an example for the task', () => {
   assert.match(step('automatic-speech-recognition').about, /ffmpeg/);
   assert.match(step('automatic-speech-recognition', { details: { type: 'wav2vec2', siblings: [] }, info: { auto_model: 'AutoModelForCTC' } }).code, /"recording\.mp3", chunk_length_s=30\)/);
   assert.match(step('automatic-speech-recognition', { details: { type: 'other', siblings: [] } }).code, /"recording\.mp3"\)/, 'only the kinds that need it');
-  for (const tag of ['image-classification', 'text-to-speech', 'zero-shot-classification', 'object-detection']) assert.match(step(tag).code, /\nprint\(model\(|soundfile\.write/);
+  for (const tag of ['image-classification', 'text-to-speech', 'zero-shot-classification', 'object-detection', 'image-text-to-text']) assert.match(step(tag, { details: { type: 'vits', siblings: [] } }).code, /\nprint\(model\(|soundfile\.write/);
 });
 test('model families with their own library have steps', () => {
   const step = (m, goal) => waysToRun({ details: { siblings: [] }, ...m }, null, goal).map((w) => w.code).join();
@@ -598,4 +599,17 @@ test('a model that loses a long recording is marked down and says so', () => {
   assert.equal(picks[0].id, 'a/keeps');
   assert.match(picks[1].cautions.join(), /only 2 of the same 12 sentences/);
   assert.doesNotMatch(picks[0].cautions.join(), /longer recording/, 'one lost sentence is not worth a warning');
+});
+test('steps that failed on real models are not shown', () => {
+  const steps = (m) => waysToRun({ info: { auto_model: 'AutoModelForSequenceClassification' }, details: { siblings: [], ...m.details }, id: 'a/m', library_name: 'transformers', ...m }, null, {});
+  assert.deepEqual(steps({ pipeline_tag: 'text-to-speech', details: { type: 'speecht5', siblings: [] } }), [], 'needs a voice that pipeline() does not give');
+  assert.match(steps({ pipeline_tag: 'zero-shot-classification', library_name: 'sentence-transformers' })[0].code, /pipeline\("zero-shot-classification"/, 'not embeddings, which mean nothing here');
+  assert.match(steps({ pipeline_tag: 'text-ranking', library_name: 'sentence-transformers' })[0].code, /CrossEncoder/);
+  assert.match(steps({ pipeline_tag: 'image-text-to-text', details: { type: 'got_ocr2', siblings: [] } })[0].code, /stop_strings/);
+});
+test('a fault we saw ourselves is said and counts against the model', () => {
+  const [id] = Object.keys(PROBLEMS);
+  const { picks } = recommend(answers({ goal: 'Detect emotion in calls' }), [model({ id, pipeline_tag: 'audio-classification', downloads: 9e6 }), model({ id: 'a/emotion', pipeline_tag: 'audio-classification', downloads: 10 })]);
+  assert.equal(picks[0].id, 'a/emotion');
+  assert.ok(picks[1].cautions.includes(PROBLEMS[id]));
 });

@@ -1,3 +1,4 @@
+import { PROBLEMS } from './problems.js';
 import { classifyLicence } from './licence.js';
 import { onlyOldFiles } from './files.js';
 import { modelNeeds, appleOnly, estimateFit } from './hardware.js';
@@ -195,6 +196,7 @@ function assess(m, brief) {
     else if (from) { score -= 24; cautions.push(wants === 'picture' ? 'It is listed as starting from words, not from your picture.' : 'It is listed as starting from a picture, which you would need to supply.'); }
   }
   if (brief.taskInfo.id === 'image-edit' && /super-?res|upscal|esrgan|imagesr|[-_]sr([-_.]|$)/i.test(words) && !/upscal|enhanc|sharp|resol|clear|restor|improv|blur|quality|old|bigger|larger/i.test(brief.goal)) { score -= 20; cautions.push('It is listed for making pictures sharper or larger, not for changing what is in them.'); }
+  if (PROBLEMS[m.id]) { score -= 40; cautions.push(PROBLEMS[m.id]); }
   // A test of the compressed copy we suggest counts, since that is the file people would run.
   const test = brief.tests ? findTest(m.id, brief.testField, brief.tests) ?? (needs.file ? findTest(needs.file.repo, brief.testField, brief.tests) : null) : null;
   if (brief.pair) {
