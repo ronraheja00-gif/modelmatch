@@ -42,6 +42,12 @@ export function chooseFile(files, rooms, overhead) {
   return rooms.some(Boolean) ? pool[0] : [...pool].sort((a, b) => rank(a.quant ?? '') - rank(b.quant ?? ''))[0];
 }
 
+/** True when the weights come only in PyTorch's older file type, which its newest versions sometimes refuse to open. */
+export const onlyOldFiles = (siblings) => {
+  const names = (Array.isArray(siblings) ? siblings : []).map((f) => String(f?.rfilename));
+  return names.some((n) => /^pytorch_model.*\.bin$/.test(n)) && !names.some((n) => /\.(safetensors|gguf|onnx)$/.test(n));
+};
+
 /** Size of the original weights in GB, or null when the files do not make it clear. */
 export function weightsGB(siblings) {
   const sum = (re) => sized(siblings).filter((f) => re.test(f.rfilename)).reduce((s, f) => s + f.size, 0) / GB;

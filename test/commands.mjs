@@ -9,6 +9,6 @@ const [id, name] = process.argv.slice(2);
 const m = await hub.details(id);
 const details = await read(m, hub);
 const { file } = modelNeeds({ ...m, details }, true, { ram: '16', gpu: 'none' });
-const way = waysToRun({ ...m, info: details.info }, file).find((w) => w.name === name);
+const way = waysToRun({ ...m, details, info: details.info }, file).find((w) => w.name === name);
 if (!way) throw new Error(`No ${name} steps for ${id}`);
 console.log(way.code);

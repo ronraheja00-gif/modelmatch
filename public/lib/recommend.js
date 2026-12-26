@@ -1,4 +1,5 @@
 import { classifyLicence } from './licence.js';
+import { onlyOldFiles } from './files.js';
 import { modelNeeds, appleOnly, estimateFit } from './hardware.js';
 import { detectLanguage, detectPair, detectTask, languageName, taskById, CHAT, TASKS } from './tasks.js';
 import { findSubjects, offTopic, alsoAbout } from './subjects.js';
@@ -157,9 +158,14 @@ function assess(m, brief) {
     if (offTopic(m.id, brief.subjects, brief.profile.terms)) { score -= 22; cautions.push('Its name suggests it is made for a different purpose.'); }
     else if (brief.subjects.length) cautions.push(`Nothing in its listing mentions ${brief.subjects[0].name}. Check its page.`);
   }
+  // A test of the compressed copy we suggest counts, since that is the file people would run.
+  const test = brief.tests ? findTest(m.id, brief.testField, brief.tests) ?? (needs.file ? findTest(needs.file.repo, brief.testField, brief.tests) : null) : null;
   if (brief.pair) {
-    const fits = translates(m, brief.pair, lists);
+    // A good score in our own test shows the direction works, whatever the listing says.
+    const proven = test && test.right / test.total >= 0.7;
+    const fits = proven ? 'proven' : translates(m, brief.pair, lists);
     const way = `${languageName(brief.pair.from)} to ${languageName(brief.pair.to)}`;
+    if (fits === 'proven') score += 32;
     if (fits === 'yes') { score += /-mul-/.test(m.id) ? 24 : 32; reasons.push(`Its name says it translates ${way}.`); }
     if (fits === 'lists') { score += 10; reasons.push(`Lists both ${languageName(brief.pair.from)} and ${languageName(brief.pair.to)}.`); }
     if (fits === 'unknown') cautions.push(`Its listing does not say whether it translates ${way}.`);
@@ -192,8 +198,6 @@ function assess(m, brief) {
     if (licence.status === 'no') cautions.push('You cannot use it commercially under this licence.');
   } else if (licence.status === 'unknown') score -= 5;
 
-  // A test of the compressed copy we suggest counts, since that is the file people would run.
-  const test = brief.tests ? findTest(m.id, brief.testField, brief.tests) ?? (needs.file ? findTest(needs.file.repo, brief.testField, brief.tests) : null) : null;
   if (test) {
     // Half marks is neutral. A strong result can outweigh popularity, a weak one counts against the model.
     score += (test.right / test.total - 0.5) * 40 + (test.first ? (test.first / test.total) * 6 : 0);
@@ -220,6 +224,7 @@ function assess(m, brief) {
   if (needs.noCopy && !fit.needGB) cautions.push('We found no ready-made compressed copy.');
   if (needs.file && !needs.file.common) cautions.push('Its files use an unusual format. Follow the author’s instructions to run it.');
   if (fit.compact && needs.file && needs.file.repo !== m.id) cautions.push(`The compressed copy is by ${needs.file.repo.split('/')[0]}, not the model’s author.`);
+  if (m.details && !needs.file && onlyOldFiles(m.details.siblings)) { score -= 6; cautions.push('Its files are in an older format that the newest PyTorch may refuse to open.'); }
   if (m.gated) { score -= 4; cautions.push('You must sign in and accept terms on Hugging Face before downloading.'); }
   if (tags.includes('custom_code')) { score -= 6; cautions.push('It runs code supplied by the author. Review that code first.'); }
 

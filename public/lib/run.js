@@ -28,5 +28,9 @@ export function waysToRun(m, file) {
   } else if (m.library_name === 'transformers' && m.info?.auto_model && !custom && PIPELINES.has(m.pipeline_tag)) {
     ways.push({ name: 'Python', about: 'Install with: pip install transformers torch', code: `from transformers import pipeline\n\nmodel = pipeline("${m.pipeline_tag}", model="${m.id}")` });
   }
+  // One translation direction per model, so nothing needs choosing. The others need language codes that differ from model to model.
+  if (m.pipeline_tag === 'translation' && !custom && m.details?.type === 'marian' && !/-mul-/.test(m.id) && m.details.siblings.some((f) => f.rfilename === 'model.safetensors')) {
+    ways.push({ name: 'Python', about: 'Install with: pip install transformers torch sentencepiece sacremoses', code: `from transformers import AutoModelForSeq2SeqLM, AutoTokenizer\n\nname = "${m.id}"\ntokenizer = AutoTokenizer.from_pretrained(name)\nmodel = AutoModelForSeq2SeqLM.from_pretrained(name)\nwords = tokenizer("Your text", return_tensors="pt")\nprint(tokenizer.decode(model.generate(**words)[0], skip_special_tokens=True))` });
+  }
   return ways;
 }

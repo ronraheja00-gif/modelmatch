@@ -10,6 +10,8 @@ results = []
 only = os.environ.get('ONLY', '').split()
 for m in json.load(open(sys.argv[2]))['python']:
     repo = m['repo']
+    if bool(m.get('old')) != bool(os.environ.get('OLD')):
+        continue
     if only and repo not in only:
         continue
     try:

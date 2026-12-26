@@ -36,7 +36,7 @@ export async function match(answers, hub, tests = []) {
 export async function read(m, hub, tests = []) {
   try {
     const d = await hub.details(m.id);
-    const details = { siblings: d.siblings ?? [], info: d.transformersInfo ?? null, copy: null };
+    const details = { siblings: d.siblings ?? [], info: d.transformersInfo ?? null, type: d.config?.model_type ?? null, copy: null };
     const generator = CHAT.includes(m.pipeline_tag);
     if (generator && !ggufFiles(details.siblings).length) {
       // A copy we have tested comes first, so the score shown belongs to the file suggested.

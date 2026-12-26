@@ -22,6 +22,7 @@ jobs:
           - { name: Ollama, model: unsloth/Qwen3.5-0.8B-GGUF, install: 'curl -fsSL https://ollama.com/install.sh | sh', suffix: '"Say hello"' }
           - { name: llama.cpp, model: unsloth/Qwen3.5-0.8B-GGUF, install: 'curl -LsSf https://llama.app/install.sh | sh', suffix: '-p "Say hello" -n 20 --single-turn' }
           - { name: Python, model: distilbert/distilbert-base-uncased-finetuned-sst-2-english, install: 'pip install transformers torch --extra-index-url https://download.pytorch.org/whl/cpu', suffix: 'print(model("I like it"))' }
+          - { name: Python, model: udgamlabs/Paar-en-hi, install: 'pip install transformers torch sentencepiece sacremoses --extra-index-url https://download.pytorch.org/whl/cpu', suffix: '' }
           - { name: Python, model: sentence-transformers/all-MiniLM-L6-v2, install: 'pip install sentence-transformers torch --extra-index-url https://download.pytorch.org/whl/cpu', suffix: '' }
     name: ${{ matrix.name }} with ${{ matrix.model }}
     steps:

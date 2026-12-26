@@ -387,6 +387,12 @@ test('every speech sentence has a recording and passes its own marking', async (
   const field = (goal) => recommend(answers({ goal }), [model({ pipeline_tag: 'automatic-speech-recognition' })]).testField;
   assert.deepEqual(['Turn speech into text', 'Transcribe Hindi audio', 'Transcribe Tamil audio'].map(field), ['speech', 'hindi speech', null]);
 });
+test('weights kept only in the older PyTorch format are flagged, and one-way translators get steps', () => {
+  const with_ = (id, names) => model({ id, pipeline_tag: 'translation', details: { type: 'marian', info: null, copy: null, siblings: names.map((rfilename) => ({ rfilename, size: 3e8 })) } });
+  const { picks } = recommend(answers({ goal: 'Translate English to Hindi' }), [with_('a/translate-en-hi', ['pytorch_model.bin']), with_('b/turn-en-hi', ['model.safetensors', 'pytorch_model.bin'])]);
+  assert.deepEqual(picks.map((p) => [p.id, p.cautions.some((c) => /older format/.test(c)), p.run.length]), [['b/turn-en-hi', false, 1], ['a/translate-en-hi', true, 0]]);
+  assert.match(picks[0].run[0].code, /name = "b\/turn-en-hi"/);
+});
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',
     'Turn PDFs into text': 'image-read', 'Describe paintings': 'image-read', 'Track players in video': 'image-detect', 'Turn sketches into images': 'image-edit', 'Create character voices': 'text-to-speech',

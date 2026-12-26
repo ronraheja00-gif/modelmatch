@@ -26,6 +26,14 @@ jobs:
           ONLY: ${{ inputs.only }}
   python:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The newest PyTorch refuses the older files of models marked "old", so those run on the last one that opens them.
+        include:
+          - { torch: torch, old: '' }
+          - { torch: torch==2.8.0, old: 'yes' }
+    name: python ${{ matrix.torch }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -34,12 +42,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: pip install -q transformers sentencepiece protobuf sacremoses torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -q transformers sentencepiece protobuf tiktoken sacremoses ${{ matrix.torch }} --extra-index-url https://download.pytorch.org/whl/cpu
       # The copy that comes with the computer is too old for some tokenizers.
       - run: pip install -q -U --ignore-installed protobuf
       - run: node evals/questions-json.mjs translation > questions.json
       - run: python evals/translation.py questions.json evals/translation-models.json
         env:
+          OLD: ${{ matrix.old }}
           ONLY: ${{ inputs.only }}
   llama:
     needs: list

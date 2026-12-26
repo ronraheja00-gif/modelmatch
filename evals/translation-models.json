@@ -1,9 +1,9 @@
 {
   "python": [
-    { "repo": "Helsinki-NLP/opus-mt-en-hi", "only": ["english to hindi"] },
-    { "repo": "Helsinki-NLP/opus-mt-hi-en", "only": ["hindi to english"] },
-    { "repo": "Helsinki-NLP/opus-mt-mul-en", "only": ["hindi to english", "marathi to english"] },
-    { "repo": "Helsinki-NLP/opus-mt-mr-en", "only": ["marathi to english"] },
+    { "repo": "Helsinki-NLP/opus-mt-en-hi", "old": true, "only": ["english to hindi"] },
+    { "repo": "Helsinki-NLP/opus-mt-hi-en", "old": true, "only": ["hindi to english"] },
+    { "repo": "Helsinki-NLP/opus-mt-mul-en", "old": true, "only": ["hindi to english", "marathi to english"] },
+    { "repo": "Helsinki-NLP/opus-mt-mr-en", "old": true, "only": ["marathi to english"] },
     { "repo": "udgamlabs/Paar-en-hi", "only": ["english to hindi"] },
     { "repo": "WindyTranslate/translate-en-hi", "only": ["english to hindi"] },
     { "repo": "facebook/mbart-large-50-many-to-many-mmt", "codes": { "english": "en_XX", "hindi": "hi_IN", "marathi": "mr_IN" } },
