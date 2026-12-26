@@ -85,7 +85,7 @@ export function testField(brief, tests = []) {
   return TESTED_FIELDS.includes(brief.profile.id) && ready(brief.profile.id) ? brief.profile.id : 'general';
 }
 /** A test's name inside a sentence, such as "our Hindi questions". */
-export const fieldName = (field) => (field === 'general' ? 'test' : field.replace(/hindi|marathi|english/g, (w) => w[0].toUpperCase() + w.slice(1)));
+export const fieldName = (field) => (field === 'general' ? 'test' : field === 'pictures' ? 'picture' : field.replace(/hindi|marathi|english/g, (w) => w[0].toUpperCase() + w.slice(1)));
 /** Our own test of a model for one field, or null. */
 export function findTest(id, field, tests) {
   const author = (x) => x.split('/')[0].toLowerCase();
@@ -95,7 +95,7 @@ export function findTest(id, field, tests) {
   const answers = field === 'general' ? t && Object.entries(t.fields).filter(([f]) => f !== 'hindi' && f !== 'marathi').flatMap(([, a]) => a) : t?.fields[field];
   // Search tests also record the place of the right passage.
   const first = answers?.[0]?.place ? answers.filter((a) => a.place === 1).length : null;
-  return answers ? { repo: t.repo, file: t.file, date: t.date, speed: t.speed ?? null, answers, first, right: answers.filter((a) => a.correct).length, total: answers.length } : null;
+  return answers ? { repo: t.repo, file: t.file, date: t.date, speed: t.speed ?? null, long: t.long?.[field] ?? null, answers, first, right: answers.filter((a) => a.correct).length, total: answers.length } : null;
 }
 
 /** The models that did best in the test for this goal, best first. Weak ones are left out. */
@@ -246,6 +246,11 @@ function assess(m, brief) {
       : brief.taskInfo.id === 'speech-to-text' ? `Kept the facts in ${test.right} of our ${test.total} ${fieldName(brief.testField)} recordings.`
       : `Answered ${test.right} of ${test.total} of our ${fieldName(brief.testField)} questions correctly.`;
     if (test.right / test.total >= 0.7) reasons.push(line); else cautions.push(line);
+    // Most recordings are long, so losing much of one matters as much as mishearing a sentence.
+    if (test.long && test.right - test.long.right > 2) {
+      score -= ((test.right - test.long.right) / test.total) * 40;
+      cautions.push(`Lost much of a longer recording: kept the facts in only ${test.long.right} of the same ${test.long.total} sentences when they were joined into one.`);
+    }
   }
 
   if (writing && chat) {

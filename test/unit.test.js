@@ -590,3 +590,12 @@ test('several models typed together, and a comparison as a link', () => {
   assert.deepEqual(fromCompareHash(toCompareHash(c)), c);
   for (const bad of ['', '#compare?', '#compare?names=a/b', '#compare?names=a/b,a/b', '#compare?names=a/b,<img>', '#compare?names=a/b,c/d,e/f,g/h', '#model?name=a/b']) assert.equal(fromCompareHash(bad), null, bad);
 });
+test('a model that loses a long recording is marked down and says so', () => {
+  const m = [model({ id: 'a/loses', pipeline_tag: 'automatic-speech-recognition' }), model({ id: 'a/keeps', pipeline_tag: 'automatic-speech-recognition', downloads: 1 })];
+  const heard = Array.from({ length: 12 }, () => ({ correct: true }));
+  const tests = ['loses', 'keeps'].map((n) => ({ repo: `a/${n}`, date: '2026-01-01', fields: { speech: heard }, long: { speech: { seconds: 50, reply: '', right: n === 'loses' ? 2 : 11, total: 12 } } }));
+  const { picks } = recommend(answers({ goal: 'Transcribe interviews' }), m, tests);
+  assert.equal(picks[0].id, 'a/keeps');
+  assert.match(picks[1].cautions.join(), /only 2 of the same 12 sentences/);
+  assert.doesNotMatch(picks[0].cautions.join(), /longer recording/, 'one lost sentence is not worth a warning');
+});

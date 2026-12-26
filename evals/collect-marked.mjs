@@ -18,7 +18,10 @@ for (const path of logs) {
     // Answers from another version of the model cannot stay beside new ones. Speed is measured separately, by evals/time.mjs, and kept.
     const fields = old?.revision === r.revision ? { ...old.fields, ...r.fields } : r.fields;
     if (old && old.revision !== r.revision) console.log(`${r.repo} has a new version. Fields kept: ${Object.keys(fields)}`);
-    found.set(r.repo, { ...r, fields, ...(old?.speed ? { speed: old.speed } : {}) });
+    const long = old?.revision === r.revision ? { ...old.long, ...r.long } : r.long;
+    // A run of only the joined recording adds to the answers already saved.
+    if (!r.fields) { if (old?.revision === r.revision) old.long = long; else console.log(`Skipped ${r.repo}: its other answers are missing or from another version`); continue; }
+    found.set(r.repo, { ...r, fields, ...(long ? { long } : {}), ...(old?.speed ? { speed: old.speed } : {}) });
   }
 }
 const results = [...found.values()];
@@ -29,6 +32,12 @@ for (const r of results) {
     a.correct = (q.facts ?? [q.accept]).every((f) => f.test(reply)) && !q.reject?.test(reply);
     if (process.env.SHOW && !a.correct) console.log(`${r.repo} ${a.id}: ${a.reply}`);
   }
+}
+// The joined recording: how many sentences kept their facts somewhere in the text.
+for (const r of results) for (const [field, l] of Object.entries(r.long ?? {})) {
+  const lost = QUESTIONS[field].filter((q) => !q.facts.every((f) => f.test(l.reply.normalize('NFC'))));
+  Object.assign(l, { right: QUESTIONS[field].length - lost.length, total: QUESTIONS[field].length });
+  console.log(`${r.repo} ${field}, joined: ${l.right}/${l.total}${process.env.SHOW && lost.length ? ` lost ${lost.map((q) => q.id)} in: ${l.reply}` : ''}`);
 }
 results.sort((a, b) => a.repo.localeCompare(b.repo));
 await writeFile(target, `[\n${results.map((r) => JSON.stringify(r)).join(',\n')}\n]\n`);

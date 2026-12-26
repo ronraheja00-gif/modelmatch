@@ -310,6 +310,7 @@ async function showAnswers(name, test, field) {
     : TRANSLATION[field] ? `${ran} A translation is correct when it keeps the facts of the sentence: who, when, how many, yes or no. Wording and style are not judged, so read a few yourself.`
     : SORTING[field] ? `${ran} It sorted each text into one of these groups: ${SORTING[field].labels.join(', ')}. This is a small test, so try it on your own texts too.`
     : `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'questions from several fields' : `${fieldName(field)} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
+  if (test.long) $('answers-about').textContent += ` We also joined all of them into one recording of ${test.long.seconds} seconds. There it kept the facts in ${test.long.right} of ${test.long.total} sentences.`;
   if (test.speed) $('answers-about').textContent += ` ${speedText(test)}, measured ${test.speed.tokens ? 'on one writing task' : test.speed.audio ? `on ${Math.round(test.speed.audio)} seconds of speech` : 'on five of these pictures'} on a cloud computer with four processor cores and no graphics card. Every model was timed on the same one, so the speeds can be compared, but your laptop will differ.`;
   $('answers-list').replaceChildren(...test.answers.map((a) => {
     const q = questions.get(a.id);

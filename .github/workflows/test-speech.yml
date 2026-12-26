@@ -8,6 +8,9 @@ on:
         description: Repositories to test, separated by spaces. Leave empty for all.
       fields:
         description: Only these tests, separated by commas, such as "marathi speech". Leave empty for all.
+      joined:
+        description: Write yes to play only the long recording made of all sentences.
+        default: ''
   push:
     # After changing the sentences, the recordings or the script, start this by hand.
     paths: [evals/speech-models.json]
@@ -40,6 +43,7 @@ jobs:
     env:
       REPO: ${{ matrix.model.repo }}
       FIELDS: ${{ inputs.fields }}
+      LONG_ONLY: ${{ inputs.joined }}
     steps:
       - uses: actions/checkout@v4
         with:
