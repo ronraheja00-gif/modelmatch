@@ -24,7 +24,7 @@ jobs:
       - name: Browser tests
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0 axe-core@4
-          npx playwright install --with-deps --only-shell chromium
+          npx playwright install --only-shell chromium
           npm run test:e2e
           npm run test:a11y
   publish:
@@ -60,5 +60,5 @@ jobs:
       - name: Visit the live site
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0
-          npx playwright install --with-deps --only-shell chromium
+          npx playwright install --only-shell chromium
           npm run check:site

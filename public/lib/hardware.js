@@ -1,5 +1,5 @@
 import { laptopMemory } from './memory.js';
-import { chooseFile, ggufFiles, inParts, weightsGB } from './files.js';
+import { chooseFile, eyesGB, ggufFiles, inParts, weightsGB } from './files.js';
 export { laptopMemory };
 
 const BYTES = { F64: 8, I64: 8, U64: 8, F32: 4, I32: 4, U32: 4, F16: 2, BF16: 2, I16: 2, U16: 2, I8: 1, U8: 1, BOOL: 1,
@@ -22,10 +22,13 @@ export function modelNeeds(model, isGenerator, hardware = {}) {
   const weights = weightsGB(details.siblings);
   // One complete set of weights settles the size, whatever else sits beside it.
   if (!isGenerator && inParts(own)) return { params: null, publishedGB: weights ? weights * OVERHEAD : null, compactGB: null, noCopy: false, parts: !weights, file: null };
-  const file = chooseFile(own.length ? own : ggufFiles(details.copy?.siblings), [usableGpu, usableRam], OVERHEAD);
+  // Seeing pictures needs a second file in memory beside the model.
+  const eyes = hardware.sees ? eyesGB(own.length ? details.siblings : details.copy?.siblings) : 0;
+  const room = (n) => (n ? Math.max(0.1, n - eyes) : n);
+  const file = chooseFile(own.length ? own : ggufFiles(details.copy?.siblings), [room(usableGpu), room(usableRam)], OVERHEAD);
   return { params: listed.params,
     publishedGB: own.length ? null : weights ? weights * OVERHEAD : listed.publishedGB,
-    compactGB: file ? file.gb * OVERHEAD : details.copy === false ? null : listed.compactGB,
+    compactGB: file ? file.gb * OVERHEAD + eyes : details.copy === false ? null : listed.compactGB,
     noCopy: details.copy === false,
     file: file ? { repo: own.length ? model.id : details.copy.id, name: file.name, quant: file.quant, common: file.common, gb: round(file.gb) } : null };
 }

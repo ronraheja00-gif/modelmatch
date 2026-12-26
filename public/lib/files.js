@@ -42,6 +42,12 @@ export function chooseFile(files, rooms, overhead) {
   return rooms.some(Boolean) ? pool[0] : [...pool].sort((a, b) => rank(a.quant ?? '') - rank(b.quant ?? ''))[0];
 }
 
+/** Size in GB of the separate part that lets a compressed model see pictures. Zero when there is none. */
+export function eyesGB(siblings) {
+  const eyes = sized(siblings).filter((f) => /mmproj[^/]*\.gguf$/i.test(f.rfilename));
+  return ((eyes.find((f) => /[-_.]b?f16[-_.]/i.test(f.rfilename)) ?? eyes.sort((a, b) => a.size - b.size)[0])?.size ?? 0) / GB;
+}
+
 /** True when the weights come only in PyTorch's older file type, which its newest versions sometimes refuse to open. */
 export const onlyOldFiles = (siblings) => {
   const names = (Array.isArray(siblings) ? siblings : []).map((f) => String(f?.rfilename));

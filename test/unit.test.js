@@ -408,6 +408,12 @@ test('every picture question has a picture, a description and an answer that pas
   const field = (goal) => recommend(answers({ goal }), [model({ pipeline_tag: 'image-text-to-text' })]).testField;
   assert.deepEqual(['Answer questions about a picture', 'Read text from scanned bills', 'Read Hindi scans'].map(field), ['pictures', 'pictures', null]);
 });
+test('the part that sees pictures counts towards memory only when pictures are the goal', () => {
+  const siblings = [{ rfilename: 'M-Q4_K_M.gguf', size: 5e9 }, { rfilename: 'mmproj-F16.gguf', size: 1e9 }, { rfilename: 'mmproj-F32.gguf', size: 2e9 }];
+  const need = (sees) => modelNeeds(model({ id: 'a/M-GGUF', tags: ['gguf'], details: { siblings, info: null, copy: null } }), true, { ram: '16', gpu: 'none', sees }).compactGB;
+  assert.equal(need(false), 6);
+  assert.equal(need(true), 7);
+});
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',
     'Turn PDFs into text': 'image-read', 'Describe paintings': 'image-read', 'Track players in video': 'image-detect', 'Turn sketches into images': 'image-edit', 'Create character voices': 'text-to-speech',

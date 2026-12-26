@@ -116,7 +116,7 @@ export function translates(m, { from, to }, lists) {
 function assess(m, brief) {
   const tags = m.tags ?? [];
   const licence = classifyLicence(m);
-  const needs = modelNeeds(m, GENERATOR_TAGS.has(m.pipeline_tag), brief);
+  const needs = modelNeeds(m, GENERATOR_TAGS.has(m.pipeline_tag), { ...brief, sees: brief.taskInfo.id === 'image-read' });
   const apple = appleOnly(m);
   const fit = estimateFit({ ...needs, appleOnly: apple }, brief);
   const ownTags = tags.filter((t) => !/^(region|license|base_model|arxiv|endpoints_compatible|deploy)/.test(t));
