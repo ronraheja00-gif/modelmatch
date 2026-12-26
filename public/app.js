@@ -5,6 +5,8 @@ import { match } from './lib/match.js';
 import { hub, demo } from './lib/source.js';
 import { QUESTIONS } from './evals/questions.js';
 import { PROMPTS } from './evals/prompts.js';
+import { SEARCH } from './evals/search.js';
+import { fieldName } from './lib/recommend.js';
 import { createTerrain } from './terrain.js';
 import { thinking } from './lights.js';
 import { createHome } from './home.js';
@@ -182,8 +184,9 @@ $('task').onchange = () => search();
 // Results of our own tests. Without them the comparison still works, so a failure is not an error.
 let testsLoading;
 function loadTests() {
-  testsLoading ??= fetch('evals/results.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
-    .catch((e) => { console.warn('Test results missing:', e.message); testsLoading = undefined; return []; });
+  const load = (name) => fetch(`evals/${name}.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+    .catch((e) => { console.warn(`Test results missing (${name}):`, e.message); testsLoading = undefined; return []; });
+  testsLoading ??= Promise.all([load('results'), load('search')]).then((all) => all.flat());
   return testsLoading;
 }
 
@@ -275,15 +278,15 @@ function setOpen(models, open) {
 const allModels = () => [...$('sheet').children];
 wide.addEventListener('change', () => { if (wide.matches) setOpen(allModels(), allModels().some((m) => m.classList.contains('open'))); });
 
-const ALL_QUESTIONS = new Map(Object.values(QUESTIONS).flat().map((q) => [q.id, q]));
+const ALL_QUESTIONS = new Map([...Object.values(QUESTIONS), ...Object.values(SEARCH)].flat().map((q) => [q.id, q]));
 function showAnswers(name, test, field) {
   $('answers-title').textContent = `${name}: ${test.right} of ${test.total} correct`;
-  $('answers-about').textContent = `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'questions from several fields' : `${field === 'hindi' ? 'Hindi' : field} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
+  $('answers-about').textContent = field.endsWith('search') ? `We ran ${test.repo} on ${dateText(test.date)}. For each question it picked the closest of 24 passages. Half of the passages are near misses that share words with a question. This is a small test, so try it on your own documents too.` : `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'questions from several fields' : `${fieldName(field)} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
   $('answers-list').replaceChildren(...test.answers.map((a) => {
     const q = ALL_QUESTIONS.get(a.id);
     return el('li', { className: a.correct ? 'right' : 'wrong' },
       el('h3', { textContent: q.skill }), el('p', { className: 'question', textContent: q.ask }),
-      facts([[a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct ? [] : [['Expected', q.right]])]));
+      facts([[field.endsWith('search') ? (a.correct ? 'Found' : 'Found instead') : a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct ? [] : [['Expected', q.right]])]));
   }));
   openDialog('answers');
 }
@@ -338,7 +341,7 @@ function showSamples(name, s) {
   openDialog('samples');
 }
 
-const testName = (field) => (field === 'general' ? 'Our tests' : `Our ${field === 'hindi' ? 'Hindi' : field} test`);
+const testName = (field) => (field === 'general' ? 'Our tests' : `Our ${fieldName(field)} test`);
 function drawTest(name, test, field) {
   const title = testName(field);
   if (!test) return block(title, el('p', { className: 'none', textContent: 'Not tested yet' }));
@@ -427,7 +430,7 @@ function drawModel(m, shared, best, field) {
 /** Models chosen by hand, side by side. With no goal there is no "all three suit you", so every caution is shown. */
 function drawSheet(sheet, picks) {
   // The same questions for everyone, or no test row at all.
-  const field = picks.some((m) => m.testField) ? 'general' : null;
+  const [field] = picks.every((m) => m.testField === picks[0].testField) ? [picks[0].testField] : [null];
   const best = standouts(picks);
   sheet.style.setProperty('--count', String(picks.length));
   sheet.style.setProperty('--rows', String(field ? 7 : 6));
@@ -445,7 +448,7 @@ function drawResults(data) {
   $('reading-note').textContent = chosen ? 'You chose this task.' : data.task.sure ? 'Read from your goal. Change it if it’s wrong.' : 'We could not tell from your goal, so this is a guess. Please check it.';
   $('sheet').style.setProperty('--count', String(Math.max(n, 1)));
   $('sheet').style.setProperty('--rows', String(data.testField ? 7 : 6));
-  searchedText = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested || 'none'} of them${data.testField === 'general' ? ', on questions from several fields' : ` on ${data.testField === 'hindi' ? 'Hindi' : data.testField} questions`}.` : 'We have not run our own tests for this task yet.'}`;
+  searchedText = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested || 'none'} of them${data.testField === 'general' ? ', on questions from several fields' : ` on ${fieldName(data.testField)} questions`}.` : 'We have not run our own tests for this task yet.'}`;
   const shared = { reasons: inAll(data.picks, 'reasons'), cautions: inAll(data.picks, 'cautions') };
   const best = standouts(data.picks);
   $('shared').replaceChildren(...(shared.reasons.length ? [el('span', { className: 'strong', textContent: `${n === 3 ? 'All three' : 'Both'}: ` }), shared.reasons.join(' ')] : []));

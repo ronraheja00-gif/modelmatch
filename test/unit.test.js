@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { SEARCH } from '../public/evals/search.js';
 import { PROMPTS } from '../public/evals/prompts.js';
 import { detectTask, detectLanguage, detectPair, TASKS } from '../public/lib/tasks.js';
 import { PROFILES, resolveField } from '../public/lib/profiles.js';
@@ -288,6 +289,16 @@ test('writing samples belong to tested models and known tasks', async () => {
     assert.deepEqual(s.samples.map((x) => x.id), PROMPTS.map((p) => p.id));
     assert.ok(s.tokensPerSecond > 0);
   }
+});
+test('search models have their own test, in English and Hindi', () => {
+  const ids = SEARCH.search.map((q) => q.id);
+  const tests = [{ repo: 'a/finder', base: null, file: null, date: '2026-01-01', fields: { search: ids.map((id) => ({ id, reply: '', correct: true })), 'hindi search': ids.map((id) => ({ id, reply: '', correct: false })) } }];
+  const find = (goal) => recommend(answers({ goal }), [model({ id: 'a/finder', pipeline_tag: 'sentence-similarity' })], tests);
+  assert.deepEqual([find('Search old contracts').testField, find('Search old contracts').picks[0].test.right], ['search', 12]);
+  assert.match(find('Search old contracts').picks[0].reasons.join(), /12 of 12 of our search questions/);
+  assert.equal(find('Search Hindi documents').picks[0].test.right, 0);
+  assert.equal(recommend(answers({ field: 'Cooking' }), [model({ id: 'a/finder' })], tests).picks[0].test, null, 'a search test says nothing about writing');
+  for (const [field, set] of Object.entries(SEARCH)) assert.equal(new Set(set.flatMap((q) => [q.right, q.miss])).size, 24, field);
 });
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',

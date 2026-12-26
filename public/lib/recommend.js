@@ -37,21 +37,29 @@ const GENERAL = new Set(['about', 'answer', 'customer', 'create', 'describe', 'd
   'photo', 'picture', 'question', 'search', 'short', 'small', 'student', 'their', 'these', 'those', 'using', 'weekly', 'daily', 'write', 'classify', 'find', 'from', 'into', 'long', 'make', 'sort', 'text', 'that', 'this', 'with', 'work']);
 export const goalWords = (goal) => [...new Set((goal.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((w) => w.replace(/([^s])s$/, '$1')))].filter((w) => !GENERAL.has(w));
 
-/** Our own test of this model for the person's field, or null. Tests cover written answers only. */
-const TESTED_TASKS = new Set(['write', 'summarise']);
+// Our own tests cover written answers, and search by meaning.
+const WRITING_TASKS = new Set(['write', 'summarise']);
 const TESTED_FIELDS = ['law', 'education', 'retail', 'healthcare', 'finance', 'software'];
 /**
  * Which of our tests to use: Hindi for goals in or about Hindi, then the person's own field, or "general" for all fields together.
  * Null for tasks we do not test.
  */
 export function testField(brief, tests = []) {
-  if (!TESTED_TASKS.has(brief.taskInfo.id)) return null;
   const ready = (f) => !tests.length || tests.some((t) => t.fields[f]);
+  if (brief.taskInfo.id === 'search') {
+    const field = brief.language?.code === 'hi' ? 'hindi search' : 'search';
+    return ready(field) ? field : null;
+  }
+  if (!WRITING_TASKS.has(brief.taskInfo.id)) return null;
   if (brief.language?.code === 'hi' && ready('hindi')) return 'hindi';
   return TESTED_FIELDS.includes(brief.profile.id) && ready(brief.profile.id) ? brief.profile.id : 'general';
 }
+/** A test's name inside a sentence, such as "our Hindi questions". */
+export const fieldName = (field) => (field === 'general' ? 'test' : field.replace('hindi', 'Hindi'));
+/** Our own test of a model for one field, or null. */
 export function findTest(id, field, tests) {
   const author = (x) => x.split('/')[0].toLowerCase();
+  tests = tests.filter((r) => (field === 'general' ? r.fields.law : r.fields[field]));
   // The same author often publishes a model and its compressed files separately.
   const t = tests.find((r) => r.repo === id) ?? tests.find((r) => r.base === id) ?? tests.find((r) => author(r.repo) === author(id) && family(r.repo) === family(id));
   const answers = field === 'general' ? t && Object.entries(t.fields).filter(([f]) => f !== 'hindi').flatMap(([, a]) => a) : t?.fields[field];
@@ -102,7 +110,7 @@ function assess(m, brief) {
 
   const reasons = [];
   const cautions = [];
-  const writing = TESTED_TASKS.has(brief.taskInfo.id);
+  const writing = WRITING_TASKS.has(brief.taskInfo.id);
   const chat = CHAT.includes(m.pipeline_tag);
   let score = m.pipeline_tag === brief.taskInfo.tags[0] || (writing && chat) ? 30 : 26;
   const subject = brief.subjects.find((s) => s.model.test(words.toLowerCase()));
@@ -158,7 +166,7 @@ function assess(m, brief) {
   if (test) {
     // Half marks is neutral. A strong result can outweigh popularity, a weak one counts against the model.
     score += (test.right / test.total - 0.5) * 40;
-    const line = `Answered ${test.right} of ${test.total} of our ${{ general: 'test', hindi: 'Hindi' }[brief.testField] ?? brief.testField} questions correctly.`;
+    const line = `Answered ${test.right} of ${test.total} of our ${fieldName(brief.testField)} questions correctly.`;
     if (test.right / test.total >= 0.7) reasons.push(line); else cautions.push(line);
   }
 

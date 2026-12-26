@@ -51,7 +51,8 @@ export function createHome({ tests, start, gauge, el, check }) {
   turnHead();
   // Over the robot the menu needs no backing.
   new IntersectionObserver(([e]) => document.querySelector('.bar').classList.toggle('clear', e.intersectionRatio > 0.85), { threshold: [0.85] }).observe($('top'));
-  tests.then((list) => showTests(list, { gauge, el, check }));
+  // The landing page shows written answers only.
+  tests.then((list) => showTests(list.filter((t) => t.fields.law), { gauge, el, check }));
 }
 
 function showTests(tests, { gauge, el, check }) {
