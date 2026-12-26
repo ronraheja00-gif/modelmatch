@@ -26,6 +26,16 @@ npm run demo
 | `npm run test:e2e` | The whole flow in Chromium at phone, tablet and computer sizes, using invented models. Needs [Playwright](https://playwright.dev) installed. |
 | `npm run check:live` | Real searches on Hugging Face. Needs internet access. |
 
+## How models are tested
+
+ModelMatch runs real models and asks each the same 36 questions: 12 on law, 12 on education and 12 on retail. Every question has one checkable answer, and the site shows each model's replies, right or wrong.
+
+- Questions and marking: `public/evals/questions.js`
+- Models to test: `evals/models.json`
+- Results the site shows: `public/evals/results.json`
+
+To test another model, add its Hugging Face repository and GGUF file to `evals/models.json` and push. The **Test AI models** workflow downloads each model and runs it with llama.cpp on GitHub's computers, which is free for public repositories. When it finishes, save each job's log and join them with `node evals/collect.mjs <log files>`, giving the logs of every model you want to keep. Read the replies marked wrong before publishing, in case the marking is at fault.
+
 ## Publish it
 
 The site is only the files in `public/`, so any static host works. `.github/workflows/pages.yml` runs the tests and publishes to GitHub Pages on every push.
@@ -48,7 +58,11 @@ Laptop estimates are rules of thumb, and licence summaries are not legal advice.
 ## Unfinished
 
 - The design does not follow the reference screenshots, because both files were completely blank. It follows a later written brief: mostly black, high contrast, technical.
-- Model quality is not measured. Downloads show popularity only.
+- Testing is small: 12 short questions a field, asked once, for a handful of models. It covers basic skills, not professional judgement, and a difference of one or two answers means little.
+- Tests cover written answers in law, education and retail. Other fields and tasks, such as search or speech, are not tested.
+- Your own question is not tested live. That would need a paid server, or running the model on your computer.
+- The questions are public, so future models could have seen them.
+- Copying new test results into the site is a manual step.
 - Law and education searches often return general models, because the specialist ones found have few users. The field then changes the warnings more than the picks.
 - Field matching looks only at a model's name and tags, so a good model with a sparse listing can be missed.
 - Goals are read with English keywords. Goals in other languages need the task chosen by hand.

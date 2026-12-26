@@ -4,7 +4,7 @@ name: Test AI models
 on:
   workflow_dispatch:
   push:
-    paths: [evals/models.json, evals/run.mjs, public/evals/questions.js, .github/workflows/test-models.yml]
+    paths: [evals/models.json]
 
 permissions:
   contents: read

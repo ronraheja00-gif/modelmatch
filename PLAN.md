@@ -21,7 +21,8 @@ Recommend up to three Hugging Face models for a person's field, goal and constra
 8. [x] Black and white redesign
 9. [x] Simpler results page
 10. [x] Static version and publishing workflow for GitHub Pages
-11. [ ] Turn on Pages in the repository settings (needs the owner)
+11. [x] Field tests: run real models, show their answers, use the score in ranking
+12. [ ] Turn on Pages in the repository settings (needs the owner)
 
 ## Design
 

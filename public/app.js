@@ -3,6 +3,7 @@ import { TASKS, detectTask } from './lib/tasks.js';
 import { laptopMemory } from './lib/memory.js';
 import { recommend } from './lib/recommend.js';
 import { hub, demo } from './lib/source.js';
+import { QUESTIONS } from './evals/questions.js';
 import { createTerrain } from './terrain.js';
 
 const $ = (id) => document.getElementById(id);
@@ -19,7 +20,7 @@ let lastSearch = 0;
 const terrain = createTerrain($('terrain'));
 const terrainDone = createTerrain($('terrain-done'));
 terrainDone.progress(1);
-const QUESTIONS = ['field', 'goal', 'budget', 'ram', 'gpu', 'privacy', 'commercial'];
+const ASKED = ['field', 'goal', 'budget', 'ram', 'gpu', 'privacy', 'commercial'];
 
 /* The brief, written as a sentence */
 const BUDGET = { free: 'nothing', small: 'a little', flexible: 'what it takes' };
@@ -41,7 +42,7 @@ function briefParts(a, full) {
 function drawBrief() {
   const a = answers();
   // Each answer moves the point down. The last stretch is the search itself.
-  terrain.progress((QUESTIONS.filter((q) => a[q]).length / QUESTIONS.length) * 0.8);
+  terrain.progress((ASKED.filter((q) => a[q]).length / ASKED.length) * 0.8);
   $('brief').replaceChildren(...briefParts(a, step === 2).map((p) => {
     if (typeof p === 'string') return p;
     return p[0] ? el('span', { className: 'slot', textContent: p[0] }) : el('span', { className: 'slot blank', role: 'img', ariaLabel: 'blank' });
@@ -152,6 +153,14 @@ $('task').append(...TASKS.map((t) => el('option', { value: t.id, textContent: t.
 $('task').value = '';
 $('task').onchange = () => search();
 
+// Results of our own tests. Without them the comparison still works, so a failure is not an error.
+let testsLoading;
+function loadTests() {
+  testsLoading ??= fetch('evals/results.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+    .catch((e) => { console.warn('Test results missing:', e.message); testsLoading = undefined; return []; });
+  return testsLoading;
+}
+
 async function search() {
   const id = ++lastSearch;
   const fromResults = !$('results').hidden;
@@ -163,16 +172,16 @@ async function search() {
   $('status').textContent = 'Searching Hugging Face';
   try {
     const query = { ...answers(), task: $('task').value || undefined };
-    const { models, partial } = await hub.search(query);
+    const [{ models, partial }, tests] = await Promise.all([hub.search(query), loadTests()]);
     if (id !== lastSearch) return;
-    const data = { ...recommend(query, models), partial, demo };
+    const data = { ...recommend(query, models, tests), partial, demo };
     drawResults(data);
     if (!fromResults) show('results');
   } catch (e) {
     if (id !== lastSearch) return;
     console.warn('Search failed:', e.message);
     errorBox.textContent = 'Hugging Face could not be reached, so there are no results to show. Your answers are still here. Check your connection and try again in a minute.';
-    if (fromResults) { $('sheet').replaceChildren(); $('shared').textContent = ''; $('before').hidden = true; $('empty').hidden = true; $('results-title').textContent = 'Search failed'; $('removed').textContent = ''; $('reading-note').textContent = ''; }
+    if (fromResults) { $('sheet').replaceChildren(); $('shared').textContent = ''; $('searched').textContent = ''; $('before').hidden = true; $('empty').hidden = true; $('results-title').textContent = 'Search failed'; $('removed').textContent = ''; $('reading-note').textContent = ''; }
   }
   idle();
 }
@@ -205,6 +214,7 @@ function standouts(picks) {
     if (values.filter((v) => v === best).length === 1) out[values.indexOf(best)].push(label);
   };
   if (picks.length > 1) {
+    award('Best score in our test', (m) => (m.test ? m.test.right : -1), (a, b) => a > b);
     award('Most downloaded', (m) => m.facts.downloads, (a, b) => a > b);
     award('Needs least memory', (m) => m.fit.needGB, (a, b) => a < b);
     award('Largest model', (m) => m.needs.params, (a, b) => a > b);
@@ -227,7 +237,34 @@ function setOpen(models, open) {
 const allModels = () => [...$('sheet').children];
 wide.addEventListener('change', () => { if (wide.matches) setOpen(allModels(), allModels().some((m) => m.classList.contains('open'))); });
 
-function drawModel(m, shared, best) {
+function showAnswers(name, test, field) {
+  $('answers-title').textContent = `${name}: ${test.right} of ${test.total} correct`;
+  $('answers-about').textContent = `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field} questions once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
+  $('answers-list').replaceChildren(...test.answers.map((a) => {
+    const q = QUESTIONS[field].find((x) => x.id === a.id);
+    return el('li', { className: a.correct ? 'right' : 'wrong' },
+      el('h3', { textContent: q.skill }), el('p', { className: 'question', textContent: q.ask }),
+      facts([[a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct ? [] : [['Expected', q.right]])]));
+  }));
+  $('answers').showModal();
+  $('answers').scrollTop = 0;
+  $('answers-title').focus({ preventScroll: true });
+}
+$('answers-close').onclick = () => $('answers').close();
+// A click on the dark area outside the dialog closes it.
+$('answers').onclick = (e) => { if (e.target === $('answers')) $('answers').close(); };
+
+function drawTest(name, test, field) {
+  const title = `Our ${field} test`;
+  if (!test) return block(title, el('p', { className: 'none', textContent: 'Not tested yet' }));
+  const marks = el('div', { className: 'marks' }, ...test.answers.map((a) => el('i', { className: a.correct ? 'used' : 'free' })));
+  marks.setAttribute('aria-hidden', 'true');
+  const see = el('button', { type: 'button', className: 'quiet see', textContent: 'See its answers', ariaLabel: `See the answers from ${name}` });
+  see.onclick = () => showAnswers(name, test, field);
+  return block(title, el('p', { className: 'verdict', textContent: `${test.right} of ${test.total} right` }), marks, see);
+}
+
+function drawModel(m, shared, best, field) {
   const [author, name] = m.id.includes('/') ? m.id.split('/') : [null, m.id];
   const { fit, needs, licence } = m;
   const room = !fit.needGB ? 'Size not reported' : fit.availableGB ? `Needs ${fit.needGB} GB${fit.compact ? ' at 4-bit' : ''}, you have ${fit.availableGB} GB free` : `Needs about ${fit.needGB} GB`;
@@ -239,6 +276,7 @@ function drawModel(m, shared, best) {
     el('header', {}, el('h2', { textContent: name }), author ? el('p', { className: 'author', textContent: `by ${author}` }) : null),
     block('Runs on your laptop?', el('p', { className: 'verdict', textContent: fit.label }),
       fit.needGB && fit.availableGB ? gauge(fit.needGB, fit.availableGB) : null, el('p', { textContent: room })),
+    field ? drawTest(name, m.test, field) : null,
     facts([['Commercial use', COMMERCIAL_USE[licence.status]], ['Licence', licence.name === 'Unknown' ? null : licence.name],
       ['Downloads last month', m.facts.downloads === null ? null : compactNumber(m.facts.downloads)]]),
     block('Stands out for', best.length ? el('p', { className: 'strong lines', textContent: best.join('\n') }) : el('p', { className: 'none', textContent: 'Nothing over the others' })),
@@ -264,15 +302,17 @@ function drawResults(data) {
   $('task').value = data.task.id;
   $('reading-note').textContent = chosen ? 'You chose this task.' : data.task.sure ? 'Read from your goal. Change it if it’s wrong.' : 'We could not tell from your goal, so this is a guess. Please check it.';
   $('sheet').style.setProperty('--count', String(Math.max(n, 1)));
+  $('sheet').style.setProperty('--rows', String(data.testField ? 7 : 6));
+  $('searched').textContent = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested} of them on ${data.testField} questions.` : 'We have not run our own tests for this field and task yet.'}`;
   const shared = { reasons: inAll(data.picks, 'reasons'), cautions: inAll(data.picks, 'cautions') };
   const best = standouts(data.picks);
   $('shared').replaceChildren(...(shared.reasons.length ? [el('span', { className: 'strong', textContent: `${n === 3 ? 'All three' : 'Both'}: ` }), shared.reasons.join(' ')] : []));
-  $('sheet').replaceChildren(...data.picks.map((m, i) => drawModel(m, shared, best[i])));
+  $('sheet').replaceChildren(...data.picks.map((m, i) => drawModel(m, shared, best[i], data.testField)));
   $('before').hidden = !n;
   $('cautions').replaceChildren(...[data.caution, data.task.note, ...shared.cautions].map((t) => el('li', { textContent: t })));
   const r = data.removed;
   const removed = [[r.licence, 'with a non-commercial licence'], [r.hardware, 'too large for your laptop'], [r.budget, 'too large for one rented graphics card']].filter(([c]) => c);
-  $('removed').textContent = `Looked at ${data.considered} ${data.considered === 1 ? 'model' : 'models'}.${removed.length ? ` Left out ${removed.map(([c, t]) => `${c} ${t}`).join(', ')}.` : ''}`;
+  $('removed').textContent = removed.length ? `Left out ${removed.map(([c, t]) => `${c} ${t}`).join(', ')}.` : '';
   $('empty').hidden = n > 0;
   if (!n) {
     const tips = ['Pick a different task above.'];

@@ -13,6 +13,7 @@ const real = createApp();
 for (const a of [app, real]) await new Promise((r) => a.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${app.address().port}`;
 const browser = await chromium.launch();
+const open = async (options) => { const page = await browser.newPage(options); page.setDefaultTimeout(8000); return page; };
 
 async function fill(page, { field = 'Law', goal = 'Draft letters to clients', budget = 'flexible', ram = '16', gpu = 'none', privacy = 'any', commercial = 'yes' } = {}) {
   await page.fill('#field', field);
@@ -28,7 +29,7 @@ const noOverflow = async (page) => assert.ok(await page.evaluate(() => document.
 
 try {
   await Promise.all([['phone', 375, 812], ['tablet', 900, 1100], ['computer', 1440, 900]].map(async ([name, width, height]) => {
-    const page = await browser.newPage({ viewport: { width, height } });
+    const page = await open({ viewport: { width, height } });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -69,7 +70,7 @@ try {
     await page.close();
   }));
   // The real client, with Hugging Face replaced by canned replies.
-  const page = await browser.newPage();
+  const page = await open();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   let down = true; const urls = [];
@@ -91,6 +92,21 @@ try {
   assert.equal(await page.locator('.model').count(), 1, 'unsafe names and models that do not fit are left out');
   assert.ok(!(await page.isVisible('#demo')));
   assert.ok(urls.length && !urls.join().includes('secretname'), 'the goal text is not sent');
+  // A model we have tested shows its score and its own answers.
+  await page.unroute('https://huggingface.co/**');
+  await page.route('https://huggingface.co/**', (route) => route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: ['Qwen/Qwen3-4B-GGUF', 'example/untested'].map((id) => (
+    { id, pipeline_tag: 'text-generation', tags: ['conversational', 'license:mit'], downloads: 9000, gguf: { total: 4e9 } })) }));
+  await page.reload();
+  await fill(page, { goal: 'Draft letters' });
+  await page.click('#find');
+  await page.waitForSelector('.model');
+  assert.equal(await page.locator('.model').first().locator('h2').textContent(), 'Qwen3-4B-GGUF');
+  assert.equal(await page.getByText('Not tested yet').count(), 1);
+  await page.click('.see');
+  assert.equal(await page.locator('#answers-list li').count(), 12);
+  assert.match(await page.textContent('#answers-title'), /of 12 correct/);
+  await page.keyboard.press('Escape');
+  assert.ok(!(await page.isVisible('#answers')));
   assert.deepEqual(errors, []);
   console.log('Browser tests passed');
 } finally {

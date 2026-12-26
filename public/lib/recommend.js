@@ -32,6 +32,17 @@ const GENERAL = new Set(['about', 'answer', 'customer', 'create', 'describe', 'd
   'photo', 'picture', 'question', 'search', 'short', 'small', 'student', 'their', 'these', 'those', 'using', 'weekly', 'daily', 'write', 'classify', 'find', 'from', 'into', 'long', 'make', 'sort', 'text', 'that', 'this', 'with', 'work']);
 export const goalWords = (goal) => [...new Set((goal.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((w) => w.replace(/([^s])s$/, '$1')))].filter((w) => !GENERAL.has(w));
 
+/** Our own test of this model for the person's field, or null. Tests cover written answers only. */
+const TESTED_TASKS = new Set(['write', 'summarise']);
+export const testApplies = (brief) => TESTED_TASKS.has(brief.taskInfo.id) && ['law', 'education', 'retail'].includes(brief.profile.id);
+export function findTest(id, field, tests) {
+  const author = (x) => x.split('/')[0].toLowerCase();
+  // The same author often publishes a model and its compressed files separately.
+  const t = tests.find((r) => r.repo === id) ?? tests.find((r) => author(r.repo) === author(id) && family(r.repo) === family(id));
+  const answers = t?.fields[field];
+  return answers ? { repo: t.repo, file: t.file, date: t.date, answers, right: answers.filter((a) => a.correct).length, total: answers.length } : null;
+}
+
 function assess(m, brief) {
   const tags = m.tags ?? [];
   const licence = classifyLicence(m);
@@ -83,6 +94,14 @@ function assess(m, brief) {
     if (licence.status === 'no') cautions.push('You cannot use it commercially under this licence.');
   } else if (licence.status === 'unknown') score -= 5;
 
+  const test = brief.tests ? findTest(m.id, brief.profile.id, brief.tests) : null;
+  if (test) {
+    // Half marks is neutral. A strong result can outweigh popularity, a weak one counts against the model.
+    score += (test.right / test.total - 0.5) * 40;
+    const line = `Answered ${test.right} of ${test.total} of our ${brief.profile.label.toLowerCase()} questions correctly.`;
+    if (test.right / test.total >= 0.7) reasons.push(line); else cautions.push(line);
+  }
+
   if (m.pipeline_tag === 'text-generation') {
     if (tags.includes('conversational')) score += 8;
     else cautions.push('It is not marked as a chat model, so it may not follow instructions.');
@@ -96,13 +115,14 @@ function assess(m, brief) {
   if (tags.includes('custom_code')) { score -= 6; cautions.push('It runs code supplied by the author. Review that code first.'); }
 
   const rounded = (n) => (n === null ? null : Math.round(n * 10) / 10 || 0.1);
-  return { excluded, score, id: m.id, url: `https://huggingface.co/${m.id}`, licence, fit, reasons, cautions,
+  return { excluded, score, id: m.id, url: `https://huggingface.co/${m.id}`, licence, fit, reasons, cautions, test,
     needs: { params: needs.params, publishedGB: rounded(needs.publishedGB), compactGB: rounded(needs.compactGB) },
     facts: { downloads, updated: typeof m.lastModified === 'string' ? m.lastModified.slice(0, 10) : null, languages: languages.slice(0, 6), moreLanguages: Math.max(0, languages.length - 6) } };
 }
 
-export function recommend(answers, models) {
+export function recommend(answers, models, tests = []) {
   const brief = readBrief(answers);
+  brief.tests = testApplies(brief) ? tests : null;
   // Built once per search, not per model: it keeps slow phones quick.
   brief.termTests = brief.profile.terms.map(wordTest);
   brief.goalTests = goalWords(brief.goal).map(wordTest);
@@ -126,5 +146,6 @@ export function recommend(answers, models) {
     }
   }
   const picks = ranked.filter((a) => chosen.includes(a)).map(({ score, excluded, ...pick }) => pick);
-  return { picks, considered: unique.length, removed, task: { id: brief.taskInfo.id, label: brief.taskInfo.label, sure: brief.sure, note: brief.taskInfo.note }, caution: brief.profile.caution };
+  const tested = brief.tests ? unique.filter((m) => findTest(m.id, brief.profile.id, tests)).length : null;
+  return { picks, considered: unique.length, tested, testField: brief.tests ? brief.profile.id : null, removed, task: { id: brief.taskInfo.id, label: brief.taskInfo.label, sure: brief.sure, note: brief.taskInfo.note }, caution: brief.profile.caution };
 }

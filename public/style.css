@@ -80,6 +80,10 @@ button { font: 550 1.0625rem/1.2 var(--body); cursor: pointer; border-radius: 2p
 .gauge i { border: 1px solid #5c5c5c; }
 .gauge .used { background: var(--white); border-color: var(--white); }
 .gauge .over { border-color: var(--white); background: repeating-linear-gradient(135deg, var(--white) 0 1.5px, transparent 1.5px 5px); }
+.marks { display: flex; gap: 5px; }
+.marks i { width: 0.95rem; height: 0.95rem; border-radius: 50%; border: 1.5px solid #6f6f6f; }
+.marks .used { background: var(--white); border-color: var(--white); }
+.see { min-height: 2.75rem; padding: 0; font-weight: 400; }
 .room { margin-top: 1.5rem; font-size: 1rem; }
 .room .gauge { margin-bottom: 0.5rem; }
 
@@ -113,6 +117,8 @@ dd { margin: 0; text-align: right; overflow-wrap: anywhere; color: var(--white);
 .empty { max-width: 60ch; display: grid; gap: 0.75rem; }
 .empty ul { margin: 0; padding-left: 1.2rem; }
 .footnotes { display: grid; gap: 0.6rem; max-width: 75ch; color: var(--muted); }
+.searched { font-size: 1.3rem; line-height: 1.35; color: var(--white); max-width: 60ch; text-wrap: balance; }
+#removed:empty, .shared:empty, .searched:empty { display: none; }
 .shared { max-width: 75ch; }
 .lines { white-space: pre-line; }
 .none { color: var(--muted); }
@@ -123,6 +129,23 @@ dd { margin: 0; text-align: right; overflow-wrap: anywhere; color: var(--white);
 .before { border: 1px solid var(--edge); padding: 1.5rem; display: grid; gap: 0.9rem; }
 .before h2 { font-size: 1.3rem; }
 .before ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; list-style: square; max-width: 75ch; }
+
+/* A model's own answers */
+dialog { width: min(46rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: 0; background: var(--black); color: var(--text); border: 1px solid var(--edge); }
+dialog::backdrop { background: rgb(0 0 0 / 0.8); }
+dialog > * { margin: 0; padding: 0 1.5rem; }
+.dialog-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1rem; background: var(--black); border-bottom: 1px solid var(--line); }
+.dialog-head h2 { font-size: 1.35rem; overflow-wrap: anywhere; }
+#answers-about { padding-block: 1.25rem; color: var(--muted); }
+#answers-list { list-style: none; }
+#answers-list li { padding: 1.25rem 0; border-top: 1px solid var(--line); display: grid; gap: 0.6rem; }
+#answers-list h3 { font-size: 1.0625rem; }
+.question { white-space: pre-line; color: var(--muted); }
+#answers-list dl { grid-template-columns: 5.5rem 1fr; }
+#answers-list dd { text-align: left; white-space: pre-line; }
+#answers-list .right dt:first-child { color: var(--white); }
+#answers-list .wrong { border-left: 4px solid var(--white); padding-left: 1rem; }
+#answers-list .wrong dt:first-child { color: var(--white); font-weight: 550; }
 
 @media (max-width: 859px) {
   .ask.on-step2 .panel h1 { display: none; }
@@ -145,8 +168,8 @@ dd { margin: 0; text-align: right; overflow-wrap: anywhere; color: var(--white);
 @media (min-width: 900px) {
   /* One comparison sheet: subgrid keeps every fact on the same row across models. */
   .sheet { grid-template-columns: repeat(var(--count, 3), minmax(0, 28rem)); }
-  .model { grid-row: span 6; grid-template-rows: subgrid; row-gap: 2rem; padding: 1.75rem 1.75rem 1rem; }
-  .model.open { grid-row: span 10; }
+  .model { grid-row: span var(--rows, 6); grid-template-rows: subgrid; row-gap: 2rem; padding: 1.75rem 1.75rem 1rem; }
+  .model.open { grid-row: span calc(var(--rows, 6) + 4); }
   .model:first-child { padding-left: 0; }
   .model + .model { border-left: 1px solid var(--line); }
 }

@@ -43,6 +43,7 @@ test('the local server serves only public files, and swaps in demo models on req
       let body = ''; r.on('data', (c) => { body += c; }); r.on('end', () => ok({ status: r.statusCode, body }));
     }).on('error', no));
     assert.equal((await get('/')).status, 200);
+    assert.equal((await get('/evals/results.json')).status, 200);
     assert.equal((await get('/../server.js')).status, 404);
     assert.equal((await get('/..%2fserver.js')).status, 404);
     assert.equal((await get('/%')).status, 400);

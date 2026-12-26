@@ -149,3 +149,17 @@ test('every test question marks its sample answers correctly', async () => {
     }
   }
 });
+test('our own test results change the order and are explained', () => {
+  const result = (repo, right) => ({ repo, file: 'f.gguf', date: '2026-12-26', fields: { law: Array.from({ length: 12 }, (_, i) => ({ id: `q${i}`, reply: 'x', correct: i < right })) } });
+  const law = answers({ field: 'Law', goal: 'Summarise contracts' });
+  const models = [model({ id: 'a/strong', downloads: 5000 }), model({ id: 'b/weak', downloads: 9e6 }), model({ id: 'c/untested', downloads: 9e5 })];
+  const r = recommend(law, models, [result('a/strong-GGUF', 11), result('b/weak', 2), result('z/untested', 12)]);
+  assert.deepEqual(r.picks.map((p) => p.id), ['a/strong', 'c/untested', 'b/weak']);
+  assert.match(r.picks[0].reasons.join(), /11 of 12 of our law questions/);
+  assert.match(r.picks[2].cautions.join(), /2 of 12/);
+  assert.equal(r.picks[1].test, null, 'another author’s model of the same name does not share its result');
+  assert.equal(r.tested, 2);
+  // Results for written answers say nothing about other tasks or fields.
+  assert.equal(recommend(answers({ field: 'Beekeeping' }), models, [result('a/strong', 11)]).testField, null);
+  assert.equal(recommend(answers({ field: 'Law', goal: 'Redact names' }), models, [result('a/strong', 11)]).testField, null);
+});
