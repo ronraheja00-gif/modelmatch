@@ -1,6 +1,7 @@
 import { PROFILES, resolveField } from './lib/profiles.js';
 import { TASKS, detectTask } from './lib/tasks.js';
 import { laptopMemory } from './lib/memory.js';
+import { createTerrain } from './terrain.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('form');
@@ -13,6 +14,10 @@ const el = (tag, props = {}, ...children) => {
 const answers = () => Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
 let step = 1;
 let lastSearch = 0;
+const terrain = createTerrain($('terrain'));
+const terrainDone = createTerrain($('terrain-done'));
+terrainDone.progress(1);
+const QUESTIONS = ['field', 'goal', 'budget', 'ram', 'gpu', 'privacy', 'commercial'];
 
 /* The brief, written as a sentence */
 const BUDGET = { free: 'nothing', small: 'a little', flexible: 'what it takes' };
@@ -33,6 +38,8 @@ function briefParts(a, full) {
 }
 function drawBrief() {
   const a = answers();
+  // Each answer moves the point down. The last stretch is the search itself.
+  terrain.progress((QUESTIONS.filter((q) => a[q]).length / QUESTIONS.length) * 0.8);
   $('brief').replaceChildren(...briefParts(a, step === 2).map((p) => {
     if (typeof p === 'string') return p;
     return p[0] ? el('span', { className: 'slot', textContent: p[0] }) : el('span', { className: 'slot blank', role: 'img', ariaLabel: 'blank' });
@@ -48,13 +55,14 @@ function drawBrief() {
   }
 }
 function gauge(load, laptop) {
-  const max = Math.max(load ?? 0, laptop ?? 0);
-  const bar = (className, value) => {
-    const b = el('div', { className });
-    b.style.setProperty('--w', `${(value / max) * 100}%`);
-    return b;
-  };
-  const g = el('div', { className: 'gauge' }, laptop ? bar('laptop', laptop) : null, load ? bar('load', load) : null);
+  // Memory drawn as cells: filled is the model, outlined is free laptop memory, striped is what does not fit.
+  const CELLS = 24;
+  const max = Math.max(load, laptop);
+  const toCells = (gigabytes) => Math.max(1, Math.round((gigabytes / max) * CELLS));
+  const loadCells = toCells(load);
+  const laptopCells = load > laptop ? Math.min(toCells(laptop), CELLS - 1) : CELLS;
+  const g = el('div', { className: 'gauge' }, ...Array.from({ length: CELLS }, (_, i) =>
+    el('i', { className: i < loadCells ? (i < laptopCells ? 'used' : 'over') : 'free' })));
   g.setAttribute('aria-hidden', 'true');
   return g;
 }
@@ -135,6 +143,7 @@ $('change').onclick = () => history.back();
 
 /* Searching */
 function idle() {
+  terrain.busy(false); terrainDone.busy(false);
   $('find').disabled = false; $('find').textContent = 'Find models'; $('sheet').classList.remove('busy'); $('status').textContent = '';
 }
 $('task').append(...TASKS.map((t) => el('option', { value: t.id, textContent: t.label })));
@@ -148,6 +157,7 @@ async function search() {
   errorBox.textContent = '';
   $('find').disabled = true; $('find').textContent = 'Searching Hugging Face';
   $('sheet').classList.add('busy');
+  terrain.busy(true); terrainDone.busy(true);
   $('status').textContent = 'Searching Hugging Face';
   try {
     const res = await fetch('/api/recommend', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...answers(), task: $('task').value || undefined }) });

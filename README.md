@@ -39,7 +39,7 @@ Laptop estimates are rules of thumb, and licence summaries are not legal advice.
 
 ## Unfinished
 
-- The design does not follow the reference screenshots, because both files were completely blank.
+- The design does not follow the reference screenshots, because both files were completely blank. It follows a later written brief: mostly black, high contrast, technical.
 - Model quality is not measured. Downloads show popularity only.
 - Law and education searches often return general models, because the specialist ones found have few users. The field then changes the warnings more than the picks.
 - Field matching looks only at a model's name and tags, so a good model with a sparse listing can be missed.
@@ -51,4 +51,4 @@ Laptop estimates are rules of thumb, and licence summaries are not legal advice.
 
 ## Fonts
 
-Familjen Grotesk and Atkinson Hyperlegible Next are included under the SIL Open Font License. The licence files are in `public/fonts`.
+Doto and Geist are included under the SIL Open Font License. The licence files are in `public/fonts`.
