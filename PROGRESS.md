@@ -54,3 +54,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Models that did well in our own test are looked up even when the Hugging Face search does not return them. More everyday goals are understood, such as reading bills or designing a sari.
 - Twelve questions in Marathi for models that write, used when a goal is about Marathi.
 - Speech and picture tests are being timed, so the site can say how long an hour of speech or one picture takes.
+- 44 real briefs were tried again after these changes. Drug names, spam emails and background music now get models for exactly that.

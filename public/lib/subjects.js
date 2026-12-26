@@ -12,7 +12,10 @@ export const SUBJECTS = [
   { name: 'news', goal: /\bnews\b/, search: 'news', model: /\bnews/, tasks: ['classify'] },
   { name: 'résumés', goal: /resume|résumé|\bcvs?\b|candidate/, search: 'resume', model: /resume|\bcv\b/, tasks: ['classify', 'extract'] },
   { name: 'personal details', goal: /personal (data|detail|info)|\bpii\b|redact|anonymi|privacy/, search: 'pii', model: /pii|privacy-filter|deid|de-identif|personal-info/, tasks: ['extract'] },
-  { name: 'medicine', goal: /drug|medicine|medication|disease names|symptom/, search: 'medical', model: /medical|clinical|biomed|pharma|drug|disease|chemical/, tasks: ['extract', 'classify'] },
+  { name: 'medicines', goal: /drug|medicine|medication|prescription/, search: 'pharma', model: /pharma|drug|chemical|medication/, tasks: ['extract', 'classify'] },
+  { name: 'diseases', goal: /\bdiseases?\b|symptom|diagnos|illness/, search: 'disease', model: /disease|symptom|diagnos/, tasks: ['extract', 'classify'] },
+  { name: 'sound effects', goal: /sound effects?|\bsfx\b/, search: 'sfx', model: /sfx|sound-effect/, tasks: ['music'] },
+  { name: 'singing', goal: /\bsing|vocal|lyric/, search: 'singing', model: /sing(er|ing)|vocal/, tasks: ['music'] },
   { name: 'invoices', goal: /invoice|receipt|\bbills?\b/, search: 'invoice', model: /invoice|receipt/, tasks: ['extract'] },
   { name: 'reading text in images', goal: /\bocr\b|scan|invoice|receipt|digiti[sz]|\bforms?\b/, search: 'ocr', model: /ocr|surya/, tasks: ['image-read'] },
   { name: 'handwriting', goal: /handwrit|हस्तलिखित/, search: 'handwritten', model: /handwrit/, tasks: ['image-read'] },
@@ -39,7 +42,7 @@ export const SUBJECTS = [
   { name: 'maths', goal: /\bmaths?\b|mathemat|algebra|equation|calculus/, search: 'math', model: /math/, tasks: ['write'] },
 ];
 // Narrow purposes that a model's name gives away. They count against a model unless the goal asks for them.
-const NARROW = [/smart-turn|silero|[-_]vad\b/, /depth|vggt|\/da3|\/pi3|map-anything|[dm][ua]st3r/, /sentiment|sst-?2|emotion/, /spam|phish/, /deid|de-identif|[-_]pii/, /toxic|hate-?speech/, /prompt-injection|jailbreak/, /punctuation|\bsat-/, /table-transformer/, /language-detection|langdetect/,
+const NARROW = [/smart-turn|silero|[-_]vad\b/, /depth|vggt|\/da3|\/pi3|map-anything|[dm][ua]st3r/, /sentiment|sst-?2|emotion/, /spam|phish/, /deid|de-identif|[-_]pii/, /usernames?/, /toxic|hate-?speech/, /prompt-injection|jailbreak/, /punctuation|\bsat-/, /table-transformer/, /language-detection|langdetect/,
   /bird/, /\bfish/, /food/, /skin|xray|x-ray|medical|clinical|tumou?r|disease/, /helmet|license-plate/, /ai-(generated-)?(text|image).*detect|deepfake/, /age-gender|gender|\bage\b/, /resume/, /finan|fin(bert|twit)|stock/, /clothes|fashion/];
 
 export function findSubjects(goal, taskId) {

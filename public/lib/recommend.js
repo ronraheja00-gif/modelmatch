@@ -27,7 +27,7 @@ export function isUsable(m) {
   if (tags.some((t) => /^(lora|adapter|peft)$/i.test(t) || t.startsWith('base_model:adapter:')) || m.library_name === 'peft') return false;
   if (tags.some((t) => /^(not-for-all-audiences|uncensored|no-refusals|abliterated|nsfw)$/i.test(t)) || /uncensored|abliterated|heretic|nsfw/i.test(m.id)) return false;
   // Parts of a larger model, which do nothing useful alone.
-  if (/companion|decoder|vavae|[-_]vae|vocoder|bigvgan|codec|mmproj|text-encoder|forced-?aligner/i.test(m.id.split('/').pop())) return false;
+  if (/companion|decoder|vavae|[-_]vae|vocoder|bigvgan|codec|mmproj|text-encoder|forced-?aligner|acestep-5hz-lm/i.test(m.id.split('/').pop())) return false;
   return !/tokenizer|tiny-random|internal-testing|(^|[/_-])(dummy|test-model)/i.test(m.id);
 }
 
@@ -178,6 +178,7 @@ function assess(m, brief) {
     if (offTopic(m.id, brief.subjects, brief.profile.terms)) { score -= 22; cautions.push('Its name suggests it is made for a different purpose.'); }
     else if (brief.subjects.length) cautions.push(`Nothing in its listing mentions ${brief.subjects[0].name}. Check its page.`);
   }
+  if (brief.taskInfo.id === 'music' && !subject && !/song/i.test(brief.goal) && /sing(er|ing)\b/i.test(words)) { score -= 20; cautions.push('It is listed for singing voices, not for music in general.'); }
   if (['video-create', 'make-3d'].includes(brief.taskInfo.id)) {
     const wants = /\b(photo|image|picture|drawing|sketch|scan)/i.test(brief.goal) ? 'picture' : 'words';
     const from = startsFrom(m);

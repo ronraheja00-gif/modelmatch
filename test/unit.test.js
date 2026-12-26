@@ -461,6 +461,12 @@ test('measured speed is told in everyday terms', () => {
   assert.equal(say(0.8), 'About 1 second a picture');
   assert.equal(speedText({ speed: null }), null);
 });
+test('models for a neighbouring subject do not come first', () => {
+  const first = (goal, tag, ids) => recommend({ field: 'Work', goal, ram: '16', gpu: 'none', budget: 'flexible', privacy: 'any', commercial: 'yes' }, ids.map((id) => model({ id, pipeline_tag: tag, downloads: 90000, tags: [], cardData: { license: 'mit' } }))).picks[0].id;
+  assert.equal(first('Extract drug names from notes', 'token-classification', ['a/NER-DiseaseDetect', 'b/NER-PharmaDetect']), 'b/NER-PharmaDetect');
+  assert.equal(first('Detect spam emails', 'text-classification', ['a/spam-usernames-classifier', 'b/spam-detector']), 'b/spam-detector');
+  assert.equal(first('Generate background music', 'text-to-audio', ['a/Best-Singer', 'b/MusicMaker']), 'b/MusicMaker');
+});
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',
     'Turn PDFs into text': 'image-read', 'Describe paintings': 'image-read', 'Track players in video': 'image-detect', 'Turn sketches into images': 'image-edit', 'Create character voices': 'text-to-speech',
