@@ -8,7 +8,7 @@ import { CHAT } from '../public/lib/tasks.js';
 const hub = createHub();
 // The third word is "picture" when the goal is about pictures, a language that is spoken, or "to hi" for the language to translate to.
 const [id, name, about] = process.argv.slice(2);
-const goal = about === 'picture' ? { sees: true } : about?.startsWith('to ') ? { to: about.slice(3) } : { language: about || null };
+const goal = about === 'picture' ? { sees: true } : about?.startsWith('to ') ? { to: about.slice(3) } : { language: about || null, code: { English: 'en', Hindi: 'hi' }[about] };
 const m = await hub.details(id);
 const details = await read(m, hub);
 const { file } = modelNeeds({ ...m, details }, CHAT.includes(m.pipeline_tag), { ram: '16', gpu: 'none' });

@@ -56,12 +56,17 @@ export function waysToRun(m, file, goal = {}) {
   }
   if (file) return ways;
   const custom = (m.tags ?? []).includes('custom_code') || m.info?.custom_class;
-  if (m.library_name === 'sentence-transformers' && !custom) {
+  if (m.details?.type === 'qwen3_asr' && !custom) {
+    // The usual pipeline() stops with an error for these. This follows the models' own page, with room for longer recordings.
+    const known = goal.code && [m.cardData?.language].flat().includes(goal.code);
+    ways.push({ name: 'Python', setup: 'pip install transformers torch librosa', about: WITH_SOUND.needs,
+      code: `from transformers import AutoModelForMultimodalLM, AutoProcessor\n\nname = "${m.id}"\nprocessor = AutoProcessor.from_pretrained(name)\nmodel = AutoModelForMultimodalLM.from_pretrained(name)\nsound = processor.apply_transcription_request(audio="recording.mp3"${known ? `, language="${goal.language}"` : ''}).to(model.device, model.dtype)\nfound = model.generate(**sound, max_new_tokens=4096)[:, sound["input_ids"].shape[1]:]\nprint(processor.decode(found, return_format="transcription_only")[0])` });
+  } else if (m.library_name === 'sentence-transformers' && !custom) {
     ways.push({ name: 'Python', setup: 'pip install sentence-transformers', code: `from sentence_transformers import SentenceTransformer\n\nmodel = SentenceTransformer("${m.id}")\nprint(model.encode(["Your text"]))` });
   } else if (m.library_name === 'transformers' && m.info?.auto_model && !custom && PIPELINES.has(m.pipeline_tag)) {
     const example = EXAMPLES[m.pipeline_tag] ?? {};
-    // Whisper guesses the language from the first seconds, so it is better told.
-    const spoken = m.details?.type === 'whisper' && !/\.en$/.test(m.id) && goal.language ? `, generate_kwargs={"language": "${goal.language.toLowerCase()}"}` : '';
+    // Whisper guesses the language from the first seconds, so it is better told. Versions trained on one language know it, and some stop with an error if told.
+    const spoken = m.details?.type === 'whisper' && m.cardData?.language?.length !== 1 && typeof m.cardData?.language !== 'string' && !/\.en$/.test(m.id) && goal.language ? `, generate_kwargs={"language": "${goal.language.toLowerCase()}"}` : '';
     // These hear 30 seconds at a time. Without this, Whisper stops with an error on anything longer and the others run out of memory.
     const long = m.pipeline_tag === 'automatic-speech-recognition' && (m.details?.type === 'whisper' || m.info.auto_model === 'AutoModelForCTC') ? ', chunk_length_s=30' : '';
     // MusicGen makes 30 seconds unless told otherwise, which takes minutes without a graphics card. 256 steps are about five seconds.

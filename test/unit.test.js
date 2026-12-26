@@ -511,6 +511,8 @@ test('Python steps end with an example for the task', () => {
   const step = (pipeline_tag, extra = {}, goal = {}) => waysToRun({ id: 'a/m', pipeline_tag, library_name: 'transformers', info: { auto_model: 'X' }, details: { type: 'whisper', siblings: [] }, ...extra }, null, goal)[0];
   assert.match(step('automatic-speech-recognition', {}, { language: 'Hindi' }).code, /model\("recording\.mp3", chunk_length_s=30, generate_kwargs=\{"language": "hindi"\}\)\["text"\]/);
   assert.doesNotMatch(step('automatic-speech-recognition', { id: 'a/m.en' }, { language: 'Hindi' }).code, /generate_kwargs/);
+  assert.doesNotMatch(step('automatic-speech-recognition', { cardData: { language: ['hi'] } }, { language: 'Hindi' }).code, /generate_kwargs/, 'a model trained on one language is not told');
+  assert.match(step('automatic-speech-recognition', { cardData: { language: ['en', 'hi'] }, details: { type: 'qwen3_asr', siblings: [] } }, { language: 'Hindi', code: 'hi' }).code, /apply_transcription_request\(audio="recording\.mp3", language="Hindi"\)/);
   assert.match(step('automatic-speech-recognition').about, /ffmpeg/);
   assert.match(step('automatic-speech-recognition', { details: { type: 'wav2vec2', siblings: [] }, info: { auto_model: 'AutoModelForCTC' } }).code, /"recording\.mp3", chunk_length_s=30\)/);
   assert.match(step('automatic-speech-recognition', { details: { type: 'other', siblings: [] } }).code, /"recording\.mp3"\)/, 'only the kinds that need it');

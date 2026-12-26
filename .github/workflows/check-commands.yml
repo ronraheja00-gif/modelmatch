@@ -3,6 +3,10 @@ name: Check the run steps
 # Runs the commands the site gives people, with the smallest real models. Free on public repositories.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: Part of a model's name, to check only its steps.
+        default: ''
   push:
     paths: [public/lib/run.js, public/lib/files.js, test/commands.mjs, .github/workflows/check-commands.yml]
 
@@ -46,13 +50,19 @@ jobs:
           - { name: Python, model: urchade/gliner_small-v2.1 }
           - { name: Python, model: fastino/gliner2-privacy-filter-PII-multi }
           - { name: Python, model: google/madlad400-3b-mt, about: to hi }
+    # A check of a few models still starts a job for each, but the others stop at once.
+    env:
+      SKIP: ${{ inputs.only && !contains(matrix.model, inputs.only) }}
     name: ${{ matrix.name }} with ${{ matrix.model }} ${{ matrix.about }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - if: env.SKIP != 'true'
+        uses: actions/checkout@v4
+      - if: env.SKIP != 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Read the steps from the site's code
+        if: env.SKIP != 'true'
         run: |
           node test/commands.mjs "${{ matrix.model }}" "${{ matrix.name }}" "${{ matrix.about }}" | tee step.txt
           # A picture and a recording for the steps that need one.
@@ -60,10 +70,10 @@ jobs:
           # Longer than 30 seconds, as real recordings are.
           case "${{ matrix.about }}" in Hindi) cat public/evals/speech/ah-*.mp3 > recording.mp3 ;; *) cat public/evals/speech/a-*.mp3 > recording.mp3 ;; esac
       - name: Install
-        if: matrix.install
+        if: matrix.install && env.SKIP != 'true'
         run: ${{ matrix.install }}
       - name: Install what the step says
-        if: matrix.name == 'Python'
+        if: matrix.name == 'Python' && env.SKIP != 'true'
         env:
           # The same packages, without the parts for graphics cards.
           PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
@@ -74,11 +84,12 @@ jobs:
           INSTALL=1 node test/commands.mjs "${{ matrix.model }}" Python "${{ matrix.about }}" > install.sh
           cat install.sh; bash install.sh > /dev/null
       - name: Open Ollama, as the step says
-        if: matrix.name == 'Ollama'
+        if: matrix.name == 'Ollama' && env.SKIP != 'true'
         run: |
           pgrep -x ollama || (nohup ollama serve > ollama.log 2>&1 &)
           for i in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version && exit 0; sleep 1; done; exit 1
       - name: Run the step as shown
+        if: env.SKIP != 'true'
         env:
           SUFFIX: ${{ matrix.suffix }}
           NAME: ${{ matrix.name }}
