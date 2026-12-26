@@ -60,6 +60,7 @@ try {
     const tops = await page.locator('.model').evaluateAll((n) => n.map((x) => Math.round(x.getBoundingClientRect().top)));
     assert.equal(new Set(tops).size, width >= 900 ? 1 : 3);
     await page.screenshot({ path: `${out}${name}-3.png`, fullPage: true });
+    assert.equal(await page.locator('.thinking').count(), 0, 'the thinking lights stop with the search');
     await page.selectOption('#task', 'translation');
     await page.waitForSelector('text=sample-translation-small');
     assert.match(await page.textContent('#reading-note'), /You chose/);
@@ -87,6 +88,7 @@ try {
   await page.waitForSelector('text=Hugging Face could not be reached');
   assert.ok(await page.isVisible('#step2'));
   down = false;
+  assert.equal(await page.locator('.thinking').count(), 0, 'a failed search stops the lights');
   await page.click('#find');
   await page.waitForSelector('.model');
   assert.equal(await page.locator('.model').count(), 1, 'unsafe names and models that do not fit are left out');
@@ -94,12 +96,32 @@ try {
   assert.ok(urls.length && !urls.join().includes('secretname'), 'the goal text is not sent');
   // A model we have tested shows its score and its own answers.
   await page.unroute('https://huggingface.co/**');
-  await page.route('https://huggingface.co/**', (route) => route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: ['Qwen/Qwen3-4B-GGUF', 'example/untested'].map((id) => (
-    { id, pipeline_tag: 'text-generation', tags: ['conversational', 'license:mit'], downloads: 9000, gguf: { total: 4e9 } })) }));
+  let release;
+  const hold = () => { held = new Promise((r) => { release = r; }); };
+  let held;
+  hold();
+  await page.route('https://huggingface.co/**', async (route) => { await held; await route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: ['Qwen/Qwen3-4B-GGUF', 'example/untested'].map((id) => (
+    { id, pipeline_tag: 'text-generation', tags: ['conversational', 'license:mit'], downloads: 9000, gguf: { total: 4e9 } })) }); });
   await page.reload();
   await fill(page, { goal: 'Draft letters' });
   await page.click('#find');
+  // The lights run while the search does, in the button and then on the results page.
+  await page.waitForSelector('#find .lights.ring');
+  assert.ok(await page.getByRole('button', { name: 'Searching models' }).isVisible());
+  release();
   await page.waitForSelector('.model');
+  assert.equal(await page.locator('.thinking').count(), 0);
+  const searched = await page.textContent('#searched');
+  hold();
+  await page.selectOption('#task', 'translation');
+  await page.waitForSelector('#searched .lights.spiral');
+  await page.click('#change');
+  assert.equal(await page.textContent('#find'), 'Find models', 'leaving a search puts the button back');
+  await page.goForward();
+  assert.equal(await page.textContent('#searched'), searched, 'and the last results are still described');
+  release();
+  await page.selectOption('#task', 'write');
+  await page.waitForSelector('.see');
   assert.equal(await page.locator('.model').first().locator('h2').textContent(), 'Qwen3-4B-GGUF');
   assert.equal(await page.getByText('Not tested yet').count(), 1);
   await page.click('.see');

@@ -5,6 +5,7 @@ import { recommend } from './lib/recommend.js';
 import { hub, demo } from './lib/source.js';
 import { QUESTIONS } from './evals/questions.js';
 import { createTerrain } from './terrain.js';
+import { thinking } from './lights.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('form');
@@ -17,6 +18,7 @@ const el = (tag, props = {}, ...children) => {
 const answers = () => Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
 let step = 1;
 let lastSearch = 0;
+let searchedText = '';
 const terrain = createTerrain($('terrain'));
 const terrainDone = createTerrain($('terrain-done'));
 terrainDone.progress(1);
@@ -147,7 +149,9 @@ $('change').onclick = () => history.back();
 /* Searching */
 function idle() {
   terrain.busy(false); terrainDone.busy(false);
-  $('find').disabled = false; $('find').textContent = 'Find models'; $('sheet').classList.remove('busy'); $('status').textContent = '';
+  $('find').disabled = false; $('find').textContent = 'Find models'; $('find').ariaLabel = null;
+  $('searched').textContent = searchedText; $('searched').style.minHeight = '';
+  $('sheet').classList.remove('busy'); $('status').textContent = '';
 }
 $('task').append(...TASKS.map((t) => el('option', { value: t.id, textContent: t.label })));
 $('task').value = '';
@@ -166,7 +170,12 @@ async function search() {
   const fromResults = !$('results').hidden;
   const errorBox = fromResults ? $('results-error') : $('step2').querySelector('[data-error]');
   errorBox.textContent = '';
-  $('find').disabled = true; $('find').textContent = 'Searching Hugging Face';
+  $('find').disabled = true; $('find').ariaLabel = 'Searching models';
+  if (fromResults) {
+    // Hold the height so the page below does not jump.
+    $('searched').style.minHeight = `${$('searched').offsetHeight}px`;
+    $('searched').replaceChildren(thinking('Searching Hugging Face', 'spiral'));
+  } else $('find').replaceChildren(thinking('Searching models'));
   $('sheet').classList.add('busy');
   terrain.busy(true); terrainDone.busy(true);
   $('status').textContent = 'Searching Hugging Face';
@@ -181,7 +190,7 @@ async function search() {
     if (id !== lastSearch) return;
     console.warn('Search failed:', e.message);
     errorBox.textContent = 'Hugging Face could not be reached, so there are no results to show. Your answers are still here. Check your connection and try again in a minute.';
-    if (fromResults) { $('sheet').replaceChildren(); $('shared').textContent = ''; $('searched').textContent = ''; $('before').hidden = true; $('empty').hidden = true; $('results-title').textContent = 'Search failed'; $('removed').textContent = ''; $('reading-note').textContent = ''; }
+    if (fromResults) { $('sheet').replaceChildren(); $('shared').textContent = ''; searchedText = ''; $('before').hidden = true; $('empty').hidden = true; $('results-title').textContent = 'Search failed'; $('removed').textContent = ''; $('reading-note').textContent = ''; }
   }
   idle();
 }
@@ -258,6 +267,7 @@ function drawTest(name, test, field) {
   const title = `Our ${field} test`;
   if (!test) return block(title, el('p', { className: 'none', textContent: 'Not tested yet' }));
   const marks = el('div', { className: 'marks' }, ...test.answers.map((a) => el('i', { className: a.correct ? 'used' : 'free' })));
+  [...marks.children].forEach((n, i) => n.style.setProperty('--i', String(i)));
   marks.setAttribute('aria-hidden', 'true');
   const see = el('button', { type: 'button', className: 'quiet see', textContent: 'See its answers', ariaLabel: `See the answers from ${name}` });
   see.onclick = () => showAnswers(name, test, field);
@@ -303,7 +313,7 @@ function drawResults(data) {
   $('reading-note').textContent = chosen ? 'You chose this task.' : data.task.sure ? 'Read from your goal. Change it if it’s wrong.' : 'We could not tell from your goal, so this is a guess. Please check it.';
   $('sheet').style.setProperty('--count', String(Math.max(n, 1)));
   $('sheet').style.setProperty('--rows', String(data.testField ? 7 : 6));
-  $('searched').textContent = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested || 'none'} of them on ${data.testField} questions.` : 'We have not run our own tests for this field and task yet.'}`;
+  searchedText = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested || 'none'} of them on ${data.testField} questions.` : 'We have not run our own tests for this field and task yet.'}`;
   const shared = { reasons: inAll(data.picks, 'reasons'), cautions: inAll(data.picks, 'cautions') };
   const best = standouts(data.picks);
   $('shared').replaceChildren(...(shared.reasons.length ? [el('span', { className: 'strong', textContent: `${n === 3 ? 'All three' : 'Both'}: ` }), shared.reasons.join(' ')] : []));
