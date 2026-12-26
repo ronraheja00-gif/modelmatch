@@ -104,7 +104,8 @@
   "Systran/faster-whisper-medium": 1.8,
   "Systran/faster-whisper-small": 0.6,
   "Systran/faster-whisper-tiny": 0.1,
-  "theainerd/Wav2Vec2-large-xlsr-hindi": 1.5
+  "theainerd/Wav2Vec2-large-xlsr-hindi": 1.5,
+  "vasista22/whisper-hindi-small": 1.2
  },
  "pictures": {
   "ggml-org/SmolVLM2-2.2B-Instruct-GGUF": 2.2,

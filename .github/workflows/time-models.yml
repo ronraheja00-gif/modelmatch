@@ -1,0 +1,44 @@
+name: Time the models
+
+# Measures speed. Every model of one kind is timed on the same computer, one after another. Started by hand. Free on public repositories.
+on:
+  workflow_dispatch:
+    inputs:
+      kinds:
+        description: What to time, as a list.
+        default: '["speech", "pictures", "writing"]'
+
+permissions:
+  contents: read
+
+jobs:
+  time:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: ${{ fromJson(inputs.kinds) }}
+    name: ${{ matrix.kind }}
+    steps:
+      - name: Look at the computer
+        run: |
+          grep -m1 'model name' /proc/cpuinfo
+          # Some of GitHub's newest computers have a unit for AI that few laptops have.
+          if grep -q amx_tile /proc/cpuinfo; then echo "::error::Unlike a laptop. Run this job again to get another computer."; exit 1; fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: matrix.kind == 'speech'
+        run: |
+          sudo apt-get install -yq ffmpeg > /dev/null
+          pip install -q faster-whisper
+          pip install -q transformers accelerate librosa sentencepiece torch torchaudio --extra-index-url https://download.pytorch.org/whl/cpu
+          pip install -q -U --ignore-installed protobuf
+          node evals/questions-json.mjs speech > questions.json
+      - if: matrix.kind != 'speech'
+        run: docker pull -q ghcr.io/ggml-org/llama.cpp:server
+      - run: node evals/time.mjs "${{ matrix.kind }}"

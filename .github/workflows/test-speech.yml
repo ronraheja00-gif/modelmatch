@@ -27,7 +27,7 @@ jobs:
   speech:
     needs: list
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       max-parallel: 5

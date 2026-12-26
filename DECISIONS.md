@@ -51,6 +51,6 @@
 49. **Video and 3D models are matched by what they start from.** A goal that names a photo needs a model whose listing says it takes a picture. Others stay in the list with a caution, because listings can be incomplete.
 50. **The best eight models from the matching test join every search.** Hugging Face returns the most downloaded models, so a strong but newer one could be missed. They are then judged by the same rules as the rest.
 51. **Marathi has its own questions.** They are written in Marathi, not translated from the Hindi set, and are left out of the general score like the Hindi ones.
-52. **Speed is measured, not estimated.** Speech models are timed on 28 seconds of joined recordings, because Whisper always works on 30 seconds at once. The site says it was a cloud computer with four cores.
+52. **Speed is measured, not estimated.** Speech models are timed on 28 seconds of joined recordings, because Whisper always works on 30 seconds at once. The site says it was a cloud computer with four cores. All models of one kind run on the same computer: in a first try on different ones, a large model looked faster than a small one.
 53. **Sizes of tested models are saved in a file.** `sizes.json` comes from the real files, so the score table needs no requests to Hugging Face. A unit test fails if a tested model has no size.
 54. **Every kind of run step is tried on a real model.** "Check the run steps" installs exactly what the site says and runs the step as shown, for 11 kinds of Python task, pictures and chat.

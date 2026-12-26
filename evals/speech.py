@@ -1,6 +1,6 @@
 """Plays our recordings to one speech-to-text model. Usage: python speech.py questions.json models.json audio-folder repo
-Prints what it wrote. The marking is done by evals/collect-marked.mjs."""
-import datetime, json, re, subprocess, sys, time
+Prints what it wrote. The marking is done by evals/collect-marked.mjs. With TIME_ONLY=1 it only measures speed, for evals/time.sh."""
+import datetime, json, os, subprocess, sys, time
 from huggingface_hub import HfApi, snapshot_download
 
 sets = json.load(open(sys.argv[1]))
@@ -37,26 +37,24 @@ else:
     else:
         hear = lambda path, field: pipe(path)['text']
 
-fields = {}
-for field, questions in sets.items():
-    if field in m.get('only', sets):
-        fields[field] = [{'id': q['id'], 'reply': hear(f"{audio}/{q['id']}.mp3", field).strip()} for q in questions]
-        for a in fields[field]:
-            print(a['id'], a['reply'], flush=True)
+mine = [f for f in sets if f in m.get('only', sets)]
+if os.environ.get('TIME_ONLY'):
+    # 28 seconds of joined recordings. Whisper always works on 30 seconds at a time, so a short recording would make it look slow.
+    parts = [f"{audio}/{q['id']}.mp3" for q in sets[mine[0]]]
+    joined = ''.join(f'[{i}:a]' for i in range(len(parts))) + f'concat=n={len(parts)}:v=0:a=1,atrim=0:28[a]'
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', *[x for p in parts for x in ('-i', p)], '-filter_complex', joined, '-map', '[a]', '-ac', '1', '-ar', '16000', 'long.wav'], check=True)
+    times = []
+    for _ in range(3):
+        start = time.monotonic()
+        text = hear('long.wav', mine[0])
+        times.append(time.monotonic() - start)
+    print(text)
+    print('TIME ' + json.dumps({'repo': repo, 'audio': 28, 'seconds': round(sorted(times)[1], 1)}), flush=True)
+    sys.exit()
 
-# Speed on 28 seconds of joined recordings. Whisper always works on 30 seconds at a time, so a short recording would make it look slow.
-LENGTH = 28
-field = next(iter(fields))
-parts = [f"{audio}/{q['id']}.mp3" for q in sets[field]]
-joined = ''.join(f'[{i}:a]' for i in range(len(parts))) + f'concat=n={len(parts)}:v=0:a=1,atrim=0:{LENGTH}[a]'
-subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', *[x for p in parts for x in ('-i', p)], '-filter_complex', joined, '-map', '[a]', '-ac', '1', '-ar', '16000', 'long.wav'], check=True)
-length = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', 'long.wav'], capture_output=True, check=True, text=True).stdout)
-times = []
-for _ in range(2):
-    start = time.monotonic()
-    text = hear('long.wav', field)
-    times.append(time.monotonic() - start)
-print('long', round(length, 1), [round(t, 1) for t in times], text, flush=True)
-cpu = re.search(r'model name\s*: (.+)', open('/proc/cpuinfo').read())
-speed = {'audio': round(length, 1), 'seconds': round(min(times), 1), 'cpu': cpu and cpu[1]}
-print('RESULTS ' + json.dumps([{'repo': repo, 'speed': speed, 'file': None, 'base': m.get('base'), 'revision': revision, 'date': datetime.date.today().isoformat(), 'fields': fields}], ensure_ascii=False))
+fields = {}
+for field in mine:
+    fields[field] = [{'id': q['id'], 'reply': hear(f"{audio}/{q['id']}.mp3", field).strip()} for q in sets[field]]
+    for a in fields[field]:
+        print(a['id'], a['reply'], flush=True)
+print('RESULTS ' + json.dumps([{'repo': repo, 'file': None, 'base': m.get('base'), 'revision': revision, 'date': datetime.date.today().isoformat(), 'fields': fields}], ensure_ascii=False))
