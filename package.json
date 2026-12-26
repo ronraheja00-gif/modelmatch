@@ -9,6 +9,7 @@
     "demo": "node server.js --demo",
     "test": "node --test test/unit.test.js test/server.test.js",
     "test:e2e": "node test/e2e.mjs",
+    "test:a11y": "node test/a11y.mjs",
     "check:live": "node test/live.mjs",
     "check:site": "node test/site.mjs"
   }

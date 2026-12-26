@@ -6,12 +6,14 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('./public', import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
+  '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 
 export function createApp({ demo = false } = {}) {
   return createServer(async (req, res) => {
     const send = (status, type, body) => res.writeHead(status, { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' }).end(req.method === 'HEAD' ? undefined : body);
     try {
+      // The published site lives under this folder, so links to it work here too.
+      req.url = req.url.replace(/^\/modelmatch(?=\/)/, '');
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, TYPES['.txt'], 'Not allowed');
       const path = decodeURIComponent(new URL(req.url, 'http://local').pathname);
       let file = normalize(join(ROOT, path === '/' ? 'index.html' : path));

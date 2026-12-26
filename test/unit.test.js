@@ -283,3 +283,18 @@ test('one model on its own', () => {
 test('names and links people paste', () => {
   for (const [text, id] of [['https://huggingface.co/Qwen/Qwen3-4B-GGUF/tree/main?x=1', 'Qwen/Qwen3-4B-GGUF'], [' hf.co/a/b:Q4_K_M ', 'a/b'], ['a/b#files', 'a/b'], ['Qwen3 4B', 'Qwen3 4B'], ['   ', '']]) assert.equal(parseName(text), id);
 });
+test('every script the page needs is loaded up front', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const at = (f) => new URL(`../public/${f}`, import.meta.url);
+  const page = await readFile(at('index.html'), 'utf8');
+  const listed = new Set([...page.matchAll(/modulepreload" href="([^"]+)"/g)].map((m) => m[1]));
+  const used = new Set();
+  const visit = async (file) => {
+    for (const [, path] of (await readFile(at(file), 'utf8')).matchAll(/from '(\.[^']+)'/g)) {
+      const next = new URL(path, at(file)).pathname.split('/public/').pop();
+      if (!used.has(next)) { used.add(next); await visit(next); }
+    }
+  };
+  await visit('app.js');
+  assert.deepEqual([...listed].sort(), [...used].sort());
+});

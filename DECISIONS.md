@@ -31,3 +31,5 @@
 29. **Files under 3 bits.** Very strong compression costs a lot of quality, so 1-bit and 2-bit files are suggested only when a model has nothing else, as with models trained that way.
 30. **Links to a search.** The answers sit after the `#`, which browsers do not send to servers. The page reads them, then removes them from the address. Invalid links open the landing page.
 31. **Saved models** live in the browser's local storage. There are no accounts.
+32. **No layout shift.** A stand-in font has Geist's width, and the first screen's buttons wrap the same way in both.
+33. **No sitemap.** The site is one page, and search engines read `robots.txt` only at the root of the domain, which this project does not control.

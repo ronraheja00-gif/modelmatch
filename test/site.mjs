@@ -17,6 +17,10 @@ try {
     live = (await (await probe.request.get(`${site}version.txt?${Date.now()}`)).text()).trim();
   }
   assert.equal(live, commit, 'the site serves this commit');
+  const missing = await probe.request.get(`${site}no/such/page`);
+  assert.equal(missing.status(), 404);
+  assert.match(await missing.text(), /This page does not exist/);
+  assert.equal((await probe.request.get(`${site}social.jpg`)).status(), 200);
   await probe.close();
   await Promise.all([['computer', { viewport: { width: 1440, height: 900 } }], ['phone', devices['iPhone 13']]].map(async ([name, options]) => {
     const page = await browser.newPage(options);

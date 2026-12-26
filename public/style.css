@@ -3,10 +3,13 @@
 @font-face { font-family: Geist; src: url(fonts/geist-latin-ext-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF, U+20A0-20CF; }
 @font-face { font-family: Geist; src: url(fonts/geist-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
 
+/* Stands in for Geist while it loads, at the same width, so nothing moves when it arrives. */
+@font-face { font-family: Geist-wait; src: local(Arial), local('Liberation Sans'); size-adjust: 101.8%; ascent-override: 98.8%; descent-override: 29%; line-gap-override: 0%; }
+
 :root {
   color-scheme: dark;
   --black: #000; --white: #fff; --text: #e2e2e2; --muted: #9c9c9c; --edge: #757575; --line: #2c2c2c; --raised: #1c1c1c;
-  --dots: Doto, ui-monospace, monospace; --body: Geist, system-ui, sans-serif;
+  --dots: Doto, ui-monospace, monospace; --body: Geist, Geist-wait, system-ui, sans-serif;
   --pad: clamp(1.25rem, 4vw, 3.5rem);
 }
 * { box-sizing: border-box; }
@@ -154,6 +157,10 @@ dd { margin: 0; text-align: right; overflow-wrap: anywhere; color: var(--white);
 .before h2 { font-size: 1.3rem; }
 .before ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; list-style: square; max-width: 75ch; }
 
+/* Page not found */
+.lost { min-height: 100vh; padding: var(--pad); display: grid; align-content: center; justify-items: start; gap: 1.5rem; }
+.lost h1 { font: 900 clamp(2.3rem, 1.5rem + 3vw, 4.1rem)/0.98 var(--dots); letter-spacing: -0.045em; }
+
 /* A model's own answers */
 dialog { width: min(46rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; padding: 0; background: var(--black); color: var(--text); border: 1px solid var(--edge); }
 dialog::backdrop { background: rgb(0 0 0 / 0.8); }
@@ -176,7 +183,7 @@ dialog > * { margin: 0; padding: 0 1.5rem; }
 .run-page { padding-block: 1rem 1.25rem; border-top: 1px solid var(--line); }
 
 @media (max-width: 859px) {
-  .ask.on-step2 .panel h1 { display: none; }
+  .ask.on-step2 .panel h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .ask.on-step2 .panel canvas { top: 2rem; height: 13rem; }
   .ask.on-step2 .brief { margin-top: 10rem; }
 }
@@ -206,6 +213,7 @@ dialog > * { margin: 0; padding: 0 1.5rem; }
   :root { --black: #fff; --white: #000; --text: #000; --muted: #333; --line: #999; --edge: #666; --raised: #eee; }
   html, body { background: #fff; }
   .band canvas, .band .light, .reading, .keep, .others, .see, .toggle, .toggle-save { display: none !important; }
+  .model > * { break-inside: avoid; }
   .gauge .used, .marks .used { print-color-adjust: exact; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .glow span { color: var(--white); } }
