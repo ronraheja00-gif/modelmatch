@@ -3,6 +3,9 @@ import { modelNeeds, estimateFit } from './hardware.js';
 import { detectLanguage, detectPair, detectTask, languageName, taskById } from './tasks.js';
 import { findSubjects, offTopic } from './subjects.js';
 import { resolveField } from './profiles.js';
+import { family } from './names.js';
+import { waysToRun } from './run.js';
+export { family };
 
 export const SMALL_BUDGET_GB = 24;
 const GENERATOR_TAGS = new Set(['text-generation', 'image-text-to-text']);
@@ -24,10 +27,6 @@ export function isUsable(m) {
   if (/decoder|vavae|[-_]vae|vocoder|bigvgan|codec|mmproj|text-encoder/i.test(m.id.split('/').pop())) return false;
   return !/tokenizer|tiny-random|internal-testing|(^|[/_-])(dummy|test-model)/i.test(m.id);
 }
-
-/** The same model repackaged in several formats should take one place, not three. */
-export const family = (id) => id.split('/').pop().toLowerCase()
-  .replace(/[-_.](gguf|gptq|awq|bnb|mlx|fp8|fp16|int[48]|[2-8]-?bit|q\d\w*|quantized|onnx|dynamic|unsloth|imat|v\d+)(?=[-_.]|$)/g, '');
 
 const wordTest = (word) => ({ word, re: new RegExp(`(^|[^a-z])${word.replace(/[^\p{L}\p{N}]/gu, '')}([^a-z]|$)`, 'iu') });
 
@@ -70,7 +69,7 @@ export function translates(m, { from, to }, lists) {
 function assess(m, brief) {
   const tags = m.tags ?? [];
   const licence = classifyLicence(m);
-  const needs = modelNeeds(m, GENERATOR_TAGS.has(m.pipeline_tag));
+  const needs = modelNeeds(m, GENERATOR_TAGS.has(m.pipeline_tag), brief);
   const fit = estimateFit(needs, brief);
   const ownTags = tags.filter((t) => !/^(region|license|base_model|arxiv|endpoints_compatible|deploy)/.test(t));
   const words = `${m.id} ${ownTags.join(' ')}`;
@@ -153,17 +152,26 @@ function assess(m, brief) {
     if (tags.includes('conversational')) score += 8;
     else cautions.push('It is not marked as a chat model, so it may not follow instructions.');
     // Larger models tend to handle open-ended writing better, so prefer them only among those that fit.
-    if (needs.params && fit.status !== 'no') score += Math.max(0, Math.min(8, Math.log2(needs.params / 5e8) * 2));
+    if (needs.params && fit.status !== 'no') {
+      const size = Math.log2(needs.params / 5e8);
+      // Below about half a billion parameters, written answers fall apart quickly.
+      score += size < 0 ? Math.max(-16, size * 7) : Math.min(8, size * 2);
+    }
   }
   if (downloads) score += Math.min(16, Math.log10(downloads + 1) * 2.5);
   if (downloads !== null && downloads < 500) cautions.push('Few people have downloaded it, so test it carefully.');
   if (downloads >= 100000) reasons.push('Widely used.');
+  if (needs.noCopy && !fit.needGB) cautions.push('We found no ready-made compressed copy.');
+  if (needs.file && !needs.file.common) cautions.push('Its files use an unusual format. Follow the author’s instructions to run it.');
+  if (fit.compact && needs.file && needs.file.repo !== m.id) cautions.push(`The compressed copy is by ${needs.file.repo.split('/')[0]}, not the model’s author.`);
   if (m.gated) { score -= 4; cautions.push('You must sign in and accept terms on Hugging Face before downloading.'); }
   if (tags.includes('custom_code')) { score -= 6; cautions.push('It runs code supplied by the author. Review that code first.'); }
 
   const rounded = (n) => (n === null ? null : Math.round(n * 10) / 10 || 0.1);
   return { excluded, score, id: m.id, url: `https://huggingface.co/${m.id}`, licence, fit, reasons, cautions, test,
     needs: { params: needs.params, publishedGB: rounded(needs.publishedGB), compactGB: rounded(needs.compactGB) },
+    // Null until the model's file list has been read.
+    file: needs.file ?? null, run: m.details ? waysToRun({ ...m, info: m.details.info }, needs.file) : null, gated: Boolean(m.gated),
     facts: { downloads, updated: typeof m.lastModified === 'string' ? m.lastModified.slice(0, 10) : null, languages: languages.slice(0, 6), moreLanguages: Math.max(0, languages.length - 6) } };
 }
 

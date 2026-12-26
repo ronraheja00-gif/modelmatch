@@ -1,7 +1,7 @@
 import { PROFILES, resolveField } from './lib/profiles.js';
 import { TASKS, detectTask } from './lib/tasks.js';
 import { laptopMemory } from './lib/memory.js';
-import { recommend } from './lib/recommend.js';
+import { match } from './lib/match.js';
 import { hub, demo } from './lib/source.js';
 import { QUESTIONS } from './evals/questions.js';
 import { createTerrain } from './terrain.js';
@@ -199,9 +199,8 @@ async function search() {
   $('status').textContent = 'Searching Hugging Face';
   try {
     const query = { ...answers(), task: $('task').value || undefined };
-    const [{ models, partial }, tests] = await Promise.all([hub.search(query), loadTests()]);
+    const data = { ...(await match(query, hub, loadTests())), demo };
     if (id !== lastSearch) return;
-    const data = { ...recommend(query, models, tests), partial, demo };
     drawResults(data);
     if (!fromResults) show('results');
   } catch (e) {
@@ -274,13 +273,45 @@ function showAnswers(name, test, field) {
       el('h3', { textContent: q.skill }), el('p', { className: 'question', textContent: q.ask }),
       facts([[a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct ? [] : [['Expected', q.right]])]));
   }));
-  $('answers').showModal();
-  $('answers').scrollTop = 0;
-  $('answers-title').focus({ preventScroll: true });
+  openDialog('answers');
 }
-$('answers-close').onclick = () => $('answers').close();
-// A click on the dark area outside the dialog closes it.
-$('answers').onclick = (e) => { if (e.target === $('answers')) $('answers').close(); };
+/** Opens the dialog with the ways to run one model. Null while its file list is unknown. */
+function howTo(name, m) {
+  if (!m.run) return null;
+  const b = el('button', { type: 'button', className: 'quiet see', textContent: 'How to run it', ariaLabel: `How to run ${name}` });
+  b.onclick = () => {
+    const { file } = m;
+    $('run-title').textContent = `Run ${name}`;
+    $('run-about').textContent = [
+      file ? `${file.repo === m.id ? '' : `This uses a compressed copy by ${file.repo.split('/')[0]}. `}The ${file.quant ?? 'compressed'} file is ${file.gb} GB to download.` : '',
+      m.gated ? 'First sign in on Hugging Face and accept the model’s terms.' : '',
+      m.run.length ? `${m.run.length > 1 ? 'Pick one of these. ' : ''}These steps follow Hugging Face’s guides. We have not tried them on a laptop like yours.` : 'We have no reliable steps for this kind of model. Its page on Hugging Face explains how to run it.'].filter(Boolean).join(' ');
+    $('run-list').replaceChildren(...m.run.map((w) => {
+      const copy = el('button', { type: 'button', className: 'light', textContent: 'Copy', ariaLabel: `Copy for ${w.name}` });
+      const code = el('pre', { tabIndex: 0 }, el('code', { textContent: w.code }));
+      copy.onclick = async () => {
+        try { await navigator.clipboard.writeText(w.code); copy.textContent = 'Copied'; }
+        catch { getSelection().selectAllChildren(code); copy.textContent = 'Selected'; }
+        setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
+      };
+      return el('li', {}, el('h3', { textContent: w.name }), el('p', { textContent: w.about }),
+        w.install ? el('p', {}, el('a', { href: w.install, target: '_blank', rel: 'noopener noreferrer', textContent: `Get ${w.name}` })) : null, el('div', { className: 'code' }, code, copy));
+    }));
+    $('run-page').href = m.url;
+    openDialog('run');
+  };
+  return b;
+}
+function openDialog(id) {
+  $(id).showModal();
+  $(id).scrollTop = 0;
+  $(`${id}-title`).focus({ preventScroll: true });
+}
+for (const d of document.querySelectorAll('dialog')) {
+  d.querySelector('.dialog-head button').onclick = () => d.close();
+  // A click on the dark area outside the dialog closes it.
+  d.onclick = (e) => { if (e.target === d) d.close(); };
+}
 
 const testName = (field) => (field === 'general' ? 'Our tests' : `Our ${field} test`);
 function drawTest(name, test, field) {
@@ -297,7 +328,7 @@ function drawTest(name, test, field) {
 function drawModel(m, shared, best, field) {
   const [author, name] = m.id.includes('/') ? m.id.split('/') : [null, m.id];
   const { fit, needs, licence } = m;
-  const room = !fit.needGB ? 'Size not reported' : fit.availableGB ? `Needs ${fit.needGB} GB${fit.compact ? ' at 4-bit' : ''}, you have ${fit.availableGB} GB free` : `Needs about ${fit.needGB} GB`;
+  const room = !fit.needGB ? 'Size not reported' : fit.availableGB ? `Needs ${fit.needGB} GB${fit.compact && !m.file ? ' at 4-bit' : ''}, you have ${fit.availableGB} GB free` : `Needs about ${fit.needGB} GB`;
   const cautions = m.cautions.filter((c) => !shared.cautions.includes(c));
   const reasons = m.reasons.filter((r) => !shared.reasons.includes(r));
   const more = (title, ...children) => { const b = block(title, ...children); b.classList.add('more'); return b; };
@@ -305,7 +336,7 @@ function drawModel(m, shared, best, field) {
   const article = el('article', { className: `model ${fit.status}` },
     el('header', {}, el('h2', { textContent: name }), author ? el('p', { className: 'author', textContent: `by ${author}` }) : null),
     block('Runs on your laptop?', el('p', { className: 'verdict', textContent: fit.label }),
-      fit.needGB && fit.availableGB ? gauge(fit.needGB, fit.availableGB) : null, el('p', { textContent: room })),
+      fit.needGB && fit.availableGB ? gauge(fit.needGB, fit.availableGB) : null, el('p', { textContent: room }), howTo(name, m)),
     field ? drawTest(name, m.test, field) : null,
     facts([['Commercial use', COMMERCIAL_USE[licence.status]], ['Licence', licence.name === 'Unknown' ? null : licence.name],
       ['Downloads last month', m.facts.downloads === null ? null : compactNumber(m.facts.downloads)]]),
@@ -313,7 +344,8 @@ function drawModel(m, shared, best, field) {
     block('Watch out for', cautions.length ? list(cautions) : el('p', { className: 'none', textContent: 'Nothing specific to this model' })),
     el('footer', {}, el('a', { className: 'open-link', href: m.url, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open on Hugging Face', ariaLabel: `Open ${name} on Hugging Face (new tab)` }), toggle),
     more('Laptop estimate', el('p', { textContent: fit.detail })),
-    more('Memory needed', facts([['As published', gb(needs.publishedGB)], ...(needs.compactGB ? [['Compressed to 4-bit', gb(needs.compactGB)]] : []),
+    more('Memory needed', facts([['As published', gb(needs.publishedGB)], ...(needs.compactGB ? [[m.file ? `Compressed${m.file.quant ? ` (${m.file.quant})` : ''}` : 'Compressed to 4-bit', gb(needs.compactGB)]] : []),
+      ...(m.file ? [['File to download', `${m.file.gb} GB`]] : []),
       ['Size', needs.params ? `${compactNumber(needs.params)} parameters` : null]])),
     more('Licence terms', el('p', { textContent: licence.summary })),
     more('Listing', reasons.length ? list(reasons) : null, facts([['Updated', dateText(m.facts.updated)], ['Languages', languageText(m.facts)]])));

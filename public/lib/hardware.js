@@ -1,4 +1,5 @@
 import { laptopMemory } from './memory.js';
+import { chooseFile, ggufFiles, weightsGB } from './files.js';
 export { laptopMemory };
 
 const BYTES = { F64: 8, I64: 8, U64: 8, F32: 4, I32: 4, U32: 4, F16: 2, BF16: 2, I16: 2, U16: 2, I8: 1, U8: 1, BOOL: 1,
@@ -9,7 +10,23 @@ const round = (n) => (n < 1 ? Math.max(0.1, Math.round(n * 10) / 10) : n < 10 ? 
 const positive = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 
 /** Memory needed to run a model. Fields are null when Hugging Face does not report enough. */
-export function modelNeeds(model, isGenerator) {
+export function modelNeeds(model, isGenerator, hardware = {}) {
+  const listed = listedNeeds(model, isGenerator);
+  const { details } = model;
+  if (!details) return listed;
+  // The real files are known, so use them in place of estimates.
+  const { usableRam, usableGpu } = laptopMemory(hardware);
+  const own = ggufFiles(details.siblings);
+  const file = chooseFile(own.length ? own : ggufFiles(details.copy?.siblings), [usableGpu, usableRam], OVERHEAD);
+  const weights = weightsGB(details.siblings);
+  return { params: listed.params,
+    publishedGB: own.length ? null : weights ? weights * OVERHEAD : listed.publishedGB,
+    compactGB: file ? file.gb * OVERHEAD : details.copy === false ? null : listed.compactGB,
+    noCopy: details.copy === false,
+    file: file ? { repo: own.length ? model.id : details.copy.id, name: file.name, quant: file.quant, common: file.common, gb: round(file.gb) } : null };
+}
+
+function listedNeeds(model, isGenerator) {
   const tags = model.tags ?? [];
   const isGguf = tags.includes('gguf') || positive(model.gguf?.total);
   if (isGguf) {
@@ -38,6 +55,7 @@ export function estimateFit(needs, hardware) {
     return { ...base, status: 'unknown', label: 'Unknown', detail: 'Hugging Face does not report enough about this model’s size to estimate.' };
   }
   const bestKnown = Math.max(usableRam ?? 0, usableGpu ?? 0);
+  const compactWhen = needs.file ? ` using ${needs.file.quant ? `the ${needs.file.quant}` : 'its compressed'} file` : ' if a 4-bit version is available';
   const result = (status, label, needGB, availableGB, where, compact, detail) =>
     ({ status, label, needGB: round(needGB), availableGB: availableGB ? round(availableGB) : null, where, compact, detail });
   const isCompact = (n) => n === needs.compactGB && n !== needs.publishedGB;
@@ -47,7 +65,7 @@ export function estimateFit(needs, hardware) {
     if (usableGpu && need <= usableGpu) {
       const c = isCompact(need);
       return result(c ? 'compact' : 'yes', c ? 'Likely, compressed' : 'Likely yes', need, usableGpu, 'gpu', c,
-        c ? 'It should fit in graphics memory if a 4-bit version is available. Quality can drop a little.' : 'It should fit in graphics memory at its published size.');
+        c ? `It should fit in graphics memory${compactWhen}. Quality can drop a little.` : 'It should fit in graphics memory at its published size.');
     }
   }
   // Without a suitable GPU the processor does the work. Large models still run, only slowly.
@@ -57,7 +75,7 @@ export function estimateFit(needs, hardware) {
       const slow = need > 3;
       return result(slow ? 'slow' : c ? 'compact' : 'yes', slow ? (c ? 'Slowly, compressed' : 'Slowly') : c ? 'Likely, compressed' : 'Likely yes',
         need, usableRam, 'ram', c,
-        `It should fit in main memory${c ? ' if a 4-bit version is available' : ''}.${slow ? ' Expect slow responses without a suitable graphics chip.' : ''}`);
+        `It should fit in main memory${c ? compactWhen : ''}.${slow ? ' Expect slow responses without a suitable graphics chip.' : ''}`);
     }
   }
   if (!usableRam) {

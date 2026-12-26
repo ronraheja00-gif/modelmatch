@@ -95,6 +95,7 @@ button { font: 550 1.0625rem/1.2 var(--body); cursor: pointer; border-radius: 2p
 .gauge .used { background: var(--white); border-color: var(--white); }
 .gauge .over { border-color: var(--white); background: repeating-linear-gradient(135deg, var(--white) 0 1.5px, transparent 1.5px 5px); }
 .marks { display: flex; gap: 5px; }
+.marks.tall { display: grid; grid-template-columns: repeat(12, auto); }
 .marks i { width: 0.95rem; height: 0.95rem; border-radius: 50%; border: 1.5px solid #6f6f6f; }
 .marks .used { background: var(--white); border-color: var(--white); }
 .see { min-height: 2.75rem; padding: 0; font-weight: 400; }
@@ -150,16 +151,20 @@ dialog::backdrop { background: rgb(0 0 0 / 0.8); }
 dialog > * { margin: 0; padding: 0 1.5rem; }
 .dialog-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1rem; background: var(--black); border-bottom: 1px solid var(--line); }
 .dialog-head h2 { font-size: 1.35rem; overflow-wrap: anywhere; }
-#answers-about { padding-block: 1.25rem; color: var(--muted); }
-#answers-list { list-style: none; }
-#answers-list li { padding: 1.25rem 0; border-top: 1px solid var(--line); display: grid; gap: 0.6rem; }
-#answers-list h3 { font-size: 1.0625rem; }
+#answers-about, #run-about { padding-block: 1.25rem; color: var(--muted); }
+#answers-list, #run-list { list-style: none; }
+#answers-list li, #run-list li { padding: 1.25rem 0; border-top: 1px solid var(--line); display: grid; gap: 0.6rem; }
+#answers-list h3, #run-list h3 { font-size: 1.0625rem; }
 .question { white-space: pre-line; color: var(--muted); }
 #answers-list dl { grid-template-columns: 5.5rem 1fr; }
 #answers-list dd { text-align: left; white-space: pre-line; }
 #answers-list .right dt:first-child { color: var(--white); }
 #answers-list .wrong { border-left: 4px solid var(--white); padding-left: 1rem; }
 #answers-list .wrong dt:first-child { color: var(--white); font-weight: 550; }
+.code { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: stretch; }
+.code pre { margin: 0; padding: 0.75rem 1rem; background: var(--raised); color: var(--white); overflow-x: auto; font: 0.95rem/1.5 ui-monospace, Consolas, monospace; align-content: center; }
+#run .light { min-height: 2.75rem; }
+.run-page { padding-block: 1rem 1.25rem; border-top: 1px solid var(--line); }
 
 @media (max-width: 859px) {
   .ask.on-step2 .panel h1 { display: none; }
@@ -188,4 +193,3 @@ dialog > * { margin: 0; padding: 0 1.5rem; }
   .model + .model { border-left: 1px solid var(--line); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .glow span { color: var(--white); } }
-.marks.tall { display: grid; grid-template-columns: repeat(12, auto); }

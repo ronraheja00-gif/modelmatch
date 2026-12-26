@@ -1,0 +1,43 @@
+// Reads a model's real file list, so sizes are facts rather than estimates.
+const GB = 1e9;
+const QUANT = /(?:^|[-_.])((?:UD[-_])?(?:(?:IQ|TQ|Q)\d(?:_[A-Z0-9]+)*|BF16|F16|F32))(?=\.gguf$|-\d{5}-of-\d{5}\.gguf$|[-_.])/gi;
+const COMMON = /^(UD[-_])?(IQ[1-4]_(XXS|XS|S|M|NL)|Q[2-6]_K(_(S|M|L|XL))?|Q[458]_[01]|TQ[12]_0|BF16|F16|F32)$/i;
+// Helpers that sit beside a model in the same repository.
+const HELPER = /mmproj|imatrix|draft|[-_](mtp|dflash|eagle)|(^|[-_/])(vae|text[-_]?encoder|clip|t5xxl|umt5)/i;
+// Q4_K_M is the usual balance of size and quality. After it, prefer more quality, then less.
+const PREFERRED = ['Q4_K_M', 'UD-Q4_K_XL', 'UD-Q4_K_M', 'Q4_K_S', 'IQ4_XS', 'IQ4_NL', 'Q4_K', 'Q4_0', 'Q4_1', 'Q5_K_M', 'Q5_K_S', 'Q5_0', 'Q5_1', 'Q6_K', 'Q8_0', 'IQ3_M', 'Q3_K_M', 'Q3_K_S', 'Q2_K', 'BF16', 'F16', 'F32'];
+const rank = (q) => { const i = PREFERRED.indexOf(q.toUpperCase().replace('UD_', 'UD-')); return i < 0 ? PREFERRED.length : i; };
+
+const sized = (siblings) => (Array.isArray(siblings) ? siblings : []).filter((f) => typeof f?.rfilename === 'string' && f.size > 0);
+
+/** Whole model files in the GGUF format, smallest first. Files split into parts are added together. */
+export function ggufFiles(siblings) {
+  const files = new Map();
+  for (const { rfilename, size } of sized(siblings)) {
+    if (!/\.gguf$/i.test(rfilename) || HELPER.test(rfilename)) continue;
+    const key = rfilename.replace(/-\d{5}-of-\d{5}(?=\.gguf$)/i, '');
+    const quant = [...rfilename.split('/').pop().matchAll(QUANT)].pop()?.[1] ?? null;
+    const f = files.get(key) ?? { name: rfilename, quant, common: COMMON.test(quant ?? ''), bytes: 0 };
+    f.bytes += size;
+    files.set(key, f);
+  }
+  return [...files.values()].map(({ bytes, ...f }) => ({ ...f, gb: bytes / GB })).sort((a, b) => a.gb - b.gb);
+}
+
+/** The file to suggest: the best balance that fits the roomiest place, or the smallest one. */
+export function chooseFile(files, rooms, overhead) {
+  if (!files.length) return null;
+  const known = files.filter((f) => f.common);
+  const pool = known.length ? known : files;
+  for (const room of rooms.filter(Boolean)) {
+    const fits = pool.filter((f) => f.gb * overhead <= room);
+    if (fits.length) return fits.sort((a, b) => rank(a.quant ?? '') - rank(b.quant ?? '') || a.gb - b.gb)[0];
+  }
+  return rooms.some(Boolean) ? pool[0] : [...pool].sort((a, b) => rank(a.quant ?? '') - rank(b.quant ?? ''))[0];
+}
+
+/** Size of the original weights in GB, or null when the files do not make it clear. */
+export function weightsGB(siblings) {
+  const sum = (re) => sized(siblings).filter((f) => re.test(f.rfilename)).reduce((s, f) => s + f.size, 0) / GB;
+  return sum(/^(model|diffusion_pytorch_model)(-\d+-of-\d+)?\.safetensors$/) || sum(/^(pytorch_model|diffusion_pytorch_model)(-\d+-of-\d+)?\.bin$/) || null;
+}

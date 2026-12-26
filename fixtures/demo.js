@@ -16,5 +16,15 @@ const make = (tag) => {
   ];
 };
 const ALL = [...new Set(TASKS.flatMap((t) => t.tags))].flatMap(make);
-export const hub = { search: async () => ({ models: ALL, partial: false }) };
+// The small sample has a compressed copy, the unsized one lists its files, and the rest fail to load.
+const files = { small: [{ rfilename: 'model.safetensors', size: 2.4e9 }], copy: [{ rfilename: 'sample-Q4_K_M.gguf', size: 0.8e9 }, { rfilename: 'sample-Q8_0.gguf', size: 1.3e9 }], unsized: [{ rfilename: 'weights.data', size: 1e9 }] };
+export const hub = {
+  search: async () => ({ models: ALL, partial: false }),
+  details: async (id) => {
+    const siblings = files[id.split('-').pop().toLowerCase()] ?? (id.endsWith('GGUF') ? files.copy : null);
+    if (!siblings) throw new Error('No details in the demo');
+    return { siblings };
+  },
+  copies: async (id) => (id.endsWith('small') ? [{ id: `demo-copies/${id.split('/')[1]}-GGUF` }] : []),
+};
 export const demo = true;

@@ -4,6 +4,9 @@ import { detectTask, detectLanguage, detectPair, TASKS } from '../public/lib/tas
 import { PROFILES, resolveField } from '../public/lib/profiles.js';
 import { classifyLicence } from '../public/lib/licence.js';
 import { modelNeeds, estimateFit, laptopMemory } from '../public/lib/hardware.js';
+import { chooseFile, ggufFiles, weightsGB } from '../public/lib/files.js';
+import { match, read } from '../public/lib/match.js';
+import { waysToRun } from '../public/lib/run.js';
 import { buildQueries } from '../public/lib/hf.js';
 import { recommend, family, isUsable } from '../public/lib/recommend.js';
 
@@ -212,4 +215,49 @@ test('our own test results change the order and are explained', () => {
   assert.match(bees.picks.find((p) => p.id === 'a/strong').reasons.join(), /18 of 24 of our test questions/);
   // Results for written answers say nothing about other tasks.
   assert.equal(recommend(answers({ field: 'Law', goal: 'Redact names' }), models, [result('a/strong', 11)]).testField, null);
+});
+
+test('real files replace size estimates', () => {
+  const f = (rfilename, gb) => ({ rfilename, size: gb * 1e9 });
+  const files = ggufFiles([f('M-Q4_K_M-00001-of-00002.gguf', 3), f('M-Q4_K_M-00002-of-00002.gguf', 2), f('M-Q8_0.gguf', 9), f('M-Q2_K.gguf', 2), f('mmproj-M-F16.gguf', 1), f('README.md', 1)]);
+  assert.deepEqual(files.map((x) => [x.quant, x.gb]), [['Q2_K', 2], ['Q4_K_M', 5], ['Q8_0', 9]]);
+  assert.equal(chooseFile(files, [null, 12], 1.2).quant, 'Q4_K_M');
+  assert.equal(chooseFile(files, [null, 4], 1.2).quant, 'Q2_K', 'a smaller file when the usual one does not fit');
+  assert.equal(chooseFile(files, [null, 1], 1.2).quant, 'Q2_K', 'the smallest when nothing fits');
+  assert.equal(chooseFile([], [12], 1.2), null);
+  assert.equal(ggufFiles([f('model-UD-IQ2_M.gguf', 1)])[0].quant, 'UD-IQ2_M');
+  assert.equal(ggufFiles([f('Bonsai-PQ2_0.gguf', 1)])[0].common, false);
+  assert.equal(weightsGB([f('pytorch_model.bin', 0.3), f('tf_model.h5', 0.3)]), 0.3);
+  assert.equal(weightsGB([f('model.safetensors', 1), f('pytorch_model.bin', 1)]), 1);
+  assert.equal(weightsGB([f('something.pt', 1)]), null);
+});
+test('match reads files, drops what does not fit and survives failures', async () => {
+  const gguf = (id, downloads) => model({ id, downloads, tags: ['conversational', 'license:mit', 'gguf'], gguf: { total: 4e9 } });
+  const read = [];
+  const hub = { search: async () => ({ partial: false, models: [gguf('a/one', 9e6), gguf('b/two', 9e5), gguf('c/three', 9e4), gguf('d/four', 9e3)] }), copies: async () => [],
+    details: async (id) => { read.push(id); if (id === 'b/two') throw new Error('down'); return { siblings: [{ rfilename: 'x-Q4_K_M.gguf', size: id === 'a/one' ? 40e9 : 2e9 }] }; } };
+  const r = await match(answers({ budget: 'free' }), hub);
+  assert.deepEqual(r.picks.map((p) => p.id), ['b/two', 'c/three', 'd/four']);
+  assert.equal(r.removed.hardware, 1);
+  assert.equal(new Set(read).size, read.length, 'nothing is read twice');
+  assert.equal(r.picks[0].file, null);
+  assert.equal(r.picks[0].run, null, 'no steps when the files are unknown');
+  assert.equal(r.picks[1].fit.needGB, 2.4);
+});
+test('a compressed copy must be the same model', async () => {
+  const hub = { details: async (id) => ({ siblings: id.endsWith('GGUF') ? [{ rfilename: 'y-Q4_K_M.gguf', size: 1e9 }] : [{ rfilename: 'model.safetensors', size: 8e9 }] }), copies: async () => [{ id: 'x/Sharp-Base-GGUF' }, { id: 'y/Base-GGUF' }] };
+  assert.equal((await read(model({ id: 'a/Base' }), hub)).copy.id, 'y/Base-GGUF');
+  assert.equal((await read(model({ id: 'a/Base' }), { ...hub, copies: async () => [] })).copy, false);
+});
+test('steps to run a model', () => {
+  const file = { repo: 'a/m-GGUF', name: 'm-Q4_K_M.gguf', quant: 'Q4_K_M', common: true };
+  const names = (m, f) => waysToRun({ id: 'a/m', pipeline_tag: 'text-generation', ...m }, f).map((w) => w.name);
+  assert.deepEqual(names({}, file), ['Ollama', 'LM Studio', 'llama.cpp']);
+  assert.deepEqual(names({}, { ...file, name: 'q4/m-Q4_K_M.gguf' }), ['LM Studio']);
+  assert.deepEqual(names({ pipeline_tag: 'automatic-speech-recognition' }, file), [], 'text tools do not run speech files');
+  assert.deepEqual(names({}, { ...file, common: false }), []);
+  const t = { library_name: 'transformers', info: { auto_model: 'AutoModel' }, pipeline_tag: 'image-classification' };
+  assert.deepEqual(names(t), ['Python']);
+  assert.deepEqual(names({ ...t, tags: ['custom_code'] }), []);
+  assert.deepEqual(names({ ...t, pipeline_tag: 'translation' }), [], 'the current library has no translation pipeline');
 });

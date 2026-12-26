@@ -1,0 +1,41 @@
+import { recommend } from './recommend.js';
+import { ggufFiles } from './files.js';
+import { family } from './names.js';
+
+// Each round can only bring in models not read before. The limit stops a long chain of failures.
+const ROUNDS = 8;
+
+/**
+ * Search, rank, then read the real files of the leading models and rank again with true sizes.
+ * A model that turns out too large drops out and the next one is checked in its place.
+ */
+export async function match(answers, hub, tests = []) {
+  const { models, partial } = await hub.search(answers);
+  const byId = new Map(models.map((m) => [m.id, m]));
+  let result = recommend(answers, [...byId.values()], await tests);
+  for (let i = 0; i < ROUNDS; i++) {
+    const unread = result.picks.filter((p) => byId.get(p.id).details === undefined);
+    if (!unread.length) break;
+    await Promise.all(unread.map(async ({ id }) => {
+      const m = byId.get(id);
+      byId.set(id, { ...m, details: await read(m, hub) });
+    }));
+    result = recommend(answers, [...byId.values()], await tests);
+  }
+  return { ...result, partial };
+}
+
+/** File list, library details and, for a model without compressed files, a compressed copy by someone else. Null when unavailable. */
+export async function read(m, hub) {
+  try {
+    const d = await hub.details(m.id);
+    const details = { siblings: d.siblings ?? [], info: d.transformersInfo ?? null, copy: null };
+    const generator = ['text-generation', 'image-text-to-text'].includes(m.pipeline_tag);
+    if (generator && !ggufFiles(details.siblings).length) {
+      const copies = await hub.copies(m.id);
+      const copy = copies.find((c) => family(c.id) === family(m.id) && !c.gated);
+      details.copy = copy ? { id: copy.id, siblings: (await hub.details(copy.id)).siblings ?? [] } : false;
+    }
+    return details;
+  } catch { return null; } // Estimates still stand without it.
+}

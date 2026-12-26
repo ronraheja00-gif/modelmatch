@@ -1,0 +1,41 @@
+name: Check the run steps
+
+# Runs the commands the site gives people, with the smallest real models. Free on public repositories.
+on:
+  workflow_dispatch:
+  push:
+    paths: [public/lib/run.js, public/lib/files.js, test/commands.mjs, .github/workflows/check-commands.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Ollama, model: bartowski/SmolLM2-135M-Instruct-GGUF, install: 'curl -fsSL https://ollama.com/install.sh | sh', suffix: '"Say hello"' }
+          - { name: llama.cpp, model: bartowski/SmolLM2-135M-Instruct-GGUF, install: 'curl -LsSf https://llama.app/install.sh | sh', suffix: '-p "Say hello" -n 20 --single-turn' }
+          - { name: Python, model: distilbert/distilbert-base-uncased-finetuned-sst-2-english, install: 'pip install transformers torch --extra-index-url https://download.pytorch.org/whl/cpu', suffix: 'print(model("I like it"))' }
+          - { name: Python, model: sentence-transformers/all-MiniLM-L6-v2, install: 'pip install sentence-transformers torch --extra-index-url https://download.pytorch.org/whl/cpu', suffix: '' }
+    name: ${{ matrix.name }} with ${{ matrix.model }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read the steps from the site's code
+        run: node test/commands.mjs "${{ matrix.model }}" "${{ matrix.name }}" | tee step.txt
+      - name: Install
+        run: ${{ matrix.install }}
+      - name: Run the step as shown
+        env:
+          SUFFIX: ${{ matrix.suffix }}
+          NAME: ${{ matrix.name }}
+        run: |
+          export PATH="$HOME/.local/bin:$HOME/.llama/bin:$PATH"
+          if [ "$NAME" = Python ]; then { cat step.txt; echo "$SUFFIX"; } > step.py; timeout 600 python step.py
+          else echo "$(cat step.txt) $SUFFIX" > step.sh; cat step.sh; timeout 600 bash step.sh < /dev/null; fi

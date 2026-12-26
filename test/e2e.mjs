@@ -80,6 +80,17 @@ try {
     await page.screenshot({ path: `${out}${name}-4.png`, fullPage: true });
     await page.locator('.toggle').first().click();
     assert.equal(await page.locator('.model.open').count(), 0);
+    // Real files and steps to run, where the file list could be read.
+    assert.match(await page.textContent('.model'), /Needs 2.9 GB, you have 12 GB free/);
+    await page.click('.model >> text=How to run it');
+    assert.match(await page.textContent('#run-about'), /compressed copy by demo-copies. The Q4_K_M file is 0.8 GB/);
+    assert.deepEqual(await page.locator('#run-list h3').allTextContents(), ['Ollama', 'LM Studio', 'llama.cpp']);
+    assert.match(await page.textContent('#run-list'), /ollama run hf.co\/demo-copies\/sample-text-generation-small-GGUF:Q4_K_M/);
+    assert.ok(await page.evaluate(() => document.querySelector('#run').scrollWidth <= document.querySelector('#run').clientWidth), 'long commands scroll inside their box');
+    await page.locator('#run-list .light').first().click();
+    await page.waitForSelector('#run-list >> text=/Copied|Selected/');
+    await page.screenshot({ path: `${out}${name}-run.png` });
+    await page.click('#run >> text=Close');
     const tops = await page.locator('.model').evaluateAll((n) => n.map((x) => Math.round(x.getBoundingClientRect().top)));
     assert.equal(new Set(tops).size, width >= 900 ? 1 : 3);
     await page.screenshot({ path: `${out}${name}-3.png`, fullPage: true });
@@ -102,6 +113,7 @@ try {
     urls.push(route.request().url());
     if (down) return route.abort();
     const pipeline_tag = new URL(route.request().url()).searchParams.get('pipeline_tag');
+    if (!pipeline_tag) return route.fulfill({ status: 500, body: '' }); // File lists fail, and the results still stand.
     const model = (id, total) => ({ id, pipeline_tag, tags: ['license:mit'], downloads: 9000, safetensors: { parameters: { F32: total }, total } });
     return route.fulfill({ json: [model('example/<img src=x>', 1e8), model('example/small', 1e8), model('example/huge', 90e9)], headers: { 'access-control-allow-origin': '*' } });
   });
@@ -123,7 +135,7 @@ try {
   const hold = () => { held = new Promise((r) => { release = r; }); };
   let held;
   hold();
-  await page.route('https://huggingface.co/**', async (route) => { await held; await route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: ['Qwen/Qwen3-4B-GGUF', 'example/untested'].map((id) => (
+  await page.route('https://huggingface.co/**', async (route) => { await held; if (!route.request().url().includes('pipeline_tag')) return route.abort(); await route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: ['Qwen/Qwen3-4B-GGUF', 'example/untested'].map((id) => (
     { id, pipeline_tag: 'text-generation', tags: ['conversational', 'license:mit'], downloads: 9000, gguf: { total: 4e9 } })) }); });
   await page.reload();
   await fill(page, { goal: 'Draft letters' });

@@ -17,3 +17,5 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Recommendations tried on 57 real briefs and fixed: 7 new kinds of task, subjects, translation direction, narrow models, Hindi and Hinglish goals.
 - Fields outside law, education and retail show each model's total over all 36 test questions.
 - Listed sizes far below what a model's name claims are treated as unknown.
+- Results use each model's real files: exact compressed file, download size, and copies made by others.
+- "How to run it" gives exact steps for Ollama, LM Studio, llama.cpp or Python, with copy buttons.

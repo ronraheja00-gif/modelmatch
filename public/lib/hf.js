@@ -24,22 +24,32 @@ export class HubError extends Error {}
 export function createHub({ fetchImpl = fetch, timeout = 12000, now = Date.now } = {}) {
   const cache = new Map();
 
-  async function run(query) {
+  function run(query) {
     const params = new URLSearchParams({ ...query, sort: 'downloads', direction: '-1' });
     for (const f of FIELDS) params.append('expand[]', f);
-    const url = `${BASE}?${params}`;
+    return list(`${BASE}?${params}`);
+  }
+  async function list(url) {
+    const data = await get(url);
+    if (!Array.isArray(data)) throw new HubError('Hugging Face sent an unexpected reply');
+    return data;
+  }
+  async function get(url) {
     const hit = cache.get(url);
     if (hit && now() - hit.at < TTL) return hit.data;
     const res = await fetchImpl(url, { signal: AbortSignal.timeout(timeout), headers: { accept: 'application/json' } });
     if (!res.ok) throw new HubError(`Hugging Face replied with status ${res.status}`);
     const data = await res.json();
-    if (!Array.isArray(data)) throw new HubError('Hugging Face sent an unexpected reply');
     if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
     cache.set(url, { at: now(), data });
     return data;
   }
 
   return {
+    /** One model with its file sizes. */
+    details: (id) => get(`${BASE}/${id}?blobs=true`),
+    /** Compressed copies of a model, most downloaded first. */
+    copies: (id) => list(`${BASE}?${new URLSearchParams([['filter', `base_model:quantized:${id}`], ['filter', 'gguf'], ['sort', 'downloads'], ['direction', '-1'], ['limit', '10']])}`),
     async search(answers) {
       const settled = await Promise.allSettled(buildQueries(answers).map(run));
       const ok = settled.filter((s) => s.status === 'fulfilled');
