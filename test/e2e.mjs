@@ -215,6 +215,7 @@ try {
   assert.equal(await page.locator('.model').first().locator('h2').textContent(), 'Qwen3-4B-GGUF');
   assert.equal(await page.locator('#results').getByText('Not tested yet').count(), 1);
   await page.click('.see');
+  await page.waitForSelector('#answers[open]');
   assert.equal(await page.locator('#answers-list li').count(), 12);
   assert.match(await page.textContent('#answers-title'), /of 12 correct/);
   await page.keyboard.press('Escape');

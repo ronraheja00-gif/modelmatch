@@ -38,9 +38,9 @@ export function createChecker({ hub, tests, el, drawModel, drawSheet }) {
         if (!found.length) return say(`No public model on Hugging Face matches “${name}”. Check the spelling, or paste a link to its page.`);
         return show(el('p', { textContent: 'Which one do you mean?' }), el('ul', { className: 'matches' }, ...found.slice(0, 6).map((m) => el('li', {}, pick(m.id)))));
       }
-      const details = await read(model, hub, await tests);
+      const details = await read(model, hub, await tests());
       if (id !== last) return;
-      const data = inspect({ ...model, details }, { ram: $('check-ram').value, gpu: $('check-gpu').value }, await tests);
+      const data = inspect({ ...model, details }, { ram: $('check-ram').value, gpu: $('check-gpu').value }, await tests());
       show(drawModel(data, { reasons: [], cautions: [] }, null, data.testField));
     } catch (e) {
       if (id !== last) return;
@@ -78,7 +78,7 @@ export function createChecker({ hub, tests, el, drawModel, drawSheet }) {
     const found = await Promise.all(ids.map(async (name) => {
       try {
         const model = await hub.details(name);
-        return inspect({ ...model, details: await read(model, hub, await tests) }, { ram: $('check-ram').value, gpu: $('check-gpu').value }, await tests);
+        return inspect({ ...model, details: await read(model, hub, await tests()) }, { ram: $('check-ram').value, gpu: $('check-gpu').value }, await tests());
       } catch (e) { console.warn('Compare failed:', name, e.message); return null; }
     }));
     if (id !== lastCompare) return;

@@ -5,9 +5,6 @@ import { match } from './lib/match.js';
 import { hub, demo } from './lib/source.js';
 import { QUESTIONS } from './evals/questions.js';
 import { PROMPTS } from './evals/prompts.js';
-import { SEARCH } from './evals/search.js';
-import { SORTING } from './evals/sorting.js';
-import { TRANSLATION } from './evals/translation.js';
 import { fieldName } from './lib/recommend.js';
 import { createTerrain } from './terrain.js';
 import { thinking } from './lights.js';
@@ -184,21 +181,15 @@ $('task').value = '';
 $('task').onchange = () => search();
 
 // Results of our own tests. Without them the comparison still works, so a failure is not an error.
-let testsLoading;
-function loadTests() {
-  const load = (name) => fetch(`evals/${name}.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
-    .catch((e) => { console.warn(`Test results missing (${name}):`, e.message); testsLoading = undefined; return []; });
-  testsLoading ??= Promise.all([load('results'), load('search'), load('sorting'), load('translation')]).then((all) => all.flat());
-  return testsLoading;
+const resultFiles = new Map();
+function loadResults(name) {
+  if (!resultFiles.has(name)) {
+    resultFiles.set(name, fetch(`evals/${name}.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+      .catch((e) => { console.warn(`Results missing (${name}):`, e.message); resultFiles.delete(name); return []; }));
+  }
+  return resultFiles.get(name);
 }
-
-// Writing, speed and memory recorded in our own runs. Shown where we have them.
-let samplesLoading;
-function loadSamples() {
-  samplesLoading ??= fetch('evals/samples.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
-    .catch((e) => { console.warn('Samples missing:', e.message); samplesLoading = undefined; return []; });
-  return samplesLoading;
-}
+const loadTests = async () => (await Promise.all(['results', 'search', 'sorting', 'translation'].map(loadResults))).flat();
 
 async function search() {
   const id = ++lastSearch;
@@ -280,8 +271,10 @@ function setOpen(models, open) {
 const allModels = () => [...$('sheet').children];
 wide.addEventListener('change', () => { if (wide.matches) setOpen(allModels(), allModels().some((m) => m.classList.contains('open'))); });
 
-const ALL_QUESTIONS = new Map([...Object.values(QUESTIONS), ...Object.values(SEARCH), ...Object.values(SORTING).map((s) => s.questions), ...Object.values(TRANSLATION)].flat().map((q) => [q.id, q]));
-function showAnswers(name, test, field) {
+async function showAnswers(name, test, field) {
+  // Questions are only needed here, so they load on the first look.
+  const [{ SEARCH }, { SORTING }, { TRANSLATION }] = await Promise.all([import('./evals/search.js'), import('./evals/sorting.js'), import('./evals/translation.js')]);
+  const questions = new Map([...Object.values(QUESTIONS), ...Object.values(SEARCH), ...Object.values(SORTING).map((s) => s.questions), ...Object.values(TRANSLATION)].flat().map((q) => [q.id, q]));
   $('answers-title').textContent = `${name}: ${test.right} of ${test.total} correct`;
   const ran = `We ran ${test.repo} on ${dateText(test.date)}.`;
   $('answers-about').textContent = field.endsWith('search') ? `${ran} For each question it put 24 passages in order. It is correct when the right one is among the first three. Half of the passages are near misses that share words with a question. This is a small test, so try it on your own documents too.`
@@ -289,7 +282,7 @@ function showAnswers(name, test, field) {
     : SORTING[field] ? `${ran} It sorted each text into one of these groups: ${SORTING[field].labels.join(', ')}. This is a small test, so try it on your own texts too.`
     : `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'questions from several fields' : `${fieldName(field)} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
   $('answers-list').replaceChildren(...test.answers.map((a) => {
-    const q = ALL_QUESTIONS.get(a.id);
+    const q = questions.get(a.id);
     return el('li', { className: a.correct ? 'right' : 'wrong' },
       el('h3', { textContent: q.skill }), el('p', { className: 'question', textContent: q.ask }),
       facts(a.place ? [[a.correct ? 'Correct' : 'Wrong', `Right passage came ${a.place === 1 ? 'first' : `number ${a.place}`}`], ...(a.place > 1 ? [['Came first', a.reply]] : []), ['Right passage', q.right]]
@@ -356,9 +349,9 @@ function drawTest(name, test, field) {
   [...marks.children].forEach((n, i) => n.style.setProperty('--i', String(i % 12)));
   marks.setAttribute('aria-hidden', 'true');
   const see = el('button', { type: 'button', className: 'quiet see', textContent: 'See its answers', ariaLabel: `See the answers from ${name}` });
-  see.onclick = () => showAnswers(name, test, field);
+  see.onclick = () => showAnswers(name, test, field).catch((e) => { console.warn('Answers failed:', e.message); see.textContent = 'Could not load. Try again'; });
   const links = el('div', { className: 'tested' }, see);
-  loadSamples().then((all) => {
+  loadResults('samples').then((all) => {
     const s = all.find((x) => x.repo === test.repo);
     if (!s) return;
     const read = el('button', { type: 'button', className: 'quiet see', textContent: 'Read its writing', ariaLabel: `Read writing by ${name}` });
@@ -478,8 +471,8 @@ function drawResults(data) {
   }
 }
 onInput();
-const checker = createChecker({ hub, tests: loadTests(), el, drawModel, drawSheet });
-createHome({ tests: loadTests(), start, gauge, el, check: checker.open });
+const checker = createChecker({ hub, tests: loadTests, el, drawModel, drawSheet });
+createHome({ tests: loadResults('results'), start, gauge, el, check: checker.open });
 
 // A link to a search fills in the answers and runs it. The address is then cleaned, so the goal does not linger there.
 function openLink() {
