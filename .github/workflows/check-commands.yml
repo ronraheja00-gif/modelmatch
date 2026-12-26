@@ -79,6 +79,8 @@ jobs:
           PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
         run: |
           sudo apt-get install -yq ffmpeg python3-venv > /dev/null
+          # Joined files still carry the length of the first one, which some programs trust.
+          ffmpeg -loglevel error -i recording.mp3 whole.mp3; mv whole.mp3 recording.mp3
           # A clean Python, because the computer comes with some old packages.
           python3 -m venv clean; . clean/bin/activate
           INSTALL=1 node test/commands.mjs "${{ matrix.model }}" Python "${{ matrix.about }}" > install.sh
