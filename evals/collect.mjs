@@ -5,7 +5,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { QUESTIONS, mark } from '../public/evals/questions.js';
 
 const target = new URL('../public/evals/results.json', import.meta.url);
-const results = process.env.ADD ? JSON.parse(await readFile(target, 'utf8')) : [];
+const published = JSON.parse(await readFile(target, 'utf8'));
+const results = process.env.ADD ? published : [];
 for (const path of process.argv.slice(2)) {
   const text = await readFile(path, 'utf8');
   const at = text.lastIndexOf('RESULT {');
@@ -14,7 +15,7 @@ for (const path of process.argv.slice(2)) {
   try { r = JSON.parse(json); } catch { console.log(`Skipped ${path}: no result in it`); continue; }
   for (const [field, answers] of Object.entries(r.fields)) for (const a of answers) a.correct = mark(QUESTIONS[field].find((q) => q.id === a.id), a.reply);
   const before = results.find((x) => x.repo === r.repo && x.file === r.file && x.revision === r.revision);
-  if (before) Object.assign(before.fields, r.fields); else if (process.env.ADD) console.log(`Skipped ${r.repo}: its file has changed since, so ask it everything again`); else results.push(r);
+  if (before) Object.assign(before.fields, r.fields); else if (process.env.ADD) console.log(`Skipped ${r.repo}: its file has changed since, so ask it everything again`); else results.push({ ...r, speed: published.find((x) => x.repo === r.repo)?.speed });
 }
 // Which original model each file was made from, as its page states. The original then shows this result too.
 for (const r of results) {

@@ -59,3 +59,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - The Python steps now show how to use the model, not only how to load it, and the terminal steps say how to add a picture. GitHub runs each kind on a small real model.
 - Forecasting models (Chronos), models that find names and details (GLiNER) and MADLAD translation models now come with steps to run them.
 - Python steps have a line to copy for installing, and say where to save and how to start the program. On phones the code uses the full width.
+- Every tested writing model was timed again on one computer. The cards now show how many words a second it writes and which pick is fastest.

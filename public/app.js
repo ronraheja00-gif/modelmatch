@@ -1,4 +1,4 @@
-import { speedText } from './lib/speed.js';
+import { effort, speedText, wordsPerSecond } from './lib/speed.js';
 import { PROFILES, resolveField } from './lib/profiles.js';
 import { TASKS, detectTask } from './lib/tasks.js';
 import { laptopMemory } from './lib/memory.js';
@@ -251,7 +251,7 @@ function standouts(picks) {
   };
   if (picks.length > 1) {
     award('Best score in our test', (m) => (m.test ? m.test.right : -1), (a, b) => a > b);
-    award('Fastest in our test', (m) => (m.test?.speed ? m.test.speed.seconds / (m.test.speed.audio ?? 1) : null), (a, b) => a < b);
+    award('Fastest in our test', (m) => effort(m.test?.speed), (a, b) => a < b);
     award('Most downloaded', (m) => m.facts.downloads, (a, b) => a > b);
     award('Needs least memory', (m) => m.fit.needGB, (a, b) => a < b);
     award('Largest model', (m) => m.needs.params, (a, b) => a > b);
@@ -310,7 +310,7 @@ async function showAnswers(name, test, field) {
     : TRANSLATION[field] ? `${ran} A translation is correct when it keeps the facts of the sentence: who, when, how many, yes or no. Wording and style are not judged, so read a few yourself.`
     : SORTING[field] ? `${ran} It sorted each text into one of these groups: ${SORTING[field].labels.join(', ')}. This is a small test, so try it on your own texts too.`
     : `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'questions from several fields' : `${fieldName(field)} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
-  if (test.speed) $('answers-about').textContent += ` ${speedText(test)}, measured ${test.speed.audio ? `on ${Math.round(test.speed.audio)} seconds of speech` : 'as the middle time of these questions'} on a cloud computer with four processor cores and no graphics card. Your laptop will differ.`;
+  if (test.speed) $('answers-about').textContent += ` ${speedText(test)}, measured ${test.speed.tokens ? 'on one writing task' : test.speed.audio ? `on ${Math.round(test.speed.audio)} seconds of speech` : 'on five of these pictures'} on a cloud computer with four processor cores and no graphics card. Every model was timed on the same one, so the speeds can be compared, but your laptop will differ.`;
   $('answers-list').replaceChildren(...test.answers.map((a) => {
     const q = questions.get(a.id);
     const item = el('li', { className: a.correct ? 'right' : 'wrong' },
@@ -366,11 +366,9 @@ for (const d of document.querySelectorAll('dialog')) {
   d.onclick = (e) => { if (e.target === d) d.close(); };
 }
 
-/** Tokens are pieces of words. English averages about three words for every four tokens. */
-const wordsPerSecond = (s) => Math.max(1, Math.round(s.tokensPerSecond * 0.75));
 function showSamples(name, s) {
   $('samples-title').textContent = `Writing by ${name}`;
-  $('samples-about').textContent = `We gave ${s.file} these tasks on ${dateText(s.date)}. Its replies are shown as written, without formatting or marks, so you can judge them yourself. It wrote about ${wordsPerSecond(s)} English words a second on a cloud computer with four processor cores and no graphics card. Your laptop will differ.`;
+  $('samples-about').textContent = `We gave ${s.file} these tasks on ${dateText(s.date)}. Its replies are shown as written, without formatting or marks, so you can judge them yourself. It wrote about ${wordsPerSecond(s.tokensPerSecond)} English words a second on a cloud computer with four processor cores and no graphics card. Your laptop will differ.`;
   $('samples-list').replaceChildren(...s.samples.map((x) => {
     const p = PROMPTS.find((q) => q.id === x.id);
     const lang = x.id.startsWith('hindi') ? 'hi' : 'en';

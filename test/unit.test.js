@@ -10,7 +10,7 @@ import { PROMPTS } from '../public/evals/prompts.js';
 import { detectTask, detectLanguage, detectPair, TASKS } from '../public/lib/tasks.js';
 import { PROFILES, resolveField } from '../public/lib/profiles.js';
 import { classifyLicence } from '../public/lib/licence.js';
-import { speedText } from '../public/lib/speed.js';
+import { effort, speedText } from '../public/lib/speed.js';
 import { modelNeeds, estimateFit, laptopMemory } from '../public/lib/hardware.js';
 import { chooseFile, ggufFiles, weightsGB } from '../public/lib/files.js';
 import { match, read } from '../public/lib/match.js';
@@ -460,6 +460,9 @@ test('measured speed is told in everyday terms', () => {
   assert.equal(say(24.4), 'About 24 seconds a picture');
   assert.equal(say(0.8), 'About 1 second a picture');
   assert.equal(speedText({ speed: null }), null);
+  assert.equal(speedText({ speed: { tokens: 14.6 } }), 'Writes about 11 English words a second');
+  assert.equal(speedText({ speed: { tokens: 1 } }), 'Writes about 1 English word a second');
+  assert.ok(effort({ tokens: 20 }) < effort({ tokens: 5 }), 'more words a second is faster');
 });
 test('models for a neighbouring subject do not come first', () => {
   const first = (goal, tag, ids) => recommend({ field: 'Work', goal, ram: '16', gpu: 'none', budget: 'flexible', privacy: 'any', commercial: 'yes' }, ids.map((id) => model({ id, pipeline_tag: tag, downloads: 90000, tags: [], cardData: { license: 'mit' } }))).picks[0].id;
