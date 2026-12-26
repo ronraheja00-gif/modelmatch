@@ -86,7 +86,7 @@ export function findTest(id, field, tests) {
   const answers = field === 'general' ? t && Object.entries(t.fields).filter(([f]) => f !== 'hindi' && f !== 'marathi').flatMap(([, a]) => a) : t?.fields[field];
   // Search tests also record the place of the right passage.
   const first = answers?.[0]?.place ? answers.filter((a) => a.place === 1).length : null;
-  return answers ? { repo: t.repo, file: t.file, date: t.date, answers, first, right: answers.filter((a) => a.correct).length, total: answers.length } : null;
+  return answers ? { repo: t.repo, file: t.file, date: t.date, speed: t.speed ?? null, answers, first, right: answers.filter((a) => a.correct).length, total: answers.length } : null;
 }
 
 /** The models that did best in the test for this goal, best first. Weak ones are left out. */

@@ -1,3 +1,4 @@
+import { speedText } from './lib/speed.js';
 import { PROFILES, resolveField } from './lib/profiles.js';
 import { TASKS, detectTask } from './lib/tasks.js';
 import { laptopMemory } from './lib/memory.js';
@@ -249,6 +250,7 @@ function standouts(picks) {
   };
   if (picks.length > 1) {
     award('Best score in our test', (m) => (m.test ? m.test.right : -1), (a, b) => a > b);
+    award('Fastest in our test', (m) => (m.test?.speed ? m.test.speed.seconds / (m.test.speed.audio ?? 1) : null), (a, b) => a < b);
     award('Most downloaded', (m) => m.facts.downloads, (a, b) => a > b);
     award('Needs least memory', (m) => m.fit.needGB, (a, b) => a < b);
     award('Largest model', (m) => m.needs.params, (a, b) => a > b);
@@ -307,6 +309,7 @@ async function showAnswers(name, test, field) {
     : TRANSLATION[field] ? `${ran} A translation is correct when it keeps the facts of the sentence: who, when, how many, yes or no. Wording and style are not judged, so read a few yourself.`
     : SORTING[field] ? `${ran} It sorted each text into one of these groups: ${SORTING[field].labels.join(', ')}. This is a small test, so try it on your own texts too.`
     : `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'questions from several fields' : `${fieldName(field)} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
+  if (test.speed) $('answers-about').textContent += ` ${speedText(test)}, measured ${test.speed.audio ? `on ${Math.round(test.speed.audio)} seconds of speech` : 'as the middle time of these questions'} on a cloud computer with four processor cores and no graphics card. Your laptop will differ.`;
   $('answers-list').replaceChildren(...test.answers.map((a) => {
     const q = questions.get(a.id);
     const item = el('li', { className: a.correct ? 'right' : 'wrong' },
@@ -389,7 +392,8 @@ function drawTest(name, test, field) {
     links.append(read);
   });
   return block(title, el('p', { className: 'verdict', textContent: `${test.right} of ${test.total} right` }), marks,
-    test.first === null ? null : el('p', { className: 'first', textContent: `${test.first} in first place` }), links);
+    test.first === null ? null : el('p', { className: 'first', textContent: `${test.first} in first place` }),
+    test.speed ? el('p', { className: 'first', textContent: speedText(test) }) : null, links);
 }
 
 function saveButton(id, name) {

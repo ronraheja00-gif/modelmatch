@@ -51,3 +51,4 @@
 49. **Video and 3D models are matched by what they start from.** A goal that names a photo needs a model whose listing says it takes a picture. Others stay in the list with a caution, because listings can be incomplete.
 50. **The best eight models from the matching test join every search.** Hugging Face returns the most downloaded models, so a strong but newer one could be missed. They are then judged by the same rules as the rest.
 51. **Marathi has its own questions.** They are written in Marathi, not translated from the Hindi set, and are left out of the general score like the Hindi ones.
+52. **Speed is measured, not estimated.** Speech models are timed on 28 seconds of joined recordings, because Whisper always works on 30 seconds at once. The site says it was a cloud computer with four cores.

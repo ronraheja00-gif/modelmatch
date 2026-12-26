@@ -10,6 +10,7 @@ import { PROMPTS } from '../public/evals/prompts.js';
 import { detectTask, detectLanguage, detectPair, TASKS } from '../public/lib/tasks.js';
 import { PROFILES, resolveField } from '../public/lib/profiles.js';
 import { classifyLicence } from '../public/lib/licence.js';
+import { speedText } from '../public/lib/speed.js';
 import { modelNeeds, estimateFit, laptopMemory } from '../public/lib/hardware.js';
 import { chooseFile, ggufFiles, weightsGB } from '../public/lib/files.js';
 import { match, read } from '../public/lib/match.js';
@@ -450,6 +451,15 @@ test('a model that did well in our test is considered even when the search misse
   assert.equal(r.picks[0].id, 'a/heard');
   assert.ok(!asked.includes('b/weak'));
   assert.equal(r.considered, 2);
+});
+test('measured speed is told in everyday terms', () => {
+  const say = (seconds, audio) => speedText({ speed: { seconds, audio } });
+  assert.equal(say(0.3, 28), 'An hour of speech in under a minute');
+  assert.equal(say(14, 28), 'An hour of speech in about 30 minutes');
+  assert.equal(say(56, 28), 'An hour of speech in about 2 hours');
+  assert.equal(say(24.4), 'About 24 seconds a picture');
+  assert.equal(say(0.8), 'About 1 second a picture');
+  assert.equal(speedText({ speed: null }), null);
 });
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',
