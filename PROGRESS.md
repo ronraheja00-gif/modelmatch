@@ -62,3 +62,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Every tested writing model was timed again on one computer. The cards now show how many words a second it writes and which pick is fastest.
 - Search by meaning is tested in Marathi too. bge-m3 and snowflake-arctic-embed-l-v2.0 got all 12 right.
 - Goals typed in Marathi are understood, for the same kinds of task as Hindi. A model that passes our test in a language is treated as knowing it, even when its page does not say so.
+- Fields and subjects are understood in Hindi and Marathi too, such as शेती, कानून or a crop disease.

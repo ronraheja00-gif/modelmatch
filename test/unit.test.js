@@ -9,6 +9,7 @@ import { SEARCH } from '../public/evals/search.js';
 import { PROMPTS } from '../public/evals/prompts.js';
 import { detectTask, detectLanguage, detectPair, TASKS } from '../public/lib/tasks.js';
 import { PROFILES, resolveField } from '../public/lib/profiles.js';
+import { findSubjects } from '../public/lib/subjects.js';
 import { classifyLicence } from '../public/lib/licence.js';
 import { effort, speedText } from '../public/lib/speed.js';
 import { modelNeeds, estimateFit, laptopMemory } from '../public/lib/hardware.js';
@@ -113,6 +114,15 @@ test('goals in Marathi', () => {
     assert.deepEqual([detectTask(goal).task.id, detectTask(goal).sure, detectLanguage(goal).code], [id, true, 'mr'], goal);
   for (const goal of ['बगीचा कैसे सजाएँ', 'नीचे दी गई सूची', 'मुझे कहानी लिखवा दो', 'यह दवा क्या है']) assert.equal(detectLanguage(goal).code, 'hi', goal);
   assert.deepEqual([detectPair('इंग्रजीतून मराठीत भाषांतर'), detectPair('मराठीतून इंग्रजीत भाषांतर करा')], [{ from: 'en', to: 'mr' }, { from: 'mr', to: 'en' }]);
+});
+test('fields and subjects in Hindi and Marathi', () => {
+  for (const [field, id] of Object.entries({ 'शिक्षण': 'education', 'कानून': 'law', 'किराना दुकान': 'retail', 'आरोग्य': 'healthcare', Shiksha: 'education', flaw: 'other', digital: 'other' })) assert.equal(resolveField(field).id, id, field);
+  assert.deepEqual(resolveField('शेती').terms, resolveField('Farming').terms);
+  const about = (goal) => [detectTask(goal).task.id, ...findSubjects(goal, detectTask(goal).task.id).map((s) => s.name)];
+  assert.deepEqual(about('पिकाचा फोटो पाहून रोग ओळखा'), ['image-classify', 'plants']);
+  assert.deepEqual(about('ग्राहकांचे अभिप्राय वेगवेगळे गट करा'), ['classify', 'sentiment']);
+  assert.deepEqual(about('चेहरे पहचानना फोटो में'), ['image-detect', 'faces']);
+  assert.deepEqual(about('बिल्ली की फोटो पढ़ना'), ['image-read'], 'a cat is not a bill');
 });
 test('typing in Hindi does not limit models that work with pictures', () => {
   const m = [model({ id: 'a/draws', pipeline_tag: 'text-to-image' })];
