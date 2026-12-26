@@ -49,8 +49,13 @@ def speak(text, repo, lang, voice):
     sound = sound.reshape(-1)
     if lengths:
         # The Marathi voices breathe before and after the sentence, which sounds like an extra vowel. Its page says to cut that off.
+        # An eighth of a second stays, fading in and out, because the first sound of a word can start early.
+        spare = RATE // 8
         first, last = int(lengths[0].flatten()[0]) * 600, int(lengths[0].flatten()[-1]) * 600
-        sound = sound[first:len(sound) - last]
+        print('breath', first / RATE, last / RATE)
+        start, end = max(0, first - spare), min(len(sound), len(sound) - last + spare)
+        fade = np.minimum(1, np.arange(end - start) / spare)
+        sound = sound[start:end] * fade * fade[::-1]
     return sound
 
 def rumble(n):
