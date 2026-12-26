@@ -361,12 +361,12 @@ test('a check survives the trip through a link, and a bad link is refused', () =
   for (const bad of ['', '#check', '#model?', '#model?name=<img>', '#model?name=a/b/c', '#model?name=../x/y']) assert.equal(fromCheckHash(bad), null, bad);
 });
 test('models packed for Apple computers are left out for other laptops', () => {
-  const list = [model({ id: 'mlx-community/hear', pipeline_tag: 'automatic-speech-recognition', tags: ['mlx'] }), model({ id: 'a/hear', pipeline_tag: 'automatic-speech-recognition', tags: ['mlx', 'transformers'] })];
+  const list = [model({ id: 'mlx-community/listen', pipeline_tag: 'automatic-speech-recognition', tags: ['mlx'] }), model({ id: 'a/hear', pipeline_tag: 'automatic-speech-recognition', tags: ['mlx', 'transformers'] })];
   const run = (gpu) => recommend(answers({ goal: 'Turn speech into text', gpu }), list);
   assert.deepEqual(run('none').picks.map((p) => p.id), ['a/hear']);
   assert.equal(run('none').removed.apple, 1);
   assert.equal(run('apple').picks.length, 2);
-  assert.ok(run('unknown').picks.find((p) => p.id === 'mlx-community/hear').cautions.some((c) => /only on Apple/.test(c)));
+  assert.ok(run('unknown').picks.find((p) => p.id === 'mlx-community/listen').cautions.some((c) => /only on Apple/.test(c)));
   assert.equal(inspect(list[0], { ram: '16', gpu: 'none' }).fit.label, 'No');
 });
 test('a model that lists other languages is not preferred for Hindi speech', () => {
