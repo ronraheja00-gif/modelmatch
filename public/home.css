@@ -96,9 +96,12 @@ html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
 /* Scores */
 .scores .chips { margin-top: 2rem; }
 #score-list { list-style: none; margin: 1.5rem 0 0; padding: 0; }
-#score-list li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.6rem 1rem; padding: 1rem 0; border-top: 1px solid var(--line); }
-#score-list .who { font-size: 1.15rem; font-weight: 550; color: var(--white); overflow-wrap: anywhere; min-width: 0; }
-#score-list .marks { grid-row: 2; grid-column: 1 / -1; }
+#score-list li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.6rem 1rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
+#score-list .who { padding: 0; min-height: 2.75rem; text-align: left; background: none; font-size: 1.15rem; font-weight: 550; color: var(--white); overflow-wrap: anywhere; min-width: 0; }
+#score-list .who:hover { text-decoration: underline; text-underline-offset: 4px; }
+#score-list .marks, #score-list .gauge { grid-row: 2; grid-column: 1 / -1; }
+#score-list .gauge { height: 1.2rem; }
+#score-all { margin-top: 1.5rem; }
 #score-list .score { font: 900 1.45rem/1 var(--dots); color: var(--white); white-space: nowrap; }
 
 /* Check one model */
@@ -148,8 +151,9 @@ html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
 @media (max-width: 520px) { .hero-foot p { flex-basis: 100%; } }
 @media (min-width: 700px) {
   .field-list { grid-template-columns: repeat(3, 1fr); gap: 2rem; }
-  #score-list li { grid-template-columns: minmax(0, 1fr) auto 8.5rem; }
-  #score-list .marks { grid-row: auto; grid-column: auto; }
+  #score-list li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 8.5rem; }
+  #score-list .marks, #score-list .gauge { grid-row: auto; grid-column: auto; }
+  #score-list .marks { justify-content: end; }
   #score-list .score { text-align: right; }
 }
 @media (min-width: 860px) {

@@ -1,0 +1,65 @@
+name: Sample AI models
+
+# Downloads each model in evals/models.json and records its writing, speed and memory. Free on public repositories.
+on:
+  workflow_dispatch:
+  push:
+    paths: [evals/samples.mjs, public/evals/prompts.js]
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      models: ${{ steps.read.outputs.models }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm test
+      - id: read
+        run: echo "models=$(jq -c . evals/models.json)" >> "$GITHUB_OUTPUT"
+  ask:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        model: ${{ fromJson(needs.list.outputs.models) }}
+    name: ${{ matrix.model.repo }}
+    env:
+      REPO: ${{ matrix.model.repo }}
+      FILE: ${{ matrix.model.file }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download the model
+        run: |
+          REVISION=$(curl -fsSL --retry 3 "https://huggingface.co/api/models/$REPO" | jq -r .sha)
+          echo "REVISION=$REVISION" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/model"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/model/model.gguf" "https://huggingface.co/$REPO/resolve/$REVISION/$FILE"
+      - name: Start llama.cpp
+        run: |
+          docker pull -q ghcr.io/ggml-org/llama.cpp:server
+          docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/ggml-org/llama.cpp:server
+          docker run -d --name llama -p 127.0.0.1:8080:8080 -v "$RUNNER_TEMP/model:/m:ro" ghcr.io/ggml-org/llama.cpp:server \
+            -m /m/model.gguf -c 4096 -np 1 -t 4 --jinja --reasoning-budget 0 --host 0.0.0.0 --port 8080
+          for i in $(seq 120); do
+            curl -fs http://127.0.0.1:8080/health && exit 0
+            docker ps -q --filter name=llama | grep -q . || break
+            sleep 2
+          done
+          docker logs llama 2>&1 | tail -30; exit 1
+      - name: Record samples
+        run: |
+          PID=$(docker inspect --format '{{.State.Pid}}' llama)
+          CPU=$(lscpu | sed -n 's/^Model name: *//p' | head -1)
+          sudo env "PATH=$PATH" node evals/samples.mjs "$REPO" "$FILE" "$REVISION" "$PID" "$CPU" result.json
+      - name: Server log
+        if: failure()
+        run: docker logs llama 2>&1 | tail -30

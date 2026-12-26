@@ -30,7 +30,7 @@ function choices(box, options, el, onPick) {
   return buttons;
 }
 
-export function createHome({ tests, start, gauge, el }) {
+export function createHome({ tests, start, gauge, el, check }) {
   document.querySelectorAll('[data-start]').forEach((b) => { b.onclick = () => start(); });
   $('quick').onsubmit = (e) => { e.preventDefault(); start({ field: $('quick-field').value.trim() }); };
   $('big-lights').append(thinking('Searching models'));
@@ -51,10 +51,10 @@ export function createHome({ tests, start, gauge, el }) {
   turnHead();
   // Over the robot the menu needs no backing.
   new IntersectionObserver(([e]) => document.querySelector('.bar').classList.toggle('clear', e.intersectionRatio > 0.85), { threshold: [0.85] }).observe($('top'));
-  tests.then((list) => showTests(list, { gauge, el }));
+  tests.then((list) => showTests(list, { gauge, el, check }));
 }
 
-function showTests(tests, { gauge, el }) {
+function showTests(tests, { gauge, el, check }) {
   const marks = (answers) => {
     const box = el('span', { className: 'marks' }, ...answers.map((a) => el('i', { className: a.correct ? 'used' : 'free' })));
     box.setAttribute('aria-hidden', 'true');
@@ -82,11 +82,22 @@ function showTests(tests, { gauge, el }) {
   // A field appears once every model has been asked its questions.
   const fields = Object.keys(QUESTIONS).filter((f) => tests.every((t) => t.fields[f]));
   const label = (id) => PROFILES.find((p) => p.id === id)?.label ?? 'Hindi';
-  choices($('score-fields'), fields.map((f) => [label(f), f]), el, (field) => {
-    const rows = tests.map((t) => ({ name: nameOf(t.repo), answers: t.fields[field] })).sort((a, b) => right(b.answers) - right(a.answers));
-    $('score-list').replaceChildren(...rows.map(({ name, answers }) => el('li', {}, el('span', { className: 'who', textContent: name }), marks(answers),
-      el('span', { className: 'score', textContent: `${right(answers)} of ${answers.length}` }))));
-  }).at(fields.indexOf('law')).click();
+  const FIRST = 8;
+  let all = false;
+  const drawScores = (field) => {
+    const answersOf = (t) => (field ? t.fields[field] : fields.flatMap((f) => t.fields[f]));
+    const rows = tests.map((t) => ({ repo: t.repo, answers: answersOf(t) })).sort((a, b) => right(b.answers) - right(a.answers) || a.repo.localeCompare(b.repo));
+    $('score-list').replaceChildren(...rows.slice(0, all ? rows.length : FIRST).map(({ repo, answers }) => {
+      const name = el('button', { type: 'button', className: 'who', textContent: nameOf(repo), ariaLabel: `Check ${nameOf(repo)}` });
+      name.onclick = () => check(repo);
+      const bar = field ? marks(answers) : gauge(right(answers), answers.length);
+      return el('li', {}, name, bar, el('span', { className: 'score', textContent: `${right(answers)} of ${answers.length}` }));
+    }));
+    $('score-all').hidden = all || rows.length <= FIRST;
+    $('score-all').textContent = `Show all ${rows.length} models`;
+    $('score-all').onclick = () => { all = true; drawScores(field); $('score-list').children[FIRST].querySelector('button').focus(); };
+  };
+  choices($('score-fields'), [['All fields', null], ...fields.map((f) => [label(f), f])], el, drawScores)[0].click();
 
   // Questions the models disagreed on say the most. Alternate between fields.
   const split = fields.map((f) => QUESTIONS[f].map((q) => ({ f, q, n: tests.filter((t) => t.fields[f].find((a) => a.id === q.id)?.correct).length }))

@@ -429,8 +429,8 @@ function drawResults(data) {
   }
 }
 onInput();
-createHome({ tests: loadTests(), start, gauge, el });
-createChecker({ hub, tests: loadTests(), el, drawModel });
+const checker = createChecker({ hub, tests: loadTests(), el, drawModel });
+createHome({ tests: loadTests(), start, gauge, el, check: checker.open });
 
 // A link to a search fills in the answers and runs it. The address is then cleaned, so the goal does not linger there.
 function openLink() {

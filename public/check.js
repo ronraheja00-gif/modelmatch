@@ -45,6 +45,13 @@ export function createChecker({ hub, tests, el, drawModel }) {
       say('Hugging Face could not be reached. Check your connection and try again in a minute.');
     }
   }
+  /** Checks a model picked elsewhere on the page and brings the answer into view. */
+  function open(id) {
+    $('check-name').value = id;
+    check(id);
+    $('check-result').focus({ preventScroll: true });
+    $('check').scrollIntoView();
+  }
   function pick(id) {
     const b = el('button', { type: 'button', textContent: id });
     b.onclick = () => {
@@ -67,4 +74,5 @@ export function createChecker({ hub, tests, el, drawModel }) {
     }));
   };
   saved.watch(drawSaved);
+  return { open };
 }

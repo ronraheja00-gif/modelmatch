@@ -43,6 +43,8 @@ try {
     const first = await page.textContent('#score-list');
     await page.click('#score-fields >> text=Retail');
     assert.notEqual(await page.textContent('#score-list'), first);
+    const few = await page.locator('#score-list li').count();
+    if (await page.isVisible('#score-all')) { await page.click('#score-all'); assert.ok(await page.locator('#score-list li').count() > few); }
     const question = await page.textContent('#reply .question');
     await page.click('#next-question');
     assert.notEqual(await page.textContent('#reply .question'), question);
