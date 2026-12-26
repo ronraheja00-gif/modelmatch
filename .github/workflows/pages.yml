@@ -21,6 +21,11 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - name: Browser tests
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps --only-shell chromium
+          npm run test:e2e
   publish:
     needs: test
     runs-on: ubuntu-latest
@@ -33,6 +38,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - run: echo "$GITHUB_SHA" > public/version.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           # A re-run keeps the earlier upload, so each attempt needs its own name.
@@ -42,3 +48,16 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+  visit:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Visit the live site
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps --only-shell chromium
+          npm run check:site

@@ -30,6 +30,7 @@ npm run demo
 | `npm test` | Rules, search client and local server. No internet needed. |
 | `npm run test:e2e` | The whole flow in Chromium at phone, tablet and computer sizes, using invented models. Needs [Playwright](https://playwright.dev) installed. |
 | `npm run check:live` | Real searches on Hugging Face. Needs internet access. |
+| `npm run check:site` | The published site, on computer and phone sizes. Waits until it serves your latest commit. |
 
 ## How models are tested
 
