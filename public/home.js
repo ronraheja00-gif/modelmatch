@@ -1,6 +1,6 @@
 // The landing page. Scores and replies come from evals/results.json, never from this file.
 import { PROFILES } from './lib/profiles.js';
-import { modelNeeds, estimateFit } from './lib/hardware.js';
+import { modelNeeds, estimateFit, laptopMemory } from './lib/hardware.js';
 import { QUESTIONS } from './evals/questions.js';
 import { thinking } from './lights.js';
 import { createTerrain } from './terrain.js';
@@ -114,16 +114,27 @@ const FIRST = 8;
 function drawScores({ writing, marks, gauge, el, check, load }) {
   let all = false;
   let asked = 0;
-  const draw = (tests, fields, field) => {
+  let kind = null;
+  let redraw = () => {};
+  $('score-ram').onchange = () => { all = false; redraw(); };
+  const draw = async (tests, fields, field) => {
+    redraw = () => draw(tests, fields, field);
+    const mine = asked;
+    const ram = $('score-ram').value;
+    const needs = ram ? (await load('sizes'))[kind === 'writing' ? 'results' : kind] ?? {} : {};
+    if (mine !== asked || ram !== $('score-ram').value) return;
+    const fits = ({ repo }) => !ram || needs[repo] <= laptopMemory({ ram, gpu: 'none' }).usableRam;
     const answersOf = (t) => (field ? t.fields[field] : fields.flatMap(([, f]) => (f ? t.fields[f] : [])));
-    const rows = tests.filter((t) => !field || t.fields[field]).map((t) => ({ repo: t.repo, answers: answersOf(t) }))
+    const rows = tests.filter((t) => (!field || t.fields[field]) && fits(t)).map((t) => ({ repo: t.repo, answers: answersOf(t) }))
       .sort((a, b) => right(b.answers) - right(a.answers) || a.repo.localeCompare(b.repo));
     $('score-list').replaceChildren(...rows.slice(0, all ? rows.length : FIRST).map(({ repo, answers }) => {
       const name = el('button', { type: 'button', className: 'who', textContent: nameOf(repo), ariaLabel: `Check ${nameOf(repo)}` });
-      name.onclick = () => check(repo, {}, field);
+      name.onclick = () => check(repo, ram ? { ram, gpu: 'none' } : {}, field);
       const bar = field ? marks(answers) : gauge(right(answers), answers.length);
-      return el('li', {}, name, bar, el('span', { className: 'score', textContent: `${right(answers)} of ${answers.length}` }));
+      const named = el('div', { className: 'named' }, name, ram ? el('span', { className: 'need', textContent: `Needs about ${needs[repo]} GB of memory` }) : null);
+      return el('li', {}, named, bar, el('span', { className: 'score', textContent: `${right(answers)} of ${answers.length}` }));
     }));
+    if (!rows.length) $('score-list').replaceChildren(el('li', { className: 'none', textContent: 'None of the models in this test fit that laptop.' }));
     $('score-all').hidden = all || rows.length <= FIRST;
     $('score-all').textContent = `Show all ${rows.length} models`;
     $('score-all').onclick = () => { all = true; draw(tests, fields, field); $('score-list').children[FIRST].querySelector('button').focus(); };
@@ -131,6 +142,7 @@ function drawScores({ writing, marks, gauge, el, check, load }) {
   choices($('score-kinds'), KINDS.map(([label, ...kind]) => [label, kind]), el, async ([file, parts]) => {
     const mine = ++asked;
     all = false;
+    kind = file;
     const tests = file === 'writing' ? writing.tests : await load(file);
     // Another kind may have been picked while this one loaded.
     if (mine !== asked) return;

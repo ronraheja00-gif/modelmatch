@@ -72,7 +72,8 @@ function gauge(load, laptop) {
   const CELLS = 24;
   const max = Math.max(load, laptop);
   const toCells = (gigabytes) => Math.max(1, Math.round((gigabytes / max) * CELLS));
-  const loadCells = toCells(load);
+  // A bar that is not full must not look full.
+  const loadCells = load < laptop ? Math.min(toCells(load), CELLS - 1) : toCells(load);
   const laptopCells = load > laptop ? Math.min(toCells(laptop), CELLS - 1) : CELLS;
   const g = el('div', { className: 'gauge' }, ...Array.from({ length: CELLS }, (_, i) =>
     el('i', { className: i < loadCells ? (i < laptopCells ? 'used' : 'over') : 'free' })));

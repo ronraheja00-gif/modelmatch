@@ -18,8 +18,9 @@ export function modelNeeds(model, isGenerator, hardware = {}) {
   if (!details) return listed;
   // The real files are known, so use them in place of estimates.
   const { usableRam, usableGpu } = laptopMemory(hardware);
-  const own = ggufFiles(details.siblings);
   const weights = weightsGB(details.siblings);
+  // Our steps for other kinds of model load the original weights, so compressed files beside them do not count.
+  const own = !isGenerator && weights && model.library_name ? [] : ggufFiles(details.siblings);
   // One complete set of weights settles the size, whatever else sits beside it.
   if (!isGenerator && inParts(own)) return { params: null, publishedGB: weights ? weights * OVERHEAD : null, compactGB: null, noCopy: false, parts: !weights, file: null };
   // Seeing pictures needs a second file in memory beside the model.

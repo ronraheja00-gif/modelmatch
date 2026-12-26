@@ -467,6 +467,11 @@ test('models for a neighbouring subject do not come first', () => {
   assert.equal(first('Detect spam emails', 'text-classification', ['a/spam-usernames-classifier', 'b/spam-detector']), 'b/spam-detector');
   assert.equal(first('Generate background music', 'text-to-audio', ['a/Best-Singer', 'b/MusicMaker']), 'b/MusicMaker');
 });
+test('every tested model has a size for the score table', async () => {
+  const read = async (name) => JSON.parse(await readFile(new URL(`../public/evals/${name}.json`, import.meta.url), 'utf8'));
+  const sizes = await read('sizes');
+  for (const kind of ['results', 'search', 'sorting', 'translation', 'speech', 'pictures']) for (const { repo } of await read(kind)) assert.ok(sizes[kind][repo] > 0, `${repo}: run node evals/sizes.mjs`);
+});
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',
     'Turn PDFs into text': 'image-read', 'Describe paintings': 'image-read', 'Track players in video': 'image-detect', 'Turn sketches into images': 'image-edit', 'Create character voices': 'text-to-speech',

@@ -53,6 +53,8 @@ To test another model, add its Hugging Face repository and GGUF file to `evals/m
 
 **Check the run steps** follows the site's own instructions for Ollama, llama.cpp and Python on small real models, whenever those instructions change.
 
+After adding results for a model, run `node evals/sizes.mjs`. It saves how much memory each tested model needs, for the "Show models for" choice in the score table.
+
 ## Landing page
 
 `public/home.js` and `public/home.css` hold the landing page. Its scores and replies are read from the test results. The example search near the top is a copy of a real one, dated on the page, so update `EXAMPLE` and the date together. The robot is a MakeHuman figure (CC0 when exported) turned into metal with Blender. The scripts in `art/` rebuild it: `figure.py` shapes the face, `render.py` adds the metal and draws the 13 head angles, and `finish.py` adds haze and film grain and saves `public/robot/0.webp` to `12.webp`. Each file starts with how to run it.

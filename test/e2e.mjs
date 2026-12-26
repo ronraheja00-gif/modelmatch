@@ -50,6 +50,13 @@ try {
     await page.click('#score-fields >> text=Hindi');
     assert.match(await page.textContent('#score-list'), /multilingual/);
     await page.click('#score-kinds >> text=Writing');
+    await page.waitForSelector('#score-fields >> text=Marathi');
+    const everyone = await page.textContent('#score-all');
+    await page.selectOption('#score-ram', '8');
+    await page.waitForSelector('#score-list .need');
+    assert.notEqual(await page.textContent('#score-all'), everyone);
+    await page.selectOption('#score-ram', '');
+    await page.waitForSelector('#score-list .need', { state: 'detached' });
     if (await page.isVisible('#score-all')) { await page.click('#score-all'); assert.ok(await page.locator('#score-list li').count() > few); }
     const question = await page.textContent('#reply .question');
     await page.click('#next-question');
