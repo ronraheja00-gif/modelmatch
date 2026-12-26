@@ -8,11 +8,16 @@ export const SUBJECTS = [
   { name: 'spam', goal: /spam|\bjunk|स्पैम|स्पॅम/, search: 'spam', model: /spam/, tasks: ['classify'] },
   { name: 'phishing', goal: /phish|scam/, search: 'phishing', model: /phish/, tasks: ['classify'] },
   { name: 'toxic comments', goal: /toxic|abus|hate|moderat|harass/, search: 'toxic', model: /toxic|hate/, tasks: ['classify'] },
-  { name: 'AI-written text', goal: /(ai|chatgpt|machine).?(written|generated)|plagiar/, search: 'ai-text-detector', model: /ai-?(text|content|generated).*detect/, tasks: ['classify'] },
+  { name: 'AI-written text', goal: /(ai|chatgpt|machine).?(written|generated)|written by (an? )?(ai|chatgpt|machine|bot|computer)|plagiar/, search: 'ai-text-detector', model: /ai-?(text|content|generated).*detect/, tasks: ['classify'] },
   { name: 'news', goal: /\bnews\b|समाचार|बातम|बातमी/, search: 'news', model: /\bnews/, tasks: ['classify'] },
   { name: 'résumés', goal: /resume|résumé|\bcvs?\b|candidate|बायोडाटा|रिज्यूमे/, search: 'resume', model: /resume|\bcv\b/, tasks: ['classify', 'extract'] },
   { name: 'personal details', goal: /personal (data|detail|info)|\bpii\b|redact|anonymi|privacy/, search: 'pii', model: /pii|privacy-filter|deid|de-identif|personal-info/, tasks: ['extract'] },
   { name: 'medicines', goal: /drug|medicine|medication|prescription|दवा(?!खान)|औषध|\bdawa/, search: 'pharma', model: /pharma|drug|chemical|medication/, tasks: ['extract', 'classify'] },
+  { name: 'genes', goal: /\bgenes?\b|genom|protein/, search: 'genomic', model: /genom|\bgene\b|protein/, tasks: ['extract', 'classify'] },
+  { name: 'chemicals', goal: /chemical|compound|molecul/, search: 'chemical', model: /chem/, tasks: ['extract', 'classify'] },
+  { name: 'languages', goal: /\blanguages?\b/, search: 'language-detection', model: /language-?(detect|id)|langdetect|\blid\b/, tasks: ['classify'] },
+  { name: 'pests', goal: /\bpests?\b|insect/, search: 'pest', model: /pest|insect/, tasks: LABELS },
+  { name: 'music genres', goal: /genre/, search: 'music-genre', model: /genre|gtzan/, tasks: ['sound-classify'] },
   { name: 'diseases', goal: /\bdiseases?\b|symptom|diagnos|illness|रोग|बीमारी|आजार|\bbima?ari/, search: 'disease', model: /disease|symptom|diagnos/, tasks: ['extract', 'classify'] },
   { name: 'sound effects', goal: /sound effects?|\bsfx\b/, search: 'sfx', model: /sfx|sound-effect/, tasks: ['music'] },
   { name: 'singing', goal: /\bsing|vocal|lyric/, search: 'singing', model: /sing(er|ing)|vocal/, tasks: ['music'] },
@@ -42,8 +47,9 @@ export const SUBJECTS = [
   { name: 'maths', goal: /\bmaths?\b|mathemat|algebra|equation|calculus|गणित/, search: 'math', model: /math/, tasks: ['write'] },
 ];
 // Narrow purposes that a model's name gives away. They count against a model unless the goal asks for them.
-const NARROW = [/smart-turn|silero|[-_]vad\b/, /depth|vggt|\/da3|\/pi3|map-anything|[dm][ua]st3r/, /sentiment|sst-?2|emotion/, /spam|phish/, /deid|de-identif|[-_]pii/, /usernames?/, /toxic|hate-?speech/, /prompt-injection|jailbreak/, /punctuation|\bsat-/, /table-transformer/, /language-detection|langdetect/,
-  /bird/, /\bfish/, /food/, /skin|xray|x-ray|medical|clinical|tumou?r|disease/, /helmet|license-plate/, /ai-(generated-)?(text|image).*detect|deepfake/, /age-gender|gender|\bage\b/, /resume/, /finan|fin(bert|twit)|stock/, /clothes|fashion/];
+const NARROW = [/smart-turn|silero|[-_]vad\b/, /depth|vggt|\/da3|\/pi3|map-anything|[dm][ua]st3r/, /sentiment|sst-?2|emotion/, /spam|phish/, /deid|de-identif|[-_]pii/, /usernames?/, /toxic|hate-?speech/, /prompt-injection|jailbreak/, /punctuat|\bsat-/, /table-transformer/, /language-detection|langdetect/,
+  /bird/, /\bfish/, /food/, /skin|xray|x-ray|medical|clinical|tumou?r|disease/, /helmet|license-plate/, /ai-(generated-)?(text|image).*detect|deepfake/, /age-gender|gender|\bage\b/, /resume/, /finan|fin(bert|twit)|stock/, /clothes|fashion/,
+  /crypto/, /genomic|pharma|protein|oncolog|cancer|chemical/, /llmlingua/];
 
 export function findSubjects(goal, taskId) {
   const text = String(goal ?? '').normalize('NFC').toLowerCase();

@@ -618,3 +618,8 @@ test('a fault we saw ourselves is said and counts against the model', () => {
   assert.equal(picks[0].id, 'a/emotion');
   assert.ok(picks[1].cautions.includes(PROBLEMS[id]));
 });
+test('finding things in text, sounds and pictures is not mistaken for writing', () => {
+  for (const [goal, id] of Object.entries({ 'Find disease names in text': 'extract', 'Find chemical names in papers': 'extract', 'Identify the language of a text': 'classify', 'Tell if text was written by AI': 'classify',
+    'Bird sound recognition': 'sound-classify', 'Recognise the genre of a song': 'sound-classify', 'Recognise number plates': 'image-read', 'Identify crop pests': 'image-classify',
+    'Turn blog posts into podcasts': 'text-to-speech', 'Turn podcasts into text': 'speech-to-text', 'Virtual staging of rooms': 'image-edit', 'Write a song about birds': 'write', 'Find dates for the school trip': 'write', 'Translate a letter from German to English': 'translation' })) assert.equal(detectTask(goal).task.id, id, goal);
+});
