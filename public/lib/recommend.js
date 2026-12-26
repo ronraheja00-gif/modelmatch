@@ -37,7 +37,7 @@ export function isUsable(m) {
   if (tags.some((t) => /^(lora|adapter|peft)$/i.test(t) || t.startsWith('base_model:adapter:')) || m.library_name === 'peft') return false;
   if (tags.some((t) => /^(not-for-all-audiences|uncensored|no-refusals|abliterated|nsfw)$/i.test(t)) || /uncensored|abliterated|heretic|nsfw/i.test(m.id)) return false;
   // Parts of a larger model, which do nothing useful alone.
-  if (/companion|decoder|vavae|[-_]vae|vocoder|bigvgan|codec|mmproj|text-encoder|forced-?aligner|acestep-5hz-lm/i.test(m.id.split('/').pop())) return false;
+  if (/companion|decoder|vavae|[-_]vae|vae$|vocoder|bigvgan|codec|mmproj|text-encoder|forced-?aligner|acestep-5hz-lm/i.test(m.id.split('/').pop())) return false;
   return !/tokenizer|tiny-random|internal-testing|(^|[/_-])(dummy|test-model)/i.test(m.id);
 }
 

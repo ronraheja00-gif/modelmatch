@@ -68,3 +68,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Python steps for speech models work on recordings longer than 30 seconds, and Qwen speech models have steps that run. Before, both stopped with an error. Picture models show how long one picture takes.
 - The Python steps of 33 models suggested in trial searches were run on GitHub. Failing steps were fixed or removed (GOT-OCR, Phonon, Qwen speech, cross-encoders, older Whisper versions). Speech models show how long an hour of speech takes.
 - 57 more real briefs were tried. Goals about finding names in text, recognising sounds, genres, pests, languages and AI-written text are no longer mistaken for writing. Models made for one narrow purpose, such as cancer terms, no longer show for general goals.
+- Another 110 everyday goals were checked. Goals about deepfakes, cracks, waste, photo libraries, lecture videos, alt text and cleaning recordings now lead to the right kind of model.

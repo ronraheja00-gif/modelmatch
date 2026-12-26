@@ -623,3 +623,12 @@ test('finding things in text, sounds and pictures is not mistaken for writing', 
     'Bird sound recognition': 'sound-classify', 'Recognise the genre of a song': 'sound-classify', 'Recognise number plates': 'image-read', 'Identify crop pests': 'image-classify',
     'Turn blog posts into podcasts': 'text-to-speech', 'Turn podcasts into text': 'speech-to-text', 'Virtual staging of rooms': 'image-edit', 'Write a song about birds': 'write', 'Find dates for the school trip': 'write', 'Translate a letter from German to English': 'translation' })) assert.equal(detectTask(goal).task.id, id, goal);
 });
+test('everyday goals about pictures and sounds', () => {
+  for (const [goal, id] of Object.entries({ 'Turn product photos into descriptions': 'image-read', 'Turn screenshots into code': 'image-read', 'Turn prescriptions into text': 'image-read', 'Tell ripe fruit from unripe fruit': 'image-classify',
+    'Recognise people at the door': 'image-detect', 'Remove background music from interviews': 'audio-clean', 'Remove the background from photos': 'background', 'Detect gunshots': 'sound-classify', 'Make a cartoon character': 'image-create',
+    'Make product photos look professional': 'image-edit', 'Turn photos into videos': 'video-create', 'Create character voices': 'text-to-speech', 'Create product photos': 'image-create', 'Generate background music': 'music', 'Turn recipes into a table': 'write',
+    'Extract text from images': 'image-read', 'Extract names from PDFs': 'extract', 'Extract keywords from articles': 'extract', 'Write alt text for images': 'image-read', 'Turn lecture videos into notes': 'speech-to-text', 'Summarise YouTube videos': 'speech-to-text',
+    'Translate subtitles from English to Hindi': 'translation', 'Detect deepfakes': 'image-classify', 'Detect cracks in walls': 'image-classify', 'Detect spelling mistakes': 'write', 'Sort waste into types': 'image-classify', 'Colour black and white photos': 'image-edit',
+    'Clean up a recording': 'audio-clean', 'Organise my photo library': 'image-search', 'Group similar documents': 'search', 'Count calories in a meal photo': 'image-read', 'Cut out people from photos': 'background', 'Turn an article into a video': 'video-create' }))
+    assert.equal(detectTask(goal).task.id, id, goal);
+});

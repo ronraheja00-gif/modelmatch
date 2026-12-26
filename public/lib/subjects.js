@@ -29,6 +29,8 @@ export const SUBJECTS = [
   { name: 'removing backgrounds', goal: /background/, search: 'rmbg', model: /rmbg|birefnet|background|matting|u-?2-?net/, tasks: ['background'] },
   { name: 'telling speakers apart', goal: /./, search: 'diarization', model: /diari|speaker|pyannote.segmentation/, tasks: ['speakers'] },
   { name: 'making 3D shapes', goal: /./, search: '3d', model: /(?<!to-)3d(?!-(recon|vision|scene))|trellis|triposr|mesh/, tasks: ['make-3d'] },
+  { name: 'fake pictures', goal: /deep ?fake|\bfake\b/, search: 'deepfake', model: /deep-?fake|ai-image.*detect|(fake|synthetic)/, tasks: LABELS },
+  { name: 'emotions in faces', goal: /emotions?\b.*\bface|facial (emotion|expression)/, search: 'facial-emotion', model: /emotion|expression/, tasks: ['image-classify'] },
   { name: 'faces', goal: /\bfaces?\b|facial|चेहर/, search: 'face', model: /(^|[^a-z])face(?!book)|retinaface/, tasks: LABELS },
   { name: 'helmets', goal: /helmet|hard ?hat|safety gear|\bppe\b|हेलमेट|हेल्मेट/, search: 'helmet', model: /helmet|hard-?hat|\bppe\b/, tasks: LABELS },
   { name: 'people', goal: /\b(people|persons?|pedestrian|workers|crowd|visitors)\b|(^|\s)लोग|(^|\s)लोक(ां|\s|$)|व्यक्ति|मजदूर|कामगार/, search: 'person', model: /\bperson\b|people|pedestrian|crowd/, tasks: ['image-detect'] },
@@ -40,7 +42,7 @@ export const SUBJECTS = [
   { name: 'food', goal: /\bfood|\bdish(es)?\b|\bmeals?\b|खाद्य|व्यंजन/, search: 'food', model: /food/, tasks: LABELS },
   { name: 'skin', goal: /\bskin\b|\bmole\b|acne|त्वचा|त्वचे/, search: 'skin', model: /skin|melanoma|acne/, tasks: LABELS },
   { name: 'X-rays', goal: /x-? ?rays?\b|एक्स ?-?रे/, search: 'xray', model: /x-?ray/, tasks: LABELS },
-  { name: 'defects', goal: /defect|crack|scratch|faulty|खराबी|दरार|दोष/, search: 'defect', model: /defect|crack/, tasks: LABELS },
+  { name: 'defects', goal: /defect|crack|scratch|dent|rust|damage|faulty|खराबी|दरार|दोष/, search: 'defect', model: /defect|crack/, tasks: LABELS },
   { name: 'tables', goal: /\btables?\b|spreadsheet/, search: 'table', model: /table-|-table/, tasks: ['image-detect'] },
   { name: 'waste', goal: /\bwaste\b|garbage|recycl|\btrash\b/, search: 'waste', model: /waste|garbage|trash/, tasks: LABELS },
   { name: 'code', goal: /\bcod(e|ing)\b|python|javascript|\bsql\b|\bbugs?\b|programm|script\b/, search: 'coder', model: /cod(er|ing)\b|\bcode\b|codestral|starcoder/, tasks: ['write'] },
@@ -49,7 +51,7 @@ export const SUBJECTS = [
 // Narrow purposes that a model's name gives away. They count against a model unless the goal asks for them.
 const NARROW = [/smart-turn|silero|[-_]vad\b/, /depth|vggt|\/da3|\/pi3|map-anything|[dm][ua]st3r/, /sentiment|sst-?2|emotion/, /spam|phish/, /deid|de-identif|[-_]pii/, /usernames?/, /toxic|hate-?speech/, /prompt-injection|jailbreak/, /punctuat|\bsat-/, /table-transformer/, /language-detection|langdetect/,
   /bird/, /\bfish/, /food/, /skin|xray|x-ray|medical|clinical|tumou?r|disease/, /helmet|license-plate/, /ai-(generated-)?(text|image).*detect|deepfake/, /age-gender|gender|\bage\b/, /resume/, /finan|fin(bert|twit)|stock/, /clothes|fashion/,
-  /crypto/, /genomic|pharma|protein|oncolog|cancer|chemical/, /llmlingua/];
+  /crypto/, /aesthetic/, /genomic|pharma|protein|oncolog|cancer|chemical/, /llmlingua/];
 
 export function findSubjects(goal, taskId) {
   const text = String(goal ?? '').normalize('NFC').toLowerCase();
