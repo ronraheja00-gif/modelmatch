@@ -84,9 +84,11 @@ export function waysToRun(m, file, goal = {}) {
     const spoken = m.details?.type === 'whisper' && m.cardData?.language?.length !== 1 && typeof m.cardData?.language !== 'string' && !/\.en$/.test(m.id) && goal.language ? `, generate_kwargs={"language": "${goal.language.toLowerCase()}"}` : '';
     // These hear 30 seconds at a time. Without this, Whisper stops with an error on anything longer and the others run out of memory.
     const long = m.pipeline_tag === 'automatic-speech-recognition' && (m.details?.type === 'whisper' || m.info.auto_model === 'AutoModelForCTC') ? ', chunk_length_s=30' : '';
+    // Measured on 26 December 2026: whisper-large-v3-turbo and distil-large-v3, both kept in 16 bits, took half the time in 32 bits on the same kind of processor.
+    const slow = m.details?.type === 'whisper' && m.safetensors?.parameters?.F16 && !m.safetensors.parameters.F32 ? 'Without a graphics card, add dtype="float32" after the model name. It was about twice as fast in our trial, but takes twice the memory.' : '';
     // MusicGen makes 30 seconds unless told otherwise, which takes minutes without a graphics card. 256 steps are about five seconds.
     const short = m.details?.type === 'musicgen' ? ', generate_kwargs={"max_new_tokens": 256}' : '';
-    ways.push({ name: 'Python', setup: `pip install ${['transformers torch', example.packages].filter(Boolean).join(' ')}`, about: example.needs,
+    ways.push({ name: 'Python', setup: `pip install ${['transformers torch', example.packages].filter(Boolean).join(' ')}`, about: [example.needs, slow].filter(Boolean).join(' '),
       code: `${example.first ?? ''}from transformers import pipeline\n\nmodel = pipeline("${m.pipeline_tag}", model="${m.id}")${example.code ? `\n${example.code.replace('mp3")', `mp3"${long}${spoken})`).replace('text")\nsound', `text"${short})\nsound`)}` : ''}` });
   }
   if (!custom && FAMILY_TASKS[m.library_name] && FAMILY_TASKS[m.library_name] === m.pipeline_tag) ways.push({ name: 'Python', ...FAMILIES[m.library_name](m.id) });

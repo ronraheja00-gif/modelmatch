@@ -4,7 +4,6 @@ Most useful first. Finished items move to PROGRESS.md.
 
 ## Next
 
-1. Publish the speech and picture results, and the older translation models, once their workflows finish.
 
 ## Rules
 

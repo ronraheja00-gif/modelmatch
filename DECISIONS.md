@@ -59,3 +59,4 @@
 57. **Hinglish does not mean Hindi output, except for speech.** Someone who types Hinglish may want English text, but the voices they record are most likely Hindi.
 58. **A short name shared by several models is never guessed.** When models are compared by name, the page asks which one is meant.
 59. **Speech models are also tested on one long recording.** All sentences are joined into about 50 seconds, because some models that do well on single sentences lose most of a longer one.
+60. **A fault we see ourselves is said on the card.** `public/lib/problems.js` holds only what a run on GitHub showed, with its date.

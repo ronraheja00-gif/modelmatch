@@ -600,6 +600,11 @@ test('a model that loses a long recording is marked down and says so', () => {
   assert.match(picks[1].cautions.join(), /only 2 of the same 12 sentences/);
   assert.doesNotMatch(picks[0].cautions.join(), /longer recording/, 'one lost sentence is not worth a warning');
 });
+test('16-bit speech models get a tip for computers without a graphics card', () => {
+  const about = (parameters) => waysToRun({ id: 'a/whisper', library_name: 'transformers', pipeline_tag: 'automatic-speech-recognition', info: { auto_model: 'X' }, safetensors: { parameters }, details: { type: 'whisper', siblings: [] } }, null, {})[0].about;
+  assert.match(about({ F16: 8e8 }), /float32.*twice the memory/);
+  assert.doesNotMatch(about({ F32: 8e8 }), /float32/);
+});
 test('steps that failed on real models are not shown', () => {
   const steps = (m) => waysToRun({ info: { auto_model: 'AutoModelForSequenceClassification' }, details: { siblings: [], ...m.details }, id: 'a/m', library_name: 'transformers', ...m }, null, {});
   assert.deepEqual(steps({ pipeline_tag: 'text-to-speech', details: { type: 'speecht5', siblings: [] } }), [], 'needs a voice that pipeline() does not give');
