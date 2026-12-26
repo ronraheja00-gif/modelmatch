@@ -7,6 +7,12 @@ on:
       kinds:
         description: What to time, as a list.
         default: '["speech", "pictures", "writing"]'
+      only:
+        description: To look into a few models, their names with spaces between. Not published.
+        default: ''
+      dtype:
+        description: For a trial of speech models, such as float32. Not published.
+        default: ''
 
 permissions:
   contents: read
@@ -42,3 +48,6 @@ jobs:
       - if: matrix.kind != 'speech'
         run: docker pull -q ghcr.io/ggml-org/llama.cpp:server
       - run: node evals/time.mjs "${{ matrix.kind }}"
+        env:
+          ONLY: ${{ inputs.only }}
+          DTYPE: ${{ inputs.dtype }}

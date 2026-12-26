@@ -1,5 +1,5 @@
 """Plays our recordings to one speech-to-text model. Usage: python speech.py questions.json models.json audio-folder repo
-Prints what it wrote. The marking is done by evals/collect-marked.mjs. FIELDS limits the run, such as "marathi speech". With TIME_ONLY=1 it only measures speed, for evals/time.mjs."""
+Prints what it wrote. The marking is done by evals/collect-marked.mjs. FIELDS limits the run, such as "marathi speech". DTYPE, such as float32, changes how numbers are kept in memory. With TIME_ONLY=1 it only measures speed, for evals/time.mjs."""
 import datetime, json, os, subprocess, sys, time
 from huggingface_hub import HfApi, snapshot_download
 
@@ -28,7 +28,7 @@ elif m['kind'] == 'qwen':
         return processor.decode(ids, return_format='transcription_only')[0]
 else:
     from transformers import pipeline
-    pipe = pipeline('automatic-speech-recognition', model=repo, revision=revision, device='cpu', trust_remote_code=False)
+    pipe = pipeline('automatic-speech-recognition', model=repo, revision=revision, device='cpu', trust_remote_code=False, **({'dtype': os.environ['DTYPE']} if os.environ.get('DTYPE') else {}))
     if m['kind'] == 'whisper':
         # Some older copies hold settings that clash with choosing a language.
         pipe.model.generation_config.forced_decoder_ids = None
@@ -51,7 +51,7 @@ if os.environ.get('TIME_ONLY'):
         start = time.monotonic()
         text = hear('long.wav', mine[0])
         times.append(time.monotonic() - start)
-    print(text)
+    print('Heard:', text, file=sys.stderr, flush=True)
     print('TIME ' + json.dumps({'repo': repo, 'audio': 28, 'seconds': round(sorted(times)[1], 1)}), flush=True)
     sys.exit()
 

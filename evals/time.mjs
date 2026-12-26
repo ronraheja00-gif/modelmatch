@@ -8,7 +8,8 @@ import { PROMPTS } from '../public/evals/prompts.js';
 
 const kind = process.argv[2];
 const list = { speech: 'speech-models', pictures: 'picture-models', writing: 'models' }[kind];
-const models = JSON.parse(await readFile(new URL(`${list}.json`, import.meta.url), 'utf8'));
+const only = process.env.ONLY?.split(' ').filter(Boolean) ?? [];
+const models = JSON.parse(await readFile(new URL(`${list}.json`, import.meta.url), 'utf8')).filter((m) => !only.length || only.includes(m.repo));
 const cpu = /model name\s*: (.+)/.exec(await readFile('/proc/cpuinfo', 'utf8'))?.[1] ?? null;
 const run = (cmd, args, options = {}) => execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'inherit'], timeout: 900000, maxBuffer: 1e8, ...options }).toString();
 const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1];
@@ -53,4 +54,5 @@ for (const m of models) {
   if (kind === 'speech') await rm(`${process.env.HOME}/.cache/huggingface/hub`, { recursive: true, force: true });
   else { try { run('docker', ['rm', '-f', 'timed']); } catch { /* It never started. */ } await rm('/tmp/timed', { recursive: true, force: true }); }
 }
-console.log(`SPEEDS ${JSON.stringify({ kind, cpu, date: new Date().toISOString().slice(0, 10), times })}`);
+// Only a full run can be published, because speeds from two computers cannot be compared.
+console.log(`${only.length || process.env.DTYPE ? 'TRIAL' : 'SPEEDS'} ${JSON.stringify({ kind, cpu, date: new Date().toISOString().slice(0, 10), times })}`);
