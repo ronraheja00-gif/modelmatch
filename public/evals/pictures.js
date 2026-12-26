@@ -9,7 +9,7 @@ export const PICTURES = {
     ['p-lowest', 'Read a chart', 'A bar chart of orders for five months', 'Which month had the fewest orders in this chart? Reply with the month only.', 'April', /\bapr(il)?\b/i, /january|february|march|\bmay\b/i],
     ['p-value', 'Read a value', 'A bar chart of orders for five months', 'How many orders were there in March, according to this chart? Reply with the number only.', '340', /\b340\b/],
     ['p-table', 'Read a table', 'A school timetable with three days and three periods', 'Which subject is taught on Wednesday at 11:00 in this timetable? Reply with the subject only.', 'Geography', /geography/i, /physics|english|maths|history|chemistry/i],
-    ['p-count', 'Count', 'Dark circles, light circles and squares scattered about', 'How many squares are in this picture? Reply with the number only.', '7', /\b(7|seven)\b/i],
+    ['p-count', 'Count', 'Blue and red circles and squares, scattered about', 'How many squares are in this picture? Reply with the number only.', '7', /\b(7|seven)\b/i],
     ['p-left', 'Tell left from right', 'A triangle, a star and a circle in a row', 'Which shape is directly to the left of the star? Reply with one word.', 'Triangle', /triangle/i, /circle/i],
     ['p-form', 'Read a ticked box', 'A form with three boxes, the second one ticked', 'Which delivery option is ticked on this form? Reply with the option only.', 'Next day', /next[- ]day/i, /standard|collect/i],
     ['p-clock', 'Read a clock', 'A clock face with two hands', 'What time does this clock show? Reply with the time only.', '4:35', /\b0?4[:.]3[456]\b|\b16[:.]35\b|twenty[- ]five to five/i],

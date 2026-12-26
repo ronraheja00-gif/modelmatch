@@ -113,6 +113,15 @@ export function translates(m, { from, to }, lists) {
   return 'unknown';
 }
 
+/** For models that make video or 3D: do they start from a picture, from words, or both? Null when the listing does not say. */
+function startsFrom(m) {
+  const has = (from) => m.pipeline_tag?.startsWith(`${from}-to-`) || (m.tags ?? []).some((t) => t.startsWith(`${from}-to-`) && /-(video|3d)$/.test(t));
+  const both = /(^|[-_.])ti2v/i.test(m.id);
+  const picture = both || has('image') || /(^|[-_.])i2v/i.test(m.id);
+  const words = both || has('text') || /(^|[-_.])t2v/i.test(m.id);
+  return picture && words ? 'both' : picture ? 'picture' : words ? 'words' : null;
+}
+
 function assess(m, brief) {
   const tags = m.tags ?? [];
   const licence = classifyLicence(m);
@@ -160,6 +169,13 @@ function assess(m, brief) {
     if (offTopic(m.id, brief.subjects, brief.profile.terms)) { score -= 22; cautions.push('Its name suggests it is made for a different purpose.'); }
     else if (brief.subjects.length) cautions.push(`Nothing in its listing mentions ${brief.subjects[0].name}. Check its page.`);
   }
+  if (['video-create', 'make-3d'].includes(brief.taskInfo.id)) {
+    const wants = /\b(photo|image|picture|drawing|sketch|scan)/i.test(brief.goal) ? 'picture' : 'words';
+    const from = startsFrom(m);
+    if (from === wants || from === 'both') { score += 6; if (wants === 'picture') reasons.push('It can start from a picture, as your goal needs.'); }
+    else if (from) { score -= 24; cautions.push(wants === 'picture' ? 'It is listed as starting from words, not from your picture.' : 'It is listed as starting from a picture, which you would need to supply.'); }
+  }
+  if (brief.taskInfo.id === 'image-edit' && /super-?res|upscal|esrgan|imagesr|[-_]sr([-_.]|$)/i.test(words) && !/upscal|enhanc|sharp|resol|clear|restor|improv|blur|quality|old|bigger|larger/i.test(brief.goal)) { score -= 20; cautions.push('It is listed for making pictures sharper or larger, not for changing what is in them.'); }
   // A test of the compressed copy we suggest counts, since that is the file people would run.
   const test = brief.tests ? findTest(m.id, brief.testField, brief.tests) ?? (needs.file ? findTest(needs.file.repo, brief.testField, brief.tests) : null) : null;
   if (brief.pair) {
@@ -276,7 +292,9 @@ export function recommend(answers, models, tests = []) {
   ranked.sort((a, b) => b.score - a.score || (b.facts.downloads ?? 0) - (a.facts.downloads ?? 0) || a.id.localeCompare(b.id));
   // The original of a compressed copy, as its page states. A model and its copy should not both take a place.
   const original = (id) => { const from = (unique.find((m) => m.id === id).tags ?? []).filter((t) => t.startsWith('base_model:quantized:')); return from.length === 1 ? from[0].slice(21) : id; };
-  const same = (a, b) => family(a.id) === family(b.id) || original(a.id) === original(b.id);
+  // Picture and video models are often republished as faster versions of the same one.
+  const kin = (id) => (['video-create', 'image-create', 'image-edit'].includes(brief.taskInfo.id) ? family(id).replace(/fast|turbo|lightning|distill(ed)?|fullattn|diffusers/g, '').replace(/^[-_.]+|[-_.]+$/g, '').replace(/[-_.]{2,}/g, '-') : family(id));
+  const same = (a, b) => kin(a.id) === kin(b.id) || original(a.id) === original(b.id);
   // First pass: one model per author, for a real choice. Second pass: fill any gaps.
   const chosen = [];
   for (const onePerAuthor of [true, false]) {
