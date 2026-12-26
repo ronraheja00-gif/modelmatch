@@ -33,3 +33,5 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Up to three saved models can be compared side by side.
 - Three new kinds of goal: make 3D models, tell speakers apart and find similar images. Goals about PDFs, floor plans, paintings and voices go to the right kind of model.
 - Each test result links to writing samples: a customer reply, a simple explanation and a Hindi product description.
+- Models that search by meaning (English and Hindi) and models that sort text have their own tests.
+- Sentiment models tied to another subject, such as financial tweets, no longer come up for hotel or shop reviews.

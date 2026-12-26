@@ -46,6 +46,11 @@ export function findSubjects(goal, taskId) {
   const text = String(goal ?? '').toLowerCase();
   return SUBJECTS.filter((s) => s.tasks.includes(taskId) && s.goal.test(text)).slice(0, 2);
 }
+/** True when a model on the right subject is also tied to another, such as sentiment in financial tweets. */
+export function alsoAbout(id, subjects, terms) {
+  const rest = subjects.reduce((name, s) => name.replace(new RegExp(s.model, 'g'), ''), id.toLowerCase());
+  return !terms.some((t) => t && rest.includes(t)) && NARROW.some((re) => re.test(rest));
+}
 /** True when a model is built for a narrow purpose that neither the goal nor the field mentions. */
 export function offTopic(id, subjects, terms) {
   const name = id.toLowerCase();

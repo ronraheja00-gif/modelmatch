@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { SORTING } from '../public/evals/sorting.js';
 import { SEARCH } from '../public/evals/search.js';
 import { PROMPTS } from '../public/evals/prompts.js';
 import { detectTask, detectLanguage, detectPair, TASKS } from '../public/lib/tasks.js';
@@ -300,10 +301,27 @@ test('search models have their own test, in English and Hindi', () => {
   assert.equal(recommend(answers({ field: 'Cooking' }), [model({ id: 'a/finder' })], tests).picks[0].test, null, 'a search test says nothing about writing');
   for (const [field, set] of Object.entries(SEARCH)) assert.equal(new Set(set.flatMap((q) => [q.right, q.miss])).size, 24, field);
 });
+test('the sorting tests are used only for the kind of text they hold', () => {
+  const m = [model({ id: 'a/sorter', pipeline_tag: 'zero-shot-classification' })];
+  const field = (goal, o) => recommend(answers({ goal, ...o }), m).testField;
+  assert.equal(field('Sort support tickets by topic'), 'sorting');
+  assert.equal(field('Sort reviews as positive or negative'), 'sentiment');
+  assert.equal(field('Detect spam emails'), null);
+  assert.equal(field('Analyse sentiment', { field: 'Finance' }), null);
+  assert.equal(field('Sort Marathi reviews'), null);
+  assert.equal(field('Search Tamil documents'), null);
+  for (const s of Object.values(SORTING)) for (const q of s.questions) assert.ok(s.labels.includes(q.right), q.id);
+});
+test('a sentiment model for financial tweets is not the first choice for hotel reviews', () => {
+  const ids = ['a/FinTwitBERT-sentiment', 'a/plain-sentiment'];
+  const top = (field) => recommend(answers({ field, goal: 'Sort reviews as good or bad' }), ids.map((id, i) => model({ id, pipeline_tag: 'text-classification', downloads: 9000 - i }))).picks.map((p) => p.id);
+  assert.equal(top('Hotel')[0], 'a/plain-sentiment');
+  assert.equal(top('Finance')[0], 'a/FinTwitBERT-sentiment');
+});
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',
     'Turn PDFs into text': 'image-read', 'Describe paintings': 'image-read', 'Track players in video': 'image-detect', 'Turn sketches into images': 'image-edit', 'Create character voices': 'text-to-speech',
-    'Create an image of a voice actor': 'image-create', 'Turn photos into videos': 'video-create', 'Extract names from PDFs': 'extract' })) assert.equal(detectTask(goal).task.id, id, goal);
+    'Create an image of a voice actor': 'image-create', 'Turn photos into videos': 'video-create', 'Extract names from PDFs': 'extract', 'Read X-rays': 'image-classify', 'Count push-ups in video': 'image-detect', 'Flag angry reviews': 'classify' })) assert.equal(detectTask(goal).task.id, id, goal);
 });
 test('steps to run a model', () => {
   const file = { repo: 'a/m-GGUF', name: 'm-Q4_K_M.gguf', quant: 'Q4_K_M', common: true };

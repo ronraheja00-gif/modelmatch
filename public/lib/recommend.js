@@ -1,7 +1,7 @@
 import { classifyLicence } from './licence.js';
 import { modelNeeds, estimateFit } from './hardware.js';
 import { detectLanguage, detectPair, detectTask, languageName, taskById, CHAT, TASKS } from './tasks.js';
-import { findSubjects, offTopic } from './subjects.js';
+import { findSubjects, offTopic, alsoAbout } from './subjects.js';
 import { resolveField } from './profiles.js';
 import { family } from './names.js';
 import { waysToRun } from './run.js';
@@ -37,7 +37,7 @@ const GENERAL = new Set(['about', 'answer', 'customer', 'create', 'describe', 'd
   'photo', 'picture', 'question', 'search', 'short', 'small', 'student', 'their', 'these', 'those', 'using', 'weekly', 'daily', 'write', 'classify', 'find', 'from', 'into', 'long', 'make', 'sort', 'text', 'that', 'this', 'with', 'work']);
 export const goalWords = (goal) => [...new Set((goal.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((w) => w.replace(/([^s])s$/, '$1')))].filter((w) => !GENERAL.has(w));
 
-// Our own tests cover written answers, and search by meaning.
+// Our own tests cover written answers, search by meaning, and sorting text.
 const WRITING_TASKS = new Set(['write', 'summarise']);
 const TESTED_FIELDS = ['law', 'education', 'retail', 'healthcare', 'finance', 'software'];
 /**
@@ -46,9 +46,17 @@ const TESTED_FIELDS = ['law', 'education', 'retail', 'healthcare', 'finance', 's
  */
 export function testField(brief, tests = []) {
   const ready = (f) => !tests.length || tests.some((t) => t.fields[f]);
+  const language = brief.language?.code;
   if (brief.taskInfo.id === 'search') {
-    const field = brief.language?.code === 'hi' ? 'hindi search' : 'search';
-    return ready(field) ? field : null;
+    // A test in another language says little, so there is none for the rest.
+    const field = !language ? 'search' : language === 'hi' ? 'hindi search' : null;
+    return field && ready(field) ? field : null;
+  }
+  if (brief.taskInfo.id === 'classify') {
+    // Our texts are shop reviews and customer messages. They say little about finance, spam and other subjects.
+    const names = brief.subjects.map((s) => s.name).join();
+    const field = language || brief.profile.id === 'finance' ? null : { sentiment: 'sentiment', '': 'sorting' }[names];
+    return field && ready(field) ? field : null;
   }
   if (!WRITING_TASKS.has(brief.taskInfo.id)) return null;
   if (brief.language?.code === 'hi' && ready('hindi')) return 'hindi';
@@ -121,6 +129,7 @@ function assess(m, brief) {
     // Models with fixed labels are only useful if they know the subject, so it counts for more there.
     score += (FIXED_LABELS.has(brief.taskInfo.id) ? 26 : 12) * (0.4 + 0.6 * trackRecord);
     reasons.push(`Its name or tags suggest it is made for ${subject.name}.`);
+    if (brief.taskInfo.id === 'classify' && alsoAbout(m.id, brief.subjects, brief.profile.terms)) { score -= 14; cautions.push('Its name suggests it was made for a narrower subject than yours.'); }
   } else if (zeroShot) {
     score += offTopic(m.id, brief.subjects, brief.profile.terms) ? 0 : 16;
     reasons.push(m.pipeline_tag === 'zero-shot-object-detection' ? 'You can name the objects it should look for.' : 'You can give it your own labels.');

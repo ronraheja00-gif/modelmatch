@@ -40,12 +40,16 @@ ModelMatch runs real models and asks each the same 84 questions, 12 for each of 
 
 - Questions and marking: `public/evals/questions.js`
 - Models to test: `evals/models.json`
+Models that search by meaning get 12 questions in English and 12 in Hindi, each compared with 24 passages. Models that sort text get 12 reviews to mark as positive or negative, and those that accept any labels also sort 12 customer messages into six groups.
+
 - Writing tasks: `public/evals/prompts.js`
 - Results the site shows: `public/evals/results.json` and `public/evals/samples.json`
 
 To test another model, add its Hugging Face repository and GGUF file to `evals/models.json` and push. The **Test AI models** workflow downloads each model and runs it with llama.cpp on GitHub's computers, which is free for public repositories. When it finishes, save each job's log and join them with `node evals/collect.mjs <log files>`, giving the logs of every model you want to keep. Read the replies marked wrong before publishing, in case the marking is at fault.
 
 **Sample AI models** does the same for the writing tasks. Join its logs with `node evals/collect-samples.mjs <log files>`.
+
+**Test search models** and **Test sorting models** run the models in `evals/search-models.json` and `evals/sorting-models.json` whenever those lists or their questions change. Save the job's log and run `node evals/collect-python.mjs search <log file>`, or `sorting`. They never run code from a model's own repository, so a few models cannot be tested.
 
 **Check the run steps** follows the site's own instructions for Ollama, llama.cpp and Python on small real models, whenever those instructions change.
 
@@ -76,7 +80,7 @@ Laptop estimates are rules of thumb, and licence summaries are not legal advice.
 
 - The design does not follow the reference screenshots, because both files were completely blank. It follows a later written brief: mostly black, high contrast, technical.
 - Testing is small: 12 short questions a field, asked once, for a handful of models. It covers basic skills, not professional judgement, and a difference of one or two answers means little.
-- Tests cover written answers only. Other tasks, such as search, speech or pictures, are not tested.
+- Tests cover writing, search by meaning and sorting text. Speech, pictures, translation and other tasks are not tested.
 - Your own question is not tested live. That would need a paid server, or running the model on your computer.
 - The questions are public, so future models could have seen them.
 - Copying new test results into the site is a manual step.

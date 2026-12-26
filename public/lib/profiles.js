@@ -16,7 +16,7 @@ export const PROFILES = [
     examples: ['Summarise patient notes', 'Transcribe dictated notes', 'Draft letters to patients'],
     caution: 'Do not use a model alone for diagnosis or treatment decisions. Protect patient records.' },
   { id: 'finance', label: 'Finance', aliases: ['financ', 'bank', 'account', 'invest', 'insur', 'bookkeep', 'audit', 'tax\\b'],
-    terms: ['finance', 'financial'],
+    terms: ['finance', 'financial', 'finbert', 'fintwit'],
     examples: ['Read invoices and receipts', 'Sort transactions by type', 'Summarise financial reports'],
     caution: 'Check every figure. Do not use a model alone for credit or investment decisions.' },
   { id: 'software', label: 'Software', aliases: ['software', 'developer', 'programm', 'coding', 'web dev', 'it\\b', 'devops', 'engineering team'],
