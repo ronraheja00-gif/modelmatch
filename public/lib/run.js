@@ -7,8 +7,8 @@ const PIPELINES = new Set(['any-to-any', 'audio-classification', 'automatic-spee
 
 // What to write after loading a model with pipeline(), for each kind of task, and what else must be installed.
 // .github/workflows/check-commands.yml runs every one of these on a small real model.
-const WITH_PICTURES = { packages: 'torchvision pillow', needs: 'Put your picture in the same folder as this file.' };
-const WITH_SOUND = { needs: 'You also need ffmpeg. Put your recording in the same folder as this file.' };
+const WITH_PICTURES = { packages: 'torchvision pillow', needs: 'Your picture goes in that folder too.' };
+const WITH_SOUND = { needs: 'Your recording goes in that folder too. You also need the free program ffmpeg.' };
 const SAVES_SOUND = { packages: 'soundfile', code: 'sound = model("Your text")\nsoundfile.write("sound.wav", sound["audio"].squeeze(), sound["sampling_rate"])', first: 'import soundfile\n' };
 const LABELS = 'candidate_labels=["first label", "second label"]';
 const EXAMPLES = {
@@ -29,11 +29,11 @@ const EXAMPLES = {
 
 // Small libraries made for one family of models. The steps follow the examples on the models' own pages.
 const FAMILIES = {
-  'chronos-forecasting': (id) => ({ about: 'Install with: pip install chronos-forecasting\nReplace the numbers with your own, oldest first. It prints the next three.',
+  'chronos-forecasting': (id) => ({ setup: 'pip install chronos-forecasting', about: 'Replace the numbers with your own, oldest first. It prints the next three.',
     code: `from chronos import BaseChronosPipeline\nimport torch\n\nmodel = BaseChronosPipeline.from_pretrained("${id}")\npast = [torch.tensor([12.0, 15.0, 14.0, 18.0, 17.0, 21.0, 20.0, 24.0])]\nranges, likely = model.predict_quantiles(past, prediction_length=3)\nprint(likely[0])` }),
-  gliner: (id) => ({ about: 'Install with: pip install gliner protobuf\nThe labels are what to look for. Use your own words.',
+  gliner: (id) => ({ setup: 'pip install gliner protobuf', about: 'The labels are what to look for. Use your own words.',
     code: `from gliner import GLiNER\n\nmodel = GLiNER.from_pretrained("${id}")\nfound = model.predict_entities("Priya paid 500 rupees in Pune", ["person", "price", "city"])\nfor item in found:\n    print(item["label"], item["text"])` }),
-  gliner2: (id) => ({ about: 'Install with: pip install "gliner2[local]" protobuf sentencepiece\nThe labels are what to look for. Use your own words.',
+  gliner2: (id) => ({ setup: 'pip install "gliner2[local]" protobuf sentencepiece', about: 'The labels are what to look for. Use your own words.',
     code: `from gliner2 import GLiNER2\n\nmodel = GLiNER2.from_pretrained("${id}")\nprint(model.extract_entities("Priya paid 500 rupees in Pune", ["person", "price", "city"]))` }),
 };
 const FAMILY_TASKS = { 'chronos-forecasting': 'time-series-forecasting', gliner: 'token-classification', gliner2: 'token-classification' };
@@ -57,24 +57,24 @@ export function waysToRun(m, file, goal = {}) {
   if (file) return ways;
   const custom = (m.tags ?? []).includes('custom_code') || m.info?.custom_class;
   if (m.library_name === 'sentence-transformers' && !custom) {
-    ways.push({ name: 'Python', about: 'Install with: pip install sentence-transformers', code: `from sentence_transformers import SentenceTransformer\n\nmodel = SentenceTransformer("${m.id}")\nprint(model.encode(["Your text"]))` });
+    ways.push({ name: 'Python', setup: 'pip install sentence-transformers', code: `from sentence_transformers import SentenceTransformer\n\nmodel = SentenceTransformer("${m.id}")\nprint(model.encode(["Your text"]))` });
   } else if (m.library_name === 'transformers' && m.info?.auto_model && !custom && PIPELINES.has(m.pipeline_tag)) {
     const example = EXAMPLES[m.pipeline_tag] ?? {};
     // Whisper guesses the language from the first seconds, so it is better told.
     const spoken = m.details?.type === 'whisper' && !/\.en$/.test(m.id) && goal.language ? `, generate_kwargs={"language": "${goal.language.toLowerCase()}"}` : '';
     // MusicGen makes 30 seconds unless told otherwise, which takes minutes without a graphics card. 256 steps are about five seconds.
     const short = m.details?.type === 'musicgen' ? ', generate_kwargs={"max_new_tokens": 256}' : '';
-    ways.push({ name: 'Python', about: [`Install with: pip install ${['transformers torch', example.packages].filter(Boolean).join(' ')}`, example.needs].filter(Boolean).join('\n'),
+    ways.push({ name: 'Python', setup: `pip install ${['transformers torch', example.packages].filter(Boolean).join(' ')}`, about: example.needs,
       code: `${example.first ?? ''}from transformers import pipeline\n\nmodel = pipeline("${m.pipeline_tag}", model="${m.id}")${example.code ? `\n${example.code.replace('mp3")', `mp3"${spoken})`).replace('text")\nsound', `text"${short})\nsound`)}` : ''}` });
   }
   if (!custom && FAMILY_TASKS[m.library_name] && FAMILY_TASKS[m.library_name] === m.pipeline_tag) ways.push({ name: 'Python', ...FAMILIES[m.library_name](m.id) });
   // MADLAD models are told the language to translate to with a code before the text.
   if (/^google\/madlad400-\w+-mt$/.test(m.id) && goal.to) {
-    ways.push({ name: 'Python', about: 'Install with: pip install transformers torch sentencepiece', code: `from transformers import AutoModelForSeq2SeqLM, AutoTokenizer\n\nname = "${m.id}"\ntokenizer = AutoTokenizer.from_pretrained(name)\nmodel = AutoModelForSeq2SeqLM.from_pretrained(name, dtype="bfloat16")\nwords = tokenizer("<2${goal.to}> Your text", return_tensors="pt")\nprint(tokenizer.decode(model.generate(**words, max_new_tokens=200)[0], skip_special_tokens=True))` });
+    ways.push({ name: 'Python', setup: 'pip install transformers torch sentencepiece', code: `from transformers import AutoModelForSeq2SeqLM, AutoTokenizer\n\nname = "${m.id}"\ntokenizer = AutoTokenizer.from_pretrained(name)\nmodel = AutoModelForSeq2SeqLM.from_pretrained(name, dtype="bfloat16")\nwords = tokenizer("<2${goal.to}> Your text", return_tensors="pt")\nprint(tokenizer.decode(model.generate(**words, max_new_tokens=200)[0], skip_special_tokens=True))` });
   }
   // One translation direction per model, so nothing needs choosing. The others need language codes that differ from model to model.
   if (m.pipeline_tag === 'translation' && !custom && m.details?.type === 'marian' && !/-mul-/.test(m.id) && m.details.siblings.some((f) => f.rfilename === 'model.safetensors')) {
-    ways.push({ name: 'Python', about: 'Install with: pip install transformers torch sentencepiece sacremoses', code: `from transformers import AutoModelForSeq2SeqLM, AutoTokenizer\n\nname = "${m.id}"\ntokenizer = AutoTokenizer.from_pretrained(name)\nmodel = AutoModelForSeq2SeqLM.from_pretrained(name)\nwords = tokenizer("Your text", return_tensors="pt")\nprint(tokenizer.decode(model.generate(**words)[0], skip_special_tokens=True))` });
+    ways.push({ name: 'Python', setup: 'pip install transformers torch sentencepiece sacremoses', code: `from transformers import AutoModelForSeq2SeqLM, AutoTokenizer\n\nname = "${m.id}"\ntokenizer = AutoTokenizer.from_pretrained(name)\nmodel = AutoModelForSeq2SeqLM.from_pretrained(name)\nwords = tokenizer("Your text", return_tensors="pt")\nprint(tokenizer.decode(model.generate(**words)[0], skip_special_tokens=True))` });
   }
-  return ways;
+  return ways.map((w) => (w.setup ? { ...w, install: 'https://www.python.org/downloads/', about: ['Save this as run.py. Then type python run.py in a terminal in the same folder.', w.about].filter(Boolean).join(' ') } : w));
 }

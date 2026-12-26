@@ -15,4 +15,4 @@ const { file } = modelNeeds({ ...m, details }, CHAT.includes(m.pipeline_tag), { 
 const way = waysToRun({ ...m, details, info: details.info }, file, goal).find((w) => w.name === name);
 if (!way) throw new Error(`No ${name} steps for ${id}`);
 // "install" prints what the site says to install, so that is tested too.
-console.log(process.env.INSTALL ? /pip install .+/.exec(way.about)[0] : way.code);
+console.log(process.env.INSTALL ? way.setup : way.code);

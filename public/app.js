@@ -325,6 +325,17 @@ async function showAnswers(name, test, field) {
   openDialog('answers');
 }
 /** Opens the dialog with the ways to run one model. Null while its file list is unknown. */
+/** Something to copy, with its button. */
+function codeBox(text, ariaLabel) {
+  const copy = el('button', { type: 'button', className: 'light', textContent: 'Copy', ariaLabel });
+  const code = el('pre', { tabIndex: 0 }, el('code', { textContent: text }));
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(code); copy.textContent = 'Selected'; }
+    setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
+  };
+  return el('div', { className: 'code' }, code, copy);
+}
 function howTo(name, m) {
   if (!m.run) return null;
   const b = el('button', { type: 'button', className: 'quiet see', textContent: 'How to run it', ariaLabel: `How to run ${name}` });
@@ -335,17 +346,10 @@ function howTo(name, m) {
       file ? `${file.repo === m.id ? '' : `This uses a compressed copy by ${file.repo.split('/')[0]}. `}The ${file.quant ?? 'compressed'} file is ${file.gb} GB to download.` : '',
       m.gated ? 'First sign in on Hugging Face and accept the model’s terms.' : '',
       m.run.length ? `${m.run.length > 1 ? 'Pick one of these. ' : ''}These steps follow Hugging Face’s guides. We have not tried them on a laptop like yours.` : 'We have no reliable steps for this kind of model. Its page on Hugging Face explains how to run it.'].filter(Boolean).join(' ');
-    $('run-list').replaceChildren(...m.run.map((w) => {
-      const copy = el('button', { type: 'button', className: 'light', textContent: 'Copy', ariaLabel: `Copy for ${w.name}` });
-      const code = el('pre', { tabIndex: 0 }, el('code', { textContent: w.code }));
-      copy.onclick = async () => {
-        try { await navigator.clipboard.writeText(w.code); copy.textContent = 'Copied'; }
-        catch { getSelection().selectAllChildren(code); copy.textContent = 'Selected'; }
-        setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
-      };
-      return el('li', {}, el('h3', { textContent: w.name }), el('p', { className: 'lines', textContent: w.about }),
-        w.install ? el('p', {}, el('a', { href: w.install, target: '_blank', rel: 'noopener noreferrer', textContent: `Get ${w.name}` })) : null, el('div', { className: 'code' }, code, copy));
-    }));
+    $('run-list').replaceChildren(...m.run.map((w) => el('li', {}, el('h3', { textContent: w.name }),
+      w.install ? el('p', {}, el('a', { href: w.install, target: '_blank', rel: 'noopener noreferrer', textContent: `Get ${w.name}` })) : null,
+      ...(w.setup ? [el('p', { textContent: 'Install what it needs, in a terminal.' }), codeBox(w.setup, 'Copy the install line')] : []),
+      el('p', { textContent: w.about }), codeBox(w.code, `Copy for ${w.name}`))));
     $('run-page').href = m.url;
     openDialog('run');
   };

@@ -58,3 +58,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - The score table can show only the models that suit a laptop with 8, 16, 32 or 64 GB of memory. A nearly full bar no longer looks full.
 - The Python steps now show how to use the model, not only how to load it, and the terminal steps say how to add a picture. GitHub runs each kind on a small real model.
 - Forecasting models (Chronos), models that find names and details (GLiNER) and MADLAD translation models now come with steps to run them.
+- Python steps have a line to copy for installing, and say where to save and how to start the program. On phones the code uses the full width.
