@@ -55,3 +55,4 @@
 53. **Sizes of tested models are saved in a file.** `sizes.json` comes from the real files, so the score table needs no requests to Hugging Face. A unit test fails if a tested model has no size.
 54. **Every kind of run step is tried on a real model.** "Check the run steps" installs exactly what the site says and runs the step as shown, for 11 kinds of Python task, pictures and chat.
 55. **Marathi recordings were made twice.** Four models misheard the same words in the first set, so the voice was unclear, not the models. A voice trained on Marathi fixed that. The first set was never published.
+56. **Marathi and Hindi are told apart by letters and endings.** ळ, आणि, आहे and endings such as च्या or मध्ये mean Marathi. A goal about pictures, sounds or numbers does not ask for a language unless it names one.

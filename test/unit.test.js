@@ -107,6 +107,18 @@ test('goals in Hindi and Hinglish', () => {
     assert.deepEqual([detectTask(goal).task.id, detectTask(goal).sure], [id, true], goal);
   assert.equal(detectLanguage('ग्राहकों के सवालों के जवाब').code, 'hi');
 });
+test('goals in Marathi', () => {
+  for (const [goal, id] of Object.entries({ 'कागदपत्रांमध्ये शोधा': 'search', 'साडीचे वर्णन लिहा': 'write', 'बिलाचा फोटो वाचा': 'image-read', 'मुलाखतीचे रेकॉर्डिंग मजकुरात बदला': 'speech-to-text', 'दुकानाचा लोगो बनवा': 'image-create',
+    'पुढच्या महिन्याच्या विक्रीचा अंदाज': 'forecast', 'पिकाचा फोटो पाहून रोग ओळखा': 'image-classify', 'अर्जातून नावे काढा': 'extract', 'धडा वाचून दाखवा': 'text-to-speech' }))
+    assert.deepEqual([detectTask(goal).task.id, detectTask(goal).sure, detectLanguage(goal).code], [id, true, 'mr'], goal);
+  for (const goal of ['बगीचा कैसे सजाएँ', 'नीचे दी गई सूची', 'मुझे कहानी लिखवा दो', 'यह दवा क्या है']) assert.equal(detectLanguage(goal).code, 'hi', goal);
+  assert.deepEqual([detectPair('इंग्रजीतून मराठीत भाषांतर'), detectPair('मराठीतून इंग्रजीत भाषांतर करा')], [{ from: 'en', to: 'mr' }, { from: 'mr', to: 'en' }]);
+});
+test('typing in Hindi does not limit models that work with pictures', () => {
+  const m = [model({ id: 'a/draws', pipeline_tag: 'text-to-image' })];
+  assert.doesNotMatch(recommend(answers({ goal: 'दुकान का लोगो बनाना है' }), m).picks[0].cautions.join(), /Hindi support/);
+  assert.match(recommend(answers({ goal: 'ग्राहकों को पत्र लिखना' }), [model()]).picks[0].cautions.join(), /Hindi support is unknown/);
+});
 test('more kinds of task', () => {
   for (const [goal, id] of Object.entries({ 'Detect helmets on workers': 'image-detect', 'Identify plant disease from photos': 'image-classify', 'Make short videos from text': 'video-create',
     'Generate background music': 'music', 'Remove noise from audio': 'audio-clean', 'Remove background from product photos': 'background', 'Restore old photos': 'image-edit', 'Detect pneumonia in x-rays': 'image-classify', 'Predict delivery times': 'table-predict',
@@ -310,6 +322,10 @@ test('search models have their own test, in English and Hindi', () => {
   tests[0].fields['marathi search'] = ids.map((id) => ({ id, reply: '', correct: true }));
   assert.equal(find('Search Marathi documents').testField, 'marathi search');
   assert.equal(find('Search Tamil documents').testField, null);
+  const shown = find('Search Marathi documents').picks[0];
+  assert.doesNotMatch(shown.cautions.join(), /support is unknown/, 'passing our test in a language shows the model knows it');
+  const pair = [model({ id: 'b/lists-it', pipeline_tag: 'sentence-similarity', tags: ['license:mit', 'mr'] }), model({ id: 'a/finder', pipeline_tag: 'sentence-similarity' })];
+  assert.equal(recommend(answers({ goal: 'Search Marathi documents' }), pair, tests).picks[0].id, 'a/finder', 'a strong test beats a listing');
   const placed = [{ ...tests[0], fields: { search: ids.map((id, i) => ({ id, reply: '', place: i < 5 ? 1 : 2, correct: true })) } }];
   assert.equal(recommend(answers({ goal: 'Search old contracts' }), [model({ id: 'a/finder', pipeline_tag: 'sentence-similarity' })], placed).picks[0].test.first, 5);
   assert.equal(recommend(answers({ field: 'Cooking' }), [model({ id: 'a/finder' })], tests).picks[0].test, null, 'a search test says nothing about writing');

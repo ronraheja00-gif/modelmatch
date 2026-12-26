@@ -14,10 +14,14 @@ const GENERATOR_TAGS = new Set(CHAT);
 const NARROW = /router|reward|judge|guard|embed|moderat|function|ocr|caption|doc(ling|tags)|table|chart|(^|[-_/])(vqa|gui|captioner)|grounding|robot|[-_]vla[-_]/i;
 const ID = /^[\w.-]+(\/[\w.-]+)?$/;
 
+// These work with sounds, pictures or numbers, so the language someone types in says nothing about the model they need.
+const WORDLESS = new Set(['audio-clean', 'sound-classify', 'speakers', 'video-create', 'forecast', 'table-predict', 'make-3d', 'image-search', 'background', 'image-edit', 'image-create', 'image-detect', 'image-classify']);
+const languageNeeded = (goal, task) => { const language = detectLanguage(goal); return language && (language.named || !WORDLESS.has(task)) ? language : null; };
+
 export function readBrief(answers) {
   const detected = detectTask(answers.goal);
   const taskInfo = taskById(answers.task) ?? detected.task;
-  return { ...answers, taskInfo, sure: Boolean(taskById(answers.task)) || detected.sure, language: detectLanguage(answers.goal), profile: resolveField(answers.field),
+  return { ...answers, taskInfo, sure: Boolean(taskById(answers.task)) || detected.sure, language: languageNeeded(answers.goal, taskInfo.id), profile: resolveField(answers.field),
     subjects: findSubjects(answers.goal, taskInfo.id), pair: taskInfo.id === 'translation' ? detectPair(answers.goal) : null };
 }
 
@@ -203,7 +207,10 @@ function assess(m, brief) {
   if (brief.pair) {
     // Direction is handled above.
   } else if (brief.language) {
+    // Our own test in that language is better proof than the listing, which often leaves languages out.
+    const shown = test && brief.testField.startsWith(brief.language.name.toLowerCase()) && test.right / test.total >= 0.7;
     if (speaks) { score += 18; reasons.push(`Lists ${brief.language.name} as a supported language.`); }
+    else if (shown) score += 18;
     else if (languages.length && !['multilingual', 'mul'].some(lists)) { score -= 14; cautions.push(`Its listing names other languages, not ${brief.language.name}.`); }
     else cautions.push(`${brief.language.name} support is unknown. The listing does not mention it.`);
   } else if (!lists('en') && !lists('multilingual') && (languages.length || detectLanguage(m.id))) {
