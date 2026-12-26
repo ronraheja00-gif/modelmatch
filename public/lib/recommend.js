@@ -37,7 +37,8 @@ const GENERAL = new Set(['about', 'answer', 'customer', 'create', 'describe', 'd
   'photo', 'picture', 'question', 'search', 'short', 'small', 'student', 'their', 'these', 'those', 'using', 'weekly', 'daily', 'write', 'classify', 'find', 'from', 'into', 'long', 'make', 'sort', 'text', 'that', 'this', 'with', 'work']);
 export const goalWords = (goal) => [...new Set((goal.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((w) => w.replace(/([^s])s$/, '$1')))].filter((w) => !GENERAL.has(w));
 
-// Our own tests cover written answers, search by meaning, sorting text, and translation between Hindi and English.
+// Our own tests cover written answers, search by meaning, sorting text, and translation between English and Hindi or Marathi.
+const TRANSLATION_TESTS = ['hindi to english', 'english to hindi', 'marathi to english', 'english to marathi'];
 const WRITING_TASKS = new Set(['write', 'summarise']);
 const TESTED_FIELDS = ['law', 'education', 'retail', 'healthcare', 'finance', 'software'];
 /**
@@ -54,7 +55,7 @@ export function testField(brief, tests = []) {
   }
   if (brief.taskInfo.id === 'translation') {
     const field = brief.pair ? `${languageName(brief.pair.from)} to ${languageName(brief.pair.to)}`.toLowerCase() : '';
-    return ['hindi to english', 'english to hindi'].includes(field) && ready(field) ? field : null;
+    return TRANSLATION_TESTS.includes(field) && ready(field) ? field : null;
   }
   if (brief.taskInfo.id === 'classify') {
     // Our texts are shop reviews and customer messages. They say little about finance, spam and other subjects.
@@ -67,7 +68,7 @@ export function testField(brief, tests = []) {
   return TESTED_FIELDS.includes(brief.profile.id) && ready(brief.profile.id) ? brief.profile.id : 'general';
 }
 /** A test's name inside a sentence, such as "our Hindi questions". */
-export const fieldName = (field) => (field === 'general' ? 'test' : field.replace(/hindi|english/g, (w) => w[0].toUpperCase() + w.slice(1)));
+export const fieldName = (field) => (field === 'general' ? 'test' : field.replace(/hindi|marathi|english/g, (w) => w[0].toUpperCase() + w.slice(1)));
 /** Our own test of a model for one field, or null. */
 export function findTest(id, field, tests) {
   const author = (x) => x.split('/')[0].toLowerCase();
@@ -75,7 +76,9 @@ export function findTest(id, field, tests) {
   // The same author often publishes a model and its compressed files separately.
   const t = tests.find((r) => r.repo === id) ?? tests.find((r) => r.base === id) ?? tests.find((r) => author(r.repo) === author(id) && family(r.repo) === family(id));
   const answers = field === 'general' ? t && Object.entries(t.fields).filter(([f]) => f !== 'hindi').flatMap(([, a]) => a) : t?.fields[field];
-  return answers ? { repo: t.repo, file: t.file, date: t.date, answers, right: answers.filter((a) => a.correct).length, total: answers.length } : null;
+  // Search tests also record the place of the right passage.
+  const first = answers?.[0]?.place ? answers.filter((a) => a.place === 1).length : null;
+  return answers ? { repo: t.repo, file: t.file, date: t.date, answers, first, right: answers.filter((a) => a.correct).length, total: answers.length } : null;
 }
 
 const FIXED_LABELS = new Set(['classify', 'extract', 'image-classify', 'image-detect', 'sound-classify', 'audio-clean', 'background', 'speakers', 'make-3d']);
@@ -185,7 +188,7 @@ function assess(m, brief) {
   const test = brief.tests ? findTest(m.id, brief.testField, brief.tests) ?? (needs.file ? findTest(needs.file.repo, brief.testField, brief.tests) : null) : null;
   if (test) {
     // Half marks is neutral. A strong result can outweigh popularity, a weak one counts against the model.
-    score += (test.right / test.total - 0.5) * 40;
+    score += (test.right / test.total - 0.5) * 40 + (test.first ? (test.first / test.total) * 6 : 0);
     const line = brief.taskInfo.id === 'translation' ? `Kept the facts in ${test.right} of our ${test.total} ${fieldName(brief.testField)} sentences.`
       : `Answered ${test.right} of ${test.total} of our ${fieldName(brief.testField)} questions correctly.`;
     if (test.right / test.total >= 0.7) reasons.push(line); else cautions.push(line);

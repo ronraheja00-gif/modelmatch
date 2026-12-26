@@ -4,8 +4,7 @@ Most useful first. Finished items move to PROGRESS.md.
 
 ## Next
 
-1. Publish the search and sorting results once their workflows finish.
-2. Test translation between Hindi and English.
+1. Publish the sorting and translation results once their workflows finish.
 
 ## Rules
 

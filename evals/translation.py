@@ -16,7 +16,7 @@ for m in json.load(open(sys.argv[2]))['python']:
         model = AutoModelForSeq2SeqLM.from_pretrained(repo, revision=info.sha, trust_remote_code=False, dtype=torch.float32 if 'madlad' not in repo else torch.bfloat16)
         fields = {}
         for field, questions in sets.items():
-            if m.get('only', field) != field:
+            if field not in m.get('only', sets):
                 continue
             source, target = field.split(' to ')
             extra = {}

@@ -39,3 +39,5 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - On a laptop without a graphics card, a compressed copy is suggested when the published size would be slow. A model and its copy no longer take two places.
 - Checked about 80 more goals across fields and fixed the ones read wrongly, such as song lyrics, number plates, dubbing and matching CVs to jobs.
 - Translation models for the opposite direction are left out, and runners-up whose size was not reported are read before the final choice.
+- Test results for 23 search models, in English and Hindi. English-only models score 0 to 3 of 12 in Hindi, and the best multilingual one scores 12.
+- Translation is tested both ways between English and Hindi, and English and Marathi.

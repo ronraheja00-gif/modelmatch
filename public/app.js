@@ -358,7 +358,8 @@ function drawTest(name, test, field) {
     read.onclick = () => showSamples(name, s);
     links.append(read);
   });
-  return block(title, el('p', { className: 'verdict', textContent: `${test.right} of ${test.total} right` }), marks, links);
+  return block(title, el('p', { className: 'verdict', textContent: `${test.right} of ${test.total} right` }), marks,
+    test.first === null ? null : el('p', { className: 'first', textContent: `${test.first} in first place` }), links);
 }
 
 function saveButton(id, name) {
@@ -448,7 +449,7 @@ function drawResults(data) {
   $('reading-note').textContent = chosen ? 'You chose this task.' : data.task.sure ? 'Read from your goal. Change it if it’s wrong.' : 'We could not tell from your goal, so this is a guess. Please check it.';
   $('sheet').style.setProperty('--count', String(Math.max(n, 1)));
   $('sheet').style.setProperty('--rows', String(data.testField ? 7 : 6));
-  searchedText = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested || 'none'} of them${data.testField === 'general' ? ', on questions from several fields' : ` on ${fieldName(data.testField)} questions`}.` : 'We have not run our own tests for this task yet.'}`;
+  searchedText = `Searched ${data.considered} ${data.considered === 1 ? 'model' : 'models'} on Hugging Face. ${data.testField ? `We have tested ${data.tested || 'none'} of them${data.testField === 'general' ? ', on questions from several fields' : ` on ${fieldName(data.testField)} ${data.task.id === 'translation' ? 'sentences' : 'questions'}`}.` : 'We have not run our own tests for this task yet.'}`;
   const shared = { reasons: inAll(data.picks, 'reasons'), cautions: inAll(data.picks, 'cautions') };
   const best = standouts(data.picks);
   $('shared').replaceChildren(...(shared.reasons.length ? [el('span', { className: 'strong', textContent: `${n === 3 ? 'All three' : 'Both'}: ` }), shared.reasons.join(' ')] : []));

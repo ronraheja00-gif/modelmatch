@@ -6,7 +6,7 @@ const [repo, revision] = process.argv.slice(2);
 const m = JSON.parse(await readFile(new URL('translation-models.json', import.meta.url), 'utf8')).llama.find((x) => x.repo === repo);
 const fields = {};
 for (const [field, questions] of Object.entries(TRANSLATION)) {
-  const to = field.endsWith('hindi') ? 'Hindi' : 'English';
+  const to = field.split(' to ')[1].replace(/^./, (c) => c.toUpperCase());
   fields[field] = [];
   for (const q of questions) {
     const content = m.prompt.replace('{to}', m.names?.[to] ?? to).replace('{text}', q.ask);

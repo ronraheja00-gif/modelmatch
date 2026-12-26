@@ -299,6 +299,8 @@ test('search models have their own test, in English and Hindi', () => {
   assert.deepEqual([find('Search old contracts').testField, find('Search old contracts').picks[0].test.right], ['search', 12]);
   assert.match(find('Search old contracts').picks[0].reasons.join(), /12 of 12 of our search questions/);
   assert.equal(find('Search Hindi documents').picks[0].test.right, 0);
+  const placed = [{ ...tests[0], fields: { search: ids.map((id, i) => ({ id, reply: '', place: i < 5 ? 1 : 2, correct: true })) } }];
+  assert.equal(recommend(answers({ goal: 'Search old contracts' }), [model({ id: 'a/finder', pipeline_tag: 'sentence-similarity' })], placed).picks[0].test.first, 5);
   assert.equal(recommend(answers({ field: 'Cooking' }), [model({ id: 'a/finder' })], tests).picks[0].test, null, 'a search test says nothing about writing');
   for (const [field, set] of Object.entries(SEARCH)) assert.equal(new Set(set.flatMap((q) => [q.right, q.miss])).size, 24, field);
 });
@@ -348,7 +350,7 @@ test('translation tests hold sentences whose own example passes, and match the d
     for (const q of set) assert.ok(q.facts.every((f) => f.test(q.right)) && !q.reject?.test(q.right), q.id);
   }
   const field = (goal) => recommend(answers({ goal }), [model({ pipeline_tag: 'translation' })]).testField;
-  assert.deepEqual(['Translate Hindi to English', 'Translate English to Hindi', 'Translate English to Marathi', 'Translate letters'].map(field), ['hindi to english', 'english to hindi', null, null]);
+  assert.deepEqual(['Translate Hindi to English', 'Translate English to Hindi', 'Translate English to Marathi', 'Translate English to Tamil', 'Translate letters'].map(field), ['hindi to english', 'english to hindi', 'english to marathi', null, null]);
 });
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',
