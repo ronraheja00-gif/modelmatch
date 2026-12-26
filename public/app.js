@@ -324,7 +324,6 @@ async function showAnswers(name, test, field) {
   }));
   openDialog('answers');
 }
-/** Opens the dialog with the ways to run one model. Null while its file list is unknown. */
 /** Something to copy, with its button. */
 function codeBox(text, ariaLabel) {
   const copy = el('button', { type: 'button', className: 'light', textContent: 'Copy', ariaLabel });
@@ -336,6 +335,7 @@ function codeBox(text, ariaLabel) {
   };
   return el('div', { className: 'code' }, code, copy);
 }
+/** Opens the dialog with the ways to run one model. Null while its file list is unknown. */
 function howTo(name, m) {
   if (!m.run) return null;
   const b = el('button', { type: 'button', className: 'quiet see', textContent: 'How to run it', ariaLabel: `How to run ${name}` });
@@ -429,6 +429,7 @@ function asText(data) {
   data.picks.forEach((m, i) => lines.push(`${i + 1}. ${m.id}`, `   Runs on your laptop? ${m.fit.label}${m.fit.needGB ? `, needs about ${m.fit.needGB} GB` : ''}`,
     `   Commercial use: ${COMMERCIAL_USE[m.licence.status] ?? 'Unknown'} (licence: ${m.licence.name})`,
     ...(data.testField ? [`   ${testName(data.testField)}: ${m.test ? `${m.test.right} of ${m.test.total} right` : 'Not tested yet'}`] : []),
+    ...(m.test?.speed ? [`   ${speedText(m.test)} on our test computer`] : []),
     ...m.cautions.map((c) => `   Watch out: ${c}`), `   ${m.url}`, ''));
   lines.push([...$('cautions').children].map((li) => `Before you use any of these: ${li.textContent}`).join('\n'), '', `From ModelMatch on ${dateText(new Date().toISOString().slice(0, 10))}. Estimates, not tests on your laptop. Not legal advice.`);
   return lines.join('\n');

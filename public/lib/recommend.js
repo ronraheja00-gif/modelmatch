@@ -1,7 +1,7 @@
 import { classifyLicence } from './licence.js';
 import { onlyOldFiles } from './files.js';
 import { modelNeeds, appleOnly, estimateFit } from './hardware.js';
-import { detectLanguage, detectPair, detectTask, languageName, taskById, CHAT, TASKS } from './tasks.js';
+import { detectLanguage, detectPair, detectTask, isHinglish, languageName, taskById, CHAT, TASKS } from './tasks.js';
 import { findSubjects, offTopic, alsoAbout } from './subjects.js';
 import { resolveField } from './profiles.js';
 import { family } from './names.js';
@@ -16,7 +16,12 @@ const ID = /^[\w.-]+(\/[\w.-]+)?$/;
 
 // These work with sounds, pictures or numbers, so the language someone types in says nothing about the model they need.
 const WORDLESS = new Set(['audio-clean', 'sound-classify', 'speakers', 'video-create', 'forecast', 'table-predict', 'make-3d', 'image-search', 'background', 'image-edit', 'image-create', 'image-detect', 'image-classify']);
-const languageNeeded = (goal, task) => { const language = detectLanguage(goal); return language && (language.named || !WORDLESS.has(task)) ? language : null; };
+function languageNeeded(goal, task) {
+  const language = detectLanguage(goal);
+  // Someone who types Hinglish may want English writing, but the voices they record are most likely Hindi.
+  if (!language && task === 'speech-to-text' && isHinglish(goal)) return { name: languageName('hi'), code: 'hi', named: false };
+  return language && (language.named || !WORDLESS.has(task)) ? language : null;
+}
 
 export function readBrief(answers) {
   const detected = detectTask(answers.goal);

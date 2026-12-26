@@ -124,6 +124,13 @@ test('fields and subjects in Hindi and Marathi', () => {
   assert.deepEqual(about('चेहरे पहचानना फोटो में'), ['image-detect', 'faces']);
   assert.deepEqual(about('बिल्ली की फोटो पढ़ना'), ['image-read'], 'a cat is not a bill');
 });
+test('a recording described in Hinglish is taken as Hindi', () => {
+  const said = (goal) => recommend(answers({ goal }), [model({ pipeline_tag: 'automatic-speech-recognition' })]).picks[0].cautions.join();
+  assert.match(said('mareez ki awaaz ko text me badalna'), /Hindi support is unknown/);
+  assert.doesNotMatch(said('Transcribe interviews'), /Hindi/);
+  assert.equal(detectTask('bill se jaankari nikalna').task.id, 'image-read');
+  assert.equal(detectTask('Extract names from letters').task.id, 'extract');
+});
 test('typing in Hindi does not limit models that work with pictures', () => {
   const m = [model({ id: 'a/draws', pipeline_tag: 'text-to-image' })];
   assert.doesNotMatch(recommend(answers({ goal: 'दुकान का लोगो बनाना है' }), m).picks[0].cautions.join(), /Hindi support/);

@@ -29,7 +29,7 @@ export const SUBJECTS = [
   { name: 'people', goal: /\b(people|persons?|pedestrian|workers|crowd|visitors)\b|(^|\s)लोग|(^|\s)लोक(ां|\s|$)|व्यक्ति|मजदूर|कामगार/, search: 'person', model: /\bperson\b|people|pedestrian|crowd/, tasks: ['image-detect'] },
   { name: 'vehicles', goal: /vehicle|\bcars?\b|traffic|truck|parking|गाड़ी|गाड़ियां|गाडी|गाड्य|वाहन/, search: 'vehicle', model: /vehicle|traffic|\bcar\b/, tasks: LABELS },
   { name: 'number plates', goal: /(number|licen[sc]e).?plates?|(नंबर|नम्बर) ?प्लेट/, search: 'license-plate', model: /licen[sc]e-?plate|anpr|alpr/, tasks: ['image-detect'] },
-  { name: 'plants', goal: /plant|leaf|leaves|crop|flower|पौध|फसल|पत्ते|पत्ती|(^|\s)पीक|(^|\s)पिका|(^|\s)झाड|(^|\s)फूल/, search: 'plant', model: /plant|leaf|flower|crop/, tasks: LABELS },
+  { name: 'plants', goal: /plant|leaf|leaves|crop|flower|\bfasal|\bpaudh|पौध|फसल|पत्ते|पत्ती|(^|\s)पीक|(^|\s)पिका|(^|\s)झाड|(^|\s)फूल/, search: 'plant', model: /plant|leaf|flower|crop/, tasks: LABELS },
   { name: 'fish', goal: /\bfish|मछली|मछलि|मासे/, search: 'fish', model: /fish/, tasks: LABELS },
   { name: 'birds', goal: /\bbirds?\b|birdsong|पक्षी|पक्ष्य|चिड़िया/, search: 'bird', model: /bird/, tasks: LABELS },
   { name: 'food', goal: /\bfood|\bdish(es)?\b|\bmeals?\b|खाद्य|व्यंजन/, search: 'food', model: /food/, tasks: LABELS },
