@@ -253,6 +253,20 @@ test('a compressed copy must be the same model', async () => {
   assert.equal((await read(model({ id: 'a/Base' }), hub)).copy.id, 'y/Base-GGUF');
   assert.equal((await read(model({ id: 'a/Base' }), { ...hub, copies: async () => [] })).copy, false);
 });
+test('a result counts for the original model, and its file is the one suggested', async () => {
+  const law = Array.from({ length: 12 }, (_, i) => ({ id: `q${i}`, reply: '', correct: true }));
+  const tests = [{ repo: 'z/Base-GGUF', base: 'a/Base', file: 'f', date: '2026-01-01', fields: { law, hindi: law.map((x) => ({ ...x, correct: false })) } }];
+  const hub = { search: async () => ({ models: [model({ id: 'a/Base' }), model({ id: 'b/OCR-chat' })] }), copies: async () => [{ id: 'y/Base-GGUF' }],
+    details: async (id) => ({ siblings: id.startsWith('z/') ? [{ rfilename: 'y-Q4_K_M.gguf', size: 1e9 }] : [] }) };
+  const r = await match(answers(), hub, tests);
+  assert.equal(r.picks[0].test.right, 12);
+  assert.equal(r.picks[0].file.repo, 'z/Base-GGUF');
+  assert.match(r.picks[1].cautions.join(), /narrower job/);
+  const hindi = await match(answers({ goal: 'ग्राहकों के जवाब लिखना' }), hub, tests);
+  assert.deepEqual([hindi.testField, hindi.picks.find((p) => p.id === 'a/Base').test.right], ['hindi', 0]);
+  const cooking = await match(answers({ field: 'Cooking' }), hub, tests);
+  assert.deepEqual([cooking.testField, cooking.picks[0].test.total], ['general', 12], 'Hindi is not part of the general total');
+});
 test('steps to run a model', () => {
   const file = { repo: 'a/m-GGUF', name: 'm-Q4_K_M.gguf', quant: 'Q4_K_M', common: true };
   const names = (m, f) => waysToRun({ id: 'a/m', pipeline_tag: 'text-generation', ...m }, f).map((w) => w.name);

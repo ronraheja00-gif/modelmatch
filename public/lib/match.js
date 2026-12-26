@@ -1,5 +1,6 @@
 import { recommend } from './recommend.js';
 import { ggufFiles } from './files.js';
+import { CHAT } from './tasks.js';
 import { family } from './names.js';
 
 // Each round can only bring in models not read before. The limit stops a long chain of failures.
@@ -18,7 +19,7 @@ export async function match(answers, hub, tests = []) {
     if (!unread.length) break;
     await Promise.all(unread.map(async ({ id }) => {
       const m = byId.get(id);
-      byId.set(id, { ...m, details: await read(m, hub) });
+      byId.set(id, { ...m, details: await read(m, hub, await tests) });
     }));
     result = recommend(answers, [...byId.values()], await tests);
   }
@@ -26,14 +27,15 @@ export async function match(answers, hub, tests = []) {
 }
 
 /** File list, library details and, for a model without compressed files, a compressed copy by someone else. Null when unavailable. */
-export async function read(m, hub) {
+export async function read(m, hub, tests = []) {
   try {
     const d = await hub.details(m.id);
     const details = { siblings: d.siblings ?? [], info: d.transformersInfo ?? null, copy: null };
-    const generator = ['text-generation', 'image-text-to-text'].includes(m.pipeline_tag);
+    const generator = CHAT.includes(m.pipeline_tag);
     if (generator && !ggufFiles(details.siblings).length) {
-      const copies = await hub.copies(m.id);
-      const copy = copies.find((c) => family(c.id) === family(m.id) && !c.gated);
+      // A copy we have tested comes first, so the score shown belongs to the file suggested.
+      const tested = tests.find((t) => t.base === m.id);
+      const copy = tested ? { id: tested.repo } : (await hub.copies(m.id)).find((c) => family(c.id) === family(m.id) && !c.gated);
       details.copy = copy ? { id: copy.id, siblings: (await hub.details(copy.id)).siblings ?? [] } : false;
     }
     return details;

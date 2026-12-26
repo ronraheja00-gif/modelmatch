@@ -118,7 +118,7 @@ try {
     // The saved model is known here too, more options can be opened, and a link brings the same search back.
     assert.equal(await page.locator('.toggle-save').first().textContent(), 'Saved');
     await page.click('#others summary');
-    assert.equal(await page.locator('#others-list li').count(), 1);
+    assert.equal(await page.locator('#others-list li').count(), 6);
     await noOverflow(page);
     await page.evaluate(() => { window.copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.copied.push(t); } } }); });
     await page.click('#copy-text');

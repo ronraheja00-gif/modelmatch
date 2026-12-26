@@ -33,3 +33,5 @@
 31. **Saved models** live in the browser's local storage. There are no accounts.
 32. **No layout shift.** A stand-in font has Geist's width, and the first screen's buttons wrap the same way in both.
 33. **No sitemap.** The site is one page, and search engines read `robots.txt` only at the root of the domain, which this project does not control.
+34. **Chat models under other tags.** Many current chat models are listed as image-text-to-text or any-to-any. Writing tasks search all three tags and treat them alike. Models named for a narrow job, such as OCR or routing, are marked down.
+35. **Which model a test belongs to.** A result counts for the tested file, for the original model it was made from (as stated on its page), and for the same author's other packaging. When the original is recommended, the tested copy is the one suggested to download. Goals in Hindi use the Hindi test, and Hindi is not part of the total for other fields.

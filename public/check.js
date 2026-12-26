@@ -35,7 +35,7 @@ export function createChecker({ hub, tests, el, drawModel }) {
         if (!found.length) return say(`No public model on Hugging Face matches “${name}”. Check the spelling, or paste a link to its page.`);
         return show(el('p', { textContent: 'Which one do you mean?' }), el('ul', { className: 'matches' }, ...found.slice(0, 6).map((m) => el('li', {}, pick(m.id)))));
       }
-      const details = await read(model, hub);
+      const details = await read(model, hub, await tests);
       if (id !== last) return;
       const data = inspect({ ...model, details }, { ram: $('check-ram').value, gpu: $('check-gpu').value }, await tests);
       show(drawModel(data, { reasons: [], cautions: [] }, null, data.testField));

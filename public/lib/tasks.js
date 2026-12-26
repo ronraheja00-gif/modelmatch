@@ -1,4 +1,7 @@
 // Order matters: earlier tasks win ties.
+// Many current chat models also read images or sound, and are listed under those tags instead.
+export const CHAT = ['text-generation', 'image-text-to-text', 'any-to-any'];
+
 export const TASKS = [
   { id: 'speech-to-text', label: 'Turn speech into text', tags: ['automatic-speech-recognition'],
     keywords: ['transcri', 'speech to text', 'dictation', 'subtitle', 'caption video', 'meeting notes', 'voice notes', 'recordings?\\b', 'captions?\\b.*\\bvideo', 'subtitl', '(audio|recording|awaa?z|bol(na|kar|i))\\b.*\\b(likh|text)', '(बोल|ऑडियो|रिकॉर्डिंग|भाषण).*(लिख|टेक्स्ट)'],
@@ -44,7 +47,7 @@ export const TASKS = [
   { id: 'image-classify', label: 'Sort images', tags: ['image-classification', 'zero-shot-image-classification'],
     keywords: ['(classif|sort|categori[sz]|label|tag)\\w*\\b.*\\b(image|photo|picture)', '(identif|recogni)\\w*\\b.*\\b(images?|photos?|pictures?)', '(detect|find|spot|classif|identif|check)\\w*\\b.*\\b(x ?rays?|mris?|ct scans?)\\b', '(photo|tasveer)\\b.*\\b(pehcha?n|chhant)', '(फोटो|तस्वीर).*(पहचान|छांट)'],
     note: 'Many image classifiers have fixed labels. Check they match your categories.' },
-  { id: 'summarise', label: 'Summarise text', tags: ['summarization', 'text-generation'],
+  { id: 'summarise', label: 'Summarise text', tags: ['summarization', ...CHAT],
     keywords: ['summar', 'condense', 'shorten', 'key points', 'digest', 'saransh', 'chh?ota kar', 'khulasa', 'सारांश', 'संक्षेप', 'संक्षिप्त'],
     note: 'Summaries can leave out or invent details. Compare them with the source.' },
   { id: 'search', label: 'Search documents by meaning', tags: ['sentence-similarity', 'feature-extraction'],
@@ -56,7 +59,7 @@ export const TASKS = [
   { id: 'classify', label: 'Sort or label text', tags: ['text-classification', 'zero-shot-classification'],
     keywords: ['classif', 'categori[sz]', 'sentiment', '\\bsort', '\\blabel', '\\btag\\b', 'spam', 'triage', 'moderat', 'detect', 'chh?a+nt', 'alag alag kar', 'topics?\\b', 'छांट', 'छाँट', 'वर्गीकरण', 'भावना'],
     note: 'Many classifiers have fixed labels. Check they match your categories.' },
-  { id: 'write', label: 'Write, chat or answer questions', tags: ['text-generation'],
+  { id: 'write', label: 'Write, chat or answer questions', tags: CHAT,
     keywords: ['writ', 'draft', 'chat', 'answer', 'question', 'explain', 'generat', 'creat', 'assistant', 'tutor', 'quiz', 'lesson', 'email', 'descri', 'brainstorm', 'code', 'review', 'reply', 'plan', 'proofread', 'grammar', 'rewrite', 'maths?\\b', 'solve', 'compare', 'screen\\b', 'post', 'advice', 'likh', 'jawaa?b', 'sawaa?l', 'samjha', 'banao', 'banana', 'लिख', 'जवाब', 'सवाल', 'समझा', 'उत्तर', 'बना'],
     note: 'It can state wrong things confidently. Have a person check anything important.' },
 ];

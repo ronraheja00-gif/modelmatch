@@ -1,3 +1,5 @@
+import { CHAT } from './tasks.js';
+
 // Ways to run a model, from Hugging Face's own guides:
 // huggingface.co/docs/hub/ollama, /docs/hub/gguf-llamacpp, /docs/hub/lmstudio, /docs/transformers/main_classes/pipelines
 const PIPELINES = new Set(['any-to-any', 'audio-classification', 'automatic-speech-recognition', 'image-classification', 'image-segmentation', 'image-text-to-text',
@@ -7,14 +9,14 @@ const PIPELINES = new Set(['any-to-any', 'audio-classification', 'automatic-spee
 export function waysToRun(m, file) {
   const ways = [];
   const repo = file?.repo ?? m.id;
-  if (file?.common && ['text-generation', 'image-text-to-text'].includes(m.pipeline_tag)) {
+  if (file?.common && CHAT.includes(m.pipeline_tag)) {
     // Repositories with folders or several models per size need the exact file, which these short names cannot give.
     const plain = !file.name.includes('/');
-    if (plain && m.pipeline_tag === 'text-generation') {
+    if (plain) {
       ways.push({ name: 'Ollama', about: 'Open the Ollama app, then run this in a terminal.', install: 'https://ollama.com/download', code: `ollama run hf.co/${repo}:${file.quant}` });
     }
     ways.push({ name: 'LM Studio', about: `An app with a chat window. Open its model search, paste this link, and choose ${file.quant}.`, install: 'https://lmstudio.ai/download', code: `https://huggingface.co/${repo}` });
-    if (plain && m.pipeline_tag === 'text-generation') {
+    if (plain) {
       ways.push({ name: 'llama.cpp', about: 'Run this in a terminal.', install: 'https://github.com/ggml-org/llama.cpp', code: `llama cli -hf ${repo}:${file.quant}` });
     }
     return ways;

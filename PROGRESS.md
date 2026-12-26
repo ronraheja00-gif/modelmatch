@@ -27,3 +27,5 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Accessibility: axe finds nothing on six views at two sizes, and runs before each publish.
 - Speed: fonts and scripts load up front. On a slow phone the page shows in about a second and nothing moves afterwards (layout shift was 0.22).
 - Shared links show a picture and a title. Wrong addresses get a proper page.
+- Chat models that also read images or sound, such as Gemma 4 and Qwen3.5, are searched for writing and summarising. They were missed before.
+- Healthcare, finance and software are full fields with examples and advice.

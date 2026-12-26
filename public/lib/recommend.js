@@ -1,6 +1,6 @@
 import { classifyLicence } from './licence.js';
 import { modelNeeds, estimateFit } from './hardware.js';
-import { detectLanguage, detectPair, detectTask, languageName, taskById, TASKS } from './tasks.js';
+import { detectLanguage, detectPair, detectTask, languageName, taskById, CHAT, TASKS } from './tasks.js';
 import { findSubjects, offTopic } from './subjects.js';
 import { resolveField } from './profiles.js';
 import { family } from './names.js';
@@ -8,7 +8,9 @@ import { waysToRun } from './run.js';
 export { family };
 
 export const SMALL_BUDGET_GB = 24;
-const GENERATOR_TAGS = new Set(['text-generation', 'image-text-to-text']);
+const GENERATOR_TAGS = new Set(CHAT);
+// Chat models tuned for one narrow job, which are poor at open-ended writing.
+const NARROW = /router|reward|judge|guard|embed|moderat|function|ocr|caption|doc(ling|tags)|table|chart|(^|[-_/])(vqa|gui|captioner)|grounding|robot|[-_]vla[-_]/i;
 const ID = /^[\w.-]+(\/[\w.-]+)?$/;
 
 export function readBrief(answers) {
@@ -51,7 +53,7 @@ export function testField(brief, tests = []) {
 export function findTest(id, field, tests) {
   const author = (x) => x.split('/')[0].toLowerCase();
   // The same author often publishes a model and its compressed files separately.
-  const t = tests.find((r) => r.repo === id) ?? tests.find((r) => author(r.repo) === author(id) && family(r.repo) === family(id));
+  const t = tests.find((r) => r.repo === id) ?? tests.find((r) => r.base === id) ?? tests.find((r) => author(r.repo) === author(id) && family(r.repo) === family(id));
   const answers = field === 'general' ? t && Object.entries(t.fields).filter(([f]) => f !== 'hindi').flatMap(([, a]) => a) : t?.fields[field];
   return answers ? { repo: t.repo, file: t.file, date: t.date, answers, right: answers.filter((a) => a.correct).length, total: answers.length } : null;
 }
@@ -100,10 +102,13 @@ function assess(m, brief) {
 
   const reasons = [];
   const cautions = [];
-  let score = m.pipeline_tag === brief.taskInfo.tags[0] ? 30 : 26;
+  const writing = TESTED_TASKS.has(brief.taskInfo.id);
+  const chat = CHAT.includes(m.pipeline_tag);
+  let score = m.pipeline_tag === brief.taskInfo.tags[0] || (writing && chat) ? 30 : 26;
   const subject = brief.subjects.find((s) => s.model.test(words.toLowerCase()));
   const zeroShot = m.pipeline_tag.startsWith('zero-shot');
-  reasons.push(`Listed for ${m.pipeline_tag.replaceAll('-', ' ')}, which suits your goal.`);
+  reasons.push(writing && chat ? 'A model that writes and answers questions, which suits your goal.' : `Listed for ${m.pipeline_tag.replaceAll('-', ' ')}, which suits your goal.`);
+  if (writing && NARROW.test(m.id.split('/').pop())) { score -= 25; cautions.push('Its name suggests it is made for a narrower job.'); }
   if (subject) {
     // Models with fixed labels are only useful if they know the subject, so it counts for more there.
     score += (FIXED_LABELS.has(brief.taskInfo.id) ? 26 : 12) * (0.4 + 0.6 * trackRecord);
@@ -157,7 +162,7 @@ function assess(m, brief) {
     if (test.right / test.total >= 0.7) reasons.push(line); else cautions.push(line);
   }
 
-  if (m.pipeline_tag === 'text-generation') {
+  if (writing && chat) {
     if (tags.includes('conversational')) score += 8;
     else cautions.push('It is not marked as a chat model, so it may not follow instructions.');
     // Larger models tend to handle open-ended writing better, so prefer them only among those that fit.
@@ -196,7 +201,7 @@ function prepare(answers, tests) {
 
 /** Facts about one model for one laptop, with no goal to judge it against. */
 export function inspect(m, hardware, tests = []) {
-  const task = (m.pipeline_tag === 'text-generation' ? taskById('write') : TASKS.find((t) => t.tags.includes(m.pipeline_tag))) ?? null;
+  const task = (CHAT.includes(m.pipeline_tag) ? taskById('write') : TASKS.find((t) => t.tags.includes(m.pipeline_tag))) ?? null;
   const brief = prepare({ field: '', goal: '', task: task?.id, budget: 'flexible', privacy: 'any', commercial: 'unsure', ...hardware }, tests);
   const { score, excluded, reasons, ...facts } = assess({ ...m, pipeline_tag: m.pipeline_tag ?? '' }, brief);
   // Reasons compare a model with a goal, and there is none here.
