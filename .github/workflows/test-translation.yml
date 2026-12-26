@@ -4,7 +4,8 @@ name: Test translation models
 on:
   workflow_dispatch:
   push:
-    paths: [evals/translation-models.json, evals/translation.py, evals/translation.mjs, public/evals/translation.js]
+    # The sentences file also holds the marking, which needs no new run. After changing a sentence, start this by hand.
+    paths: [evals/translation-models.json, evals/translation.py, evals/translation.mjs]
 
 permissions:
   contents: read

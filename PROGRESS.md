@@ -43,3 +43,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Translation is tested both ways between English and Hindi, and English and Marathi.
 - A check of one model can be shared as a link, which opens with the same laptop picked.
 - Test questions load only when someone opens a model's answers.
+- Translation results for three small translation models, both ways between English and Hindi and English and Marathi.
