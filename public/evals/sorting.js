@@ -1,5 +1,5 @@
 // Tests of models that sort text. Every model gets the same texts and must choose one of the set's labels.
-const set = (rows) => rows.map(([id, skill, ask, right]) => ({ id, skill, ask, right, accept: { test: (text) => text === right } }));
+const set = (rows) => rows.map(([id, skill, ask, right]) => ({ id, skill, ask, right }));
 
 export const SORTING = {
   sentiment: { labels: ['positive', 'negative'], questions: set([

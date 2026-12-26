@@ -318,6 +318,15 @@ test('a sentiment model for financial tweets is not the first choice for hotel r
   assert.equal(top('Hotel')[0], 'a/plain-sentiment');
   assert.equal(top('Finance')[0], 'a/FinTwitBERT-sentiment');
 });
+test('a model and its compressed copy take one place, whatever the copy is called', () => {
+  const copy = model({ id: 'b/Maker_Chat-4b-GGUF', tags: ['conversational', 'license:apache-2.0', 'base_model:quantized:maker/Chat-4b'] });
+  const r = recommend(answers(), [model({ id: 'maker/Chat-4b' }), copy, model({ id: 'c/other' })]);
+  assert.equal(r.picks.length, 2);
+});
+test('an instruction-tuned model counts as a chat model without the tag', () => {
+  const r = recommend(answers(), ['a/thing-it', 'a/thing-base'].map((id) => model({ id, tags: ['license:apache-2.0'] })));
+  assert.deepEqual(r.picks.map((p) => /chat model/.test(p.cautions.join())), [false, true]);
+});
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',
     'Turn PDFs into text': 'image-read', 'Describe paintings': 'image-read', 'Track players in video': 'image-detect', 'Turn sketches into images': 'image-edit', 'Create character voices': 'text-to-speech',

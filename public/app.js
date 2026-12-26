@@ -283,14 +283,15 @@ const ALL_QUESTIONS = new Map([...Object.values(QUESTIONS), ...Object.values(SEA
 function showAnswers(name, test, field) {
   $('answers-title').textContent = `${name}: ${test.right} of ${test.total} correct`;
   const ran = `We ran ${test.repo} on ${dateText(test.date)}.`;
-  $('answers-about').textContent = field.endsWith('search') ? `${ran} For each question it picked the closest of 24 passages. Half of the passages are near misses that share words with a question. This is a small test, so try it on your own documents too.`
+  $('answers-about').textContent = field.endsWith('search') ? `${ran} For each question it put 24 passages in order. It is correct when the right one is among the first three. Half of the passages are near misses that share words with a question. This is a small test, so try it on your own documents too.`
     : SORTING[field] ? `${ran} It sorted each text into one of these groups: ${SORTING[field].labels.join(', ')}. This is a small test, so try it on your own texts too.`
     : `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'questions from several fields' : `${fieldName(field)} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
   $('answers-list').replaceChildren(...test.answers.map((a) => {
     const q = ALL_QUESTIONS.get(a.id);
     return el('li', { className: a.correct ? 'right' : 'wrong' },
       el('h3', { textContent: q.skill }), el('p', { className: 'question', textContent: q.ask }),
-      facts([[field.endsWith('search') ? (a.correct ? 'Found' : 'Found instead') : a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct ? [] : [['Expected', q.right]])]));
+      facts(a.place ? [[a.correct ? 'Correct' : 'Wrong', `Right passage came ${a.place === 1 ? 'first' : `number ${a.place}`}`], ...(a.place > 1 ? [['Came first', a.reply]] : []), ['Right passage', q.right]]
+        : [[a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct ? [] : [['Expected', q.right]])]));
   }));
   openDialog('answers');
 }

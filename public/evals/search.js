@@ -1,7 +1,7 @@
 // Test of models that search by meaning. Each question is compared with all the passages of its set.
-// The model is right when the passage it ranks first is the one that answers the question.
+// The model is right when the passage that answers the question is among the first three it ranks.
 // Every question has a near miss: a passage that shares its words but not its meaning.
-const set = (rows) => rows.map(([id, skill, ask, right, miss]) => ({ id, skill, ask, right, miss, accept: { test: (text) => text === right } }));
+const set = (rows) => rows.map(([id, skill, ask, right, miss]) => ({ id, skill, ask, right, miss }));
 
 export const SEARCH = {
   search: set([

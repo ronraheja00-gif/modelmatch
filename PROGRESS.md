@@ -35,3 +35,5 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Each test result links to writing samples: a customer reply, a simple explanation and a Hindi product description.
 - Models that search by meaning (English and Hindi) and models that sort text have their own tests.
 - Sentiment models tied to another subject, such as financial tweets, no longer come up for hotel or shop reviews.
+- 22 models tested on 84 questions. Gemma 4 and Qwen3.5 now appear in results, and Hindi goals use the Hindi test.
+- On a laptop without a graphics card, a compressed copy is suggested when the published size would be slow. A model and its copy no longer take two places.

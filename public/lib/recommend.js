@@ -180,7 +180,8 @@ function assess(m, brief) {
   }
 
   if (writing && chat) {
-    if (tags.includes('conversational')) score += 8;
+    // Some makers leave the chat tag off, but "it" and "instruct" in a name mean it was tuned to follow instructions.
+    if (tags.includes('conversational') || /[-_](it|instruct|chat)([-_.]|$)/i.test(m.id)) score += 8;
     else cautions.push('It is not marked as a chat model, so it may not follow instructions.');
     // Larger models tend to handle open-ended writing better, so prefer them only among those that fit.
     if (needs.params && fit.status !== 'no') {
@@ -237,12 +238,15 @@ export function recommend(answers, models, tests = []) {
     else ranked.push(a);
   }
   ranked.sort((a, b) => b.score - a.score || (b.facts.downloads ?? 0) - (a.facts.downloads ?? 0) || a.id.localeCompare(b.id));
+  // The original of a compressed copy, as its page states. A model and its copy should not both take a place.
+  const original = (id) => { const from = (unique.find((m) => m.id === id).tags ?? []).filter((t) => t.startsWith('base_model:quantized:')); return from.length === 1 ? from[0].slice(21) : id; };
+  const same = (a, b) => family(a.id) === family(b.id) || original(a.id) === original(b.id);
   // First pass: one model per author, for a real choice. Second pass: fill any gaps.
   const chosen = [];
   for (const onePerAuthor of [true, false]) {
     for (const a of ranked) {
       if (chosen.length === 3) break;
-      if (chosen.some((c) => family(c.id) === family(a.id) || (onePerAuthor && c.id.split('/')[0] === a.id.split('/')[0]))) continue;
+      if (chosen.some((c) => same(c, a) || (onePerAuthor && c.id.split('/')[0] === a.id.split('/')[0]))) continue;
       chosen.push(a);
     }
   }
@@ -250,7 +254,7 @@ export function recommend(answers, models, tests = []) {
   const others = [];
   for (const a of ranked) {
     if (others.length === 6) break;
-    if ([...chosen, ...others].some((c) => family(c.id) === family(a.id))) continue;
+    if ([...chosen, ...others].some((c) => same(c, a))) continue;
     others.push(a);
   }
   const tested = brief.tests ? unique.filter((m) => findTest(m.id, brief.testField, tests)).length : null;

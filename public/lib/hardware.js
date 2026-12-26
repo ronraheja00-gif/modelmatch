@@ -6,6 +6,8 @@ const BYTES = { F64: 8, I64: 8, U64: 8, F32: 4, I32: 4, U32: 4, F16: 2, BF16: 2,
   F8_E4M3: 1, F8_E5M2: 1, F4: 0.5, I4: 0.5, U4: 0.5 };
 const OVERHEAD = 1.2;
 const GB = 1e9;
+// Above this size, replies are slow without a graphics card.
+const QUICK_GB = 3;
 const round = (n) => (n < 1 ? Math.max(0.1, Math.round(n * 10) / 10) : n < 10 ? Math.round(n * 10) / 10 : Math.round(n));
 const positive = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
 
@@ -69,11 +71,13 @@ export function estimateFit(needs, hardware) {
         c ? `It should fit in graphics memory${compactWhen}. Quality can drop a little.` : 'It should fit in graphics memory at its published size.');
     }
   }
-  // Without a suitable GPU the processor does the work. Large models still run, only slowly.
-  for (const need of options) {
+  // Without a suitable GPU the processor does the work. Large models still run, only slowly,
+  // so a compressed copy comes first when the published size would be slow.
+  const byProcessor = needs.publishedGB > QUICK_GB ? [...options].sort((a, b) => a - b) : options;
+  for (const need of byProcessor) {
     if (usableRam && need <= usableRam) {
       const c = isCompact(need);
-      const slow = need > 3;
+      const slow = need > QUICK_GB;
       return result(slow ? 'slow' : c ? 'compact' : 'yes', slow ? (c ? 'Slowly, compressed' : 'Slowly') : c ? 'Likely, compressed' : 'Likely yes',
         need, usableRam, 'ram', c,
         `It should fit in main memory${c ? compactWhen : ''}.${slow ? ' Expect slow responses without a suitable graphics chip.' : ''}`);
