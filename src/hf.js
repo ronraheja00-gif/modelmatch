@@ -1,0 +1,48 @@
+import { readBrief } from './recommend.js';
+
+const BASE = 'https://huggingface.co/api/models';
+const FIELDS = ['cardData', 'disabled', 'downloads', 'gated', 'gguf', 'lastModified', 'library_name', 'pipeline_tag', 'private', 'safetensors', 'tags'];
+const TTL = 10 * 60 * 1000;
+const MAX_CACHE = 200;
+
+/** Search terms only. The goal text never leaves our server. */
+export function buildQueries(answers) {
+  const { taskInfo, profile, language } = readBrief(answers);
+  const queries = [];
+  for (const pipeline_tag of taskInfo.tags) {
+    queries.push({ pipeline_tag, limit: '60' });
+    for (const search of profile.terms.slice(0, 2)) queries.push({ pipeline_tag, search, limit: '20' });
+    if (language) queries.push({ pipeline_tag, filter: language.code, limit: '30' });
+  }
+  return queries;
+}
+
+export class HubError extends Error {}
+
+export function createHub({ fetchImpl = fetch, timeout = 12000, now = Date.now } = {}) {
+  const cache = new Map();
+
+  async function run(query) {
+    const params = new URLSearchParams({ ...query, sort: 'downloads', direction: '-1' });
+    for (const f of FIELDS) params.append('expand[]', f);
+    const url = `${BASE}?${params}`;
+    const hit = cache.get(url);
+    if (hit && now() - hit.at < TTL) return hit.data;
+    const res = await fetchImpl(url, { signal: AbortSignal.timeout(timeout), headers: { accept: 'application/json' } });
+    if (!res.ok) throw new HubError(`Hugging Face replied with status ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new HubError('Hugging Face sent an unexpected reply');
+    if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
+    cache.set(url, { at: now(), data });
+    return data;
+  }
+
+  return {
+    async search(answers) {
+      const settled = await Promise.allSettled(buildQueries(answers).map(run));
+      const ok = settled.filter((s) => s.status === 'fulfilled');
+      if (!ok.length) throw new HubError(settled[0].reason?.message ?? 'Search failed');
+      return { models: ok.flatMap((s) => s.value).filter((m) => m && typeof m === 'object'), partial: ok.length < settled.length };
+    },
+  };
+}
