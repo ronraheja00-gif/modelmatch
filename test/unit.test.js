@@ -306,6 +306,10 @@ test('search models have their own test, in English and Hindi', () => {
   assert.deepEqual([find('Search old contracts').testField, find('Search old contracts').picks[0].test.right], ['search', 12]);
   assert.match(find('Search old contracts').picks[0].reasons.join(), /12 of 12 of our search questions/);
   assert.equal(find('Search Hindi documents').picks[0].test.right, 0);
+  assert.equal(find('Search Marathi documents').testField, null, 'no model here has the Marathi test');
+  tests[0].fields['marathi search'] = ids.map((id) => ({ id, reply: '', correct: true }));
+  assert.equal(find('Search Marathi documents').testField, 'marathi search');
+  assert.equal(find('Search Tamil documents').testField, null);
   const placed = [{ ...tests[0], fields: { search: ids.map((id, i) => ({ id, reply: '', place: i < 5 ? 1 : 2, correct: true })) } }];
   assert.equal(recommend(answers({ goal: 'Search old contracts' }), [model({ id: 'a/finder', pipeline_tag: 'sentence-similarity' })], placed).picks[0].test.first, 5);
   assert.equal(recommend(answers({ field: 'Cooking' }), [model({ id: 'a/finder' })], tests).picks[0].test, null, 'a search test says nothing about writing');

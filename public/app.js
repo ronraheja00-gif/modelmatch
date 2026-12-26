@@ -306,7 +306,7 @@ async function showAnswers(name, test, field) {
   const ran = `We ran ${test.repo} on ${dateText(test.date)}.`;
   $('answers-about').textContent = field.endsWith('search') ? `${ran} For each question it put 24 passages in order. It is correct when the right one is among the first three. Half of the passages are near misses that share words with a question. This is a small test, so try it on your own documents too.`
     : PICTURES[field] ? `${ran} It looked at each picture and answered one question about it. We drew the pictures, and they are clean and simple, so real photos and scans are harder.`
-    : SPEECH[field] ? `${ran} It listened to these recordings and wrote down what it heard. A line is correct when it keeps the facts: times, amounts, names, yes or no. Small spelling slips are allowed, but Hindi must be in Hindi script. A computer voice reads them clearly, four of them over noise, so real recordings are harder.`
+    : SPEECH[field] ? `${ran} It listened to these recordings and wrote down what it heard. A line is correct when it keeps the facts: times, amounts, names, yes or no. Small spelling slips are allowed, but Hindi and Marathi must be in Devanagari letters. A computer voice reads them clearly, four of them over noise, so real recordings are harder.`
     : TRANSLATION[field] ? `${ran} A translation is correct when it keeps the facts of the sentence: who, when, how many, yes or no. Wording and style are not judged, so read a few yourself.`
     : SORTING[field] ? `${ran} It sorted each text into one of these groups: ${SORTING[field].labels.join(', ')}. This is a small test, so try it on your own texts too.`
     : `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'questions from several fields' : `${fieldName(field)} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
@@ -318,8 +318,8 @@ async function showAnswers(name, test, field) {
       PICTURES[field] ? el('img', { src: `evals/pictures/${q.id}.jpg`, alt: q.alt, width: 800, height: 600, loading: 'lazy' }) : null,
       facts(a.place ? [[a.correct ? 'Correct' : 'Wrong', `Right passage came ${a.place === 1 ? 'first' : `number ${a.place}`}`], ...(a.place > 1 ? [['Came first', a.reply]] : []), ['Right passage', q.right]]
         : [[a.correct ? 'Correct' : 'Wrong', a.reply || 'No answer'], ...(a.correct || SPEECH[field] ? [] : [[TRANSLATION[field] ? 'For example' : 'Expected', q.right]])]));
-    // Tells screen readers which voice to use. Questions in Marathi have ids that start with m.
-    for (const part of item.querySelectorAll('.question, dd')) if (/[\u0900-\u097F]/.test(part.textContent)) part.lang = /^(m|am-)/.test(a.id) ? 'mr' : 'hi';
+    // Tells screen readers which voice to use.
+    for (const part of item.querySelectorAll('.question, dd')) if (/[\u0900-\u097F]/.test(part.textContent)) part.lang = field.includes('marathi') ? 'mr' : 'hi';
     return item;
   }));
   openDialog('answers');

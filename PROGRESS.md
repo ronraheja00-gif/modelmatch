@@ -60,3 +60,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Forecasting models (Chronos), models that find names and details (GLiNER) and MADLAD translation models now come with steps to run them.
 - Python steps have a line to copy for installing, and say where to save and how to start the program. On phones the code uses the full width.
 - Every tested writing model was timed again on one computer. The cards now show how many words a second it writes and which pick is fastest.
+- Search by meaning is tested in Marathi too. bge-m3 and snowflake-arctic-embed-l-v2.0 got all 12 right.

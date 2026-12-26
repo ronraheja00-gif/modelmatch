@@ -54,3 +54,4 @@
 52. **Speed is measured, not estimated.** Speech models are timed on 28 seconds of joined recordings, because Whisper always works on 30 seconds at once. The site says it was a cloud computer with four cores. All models of one kind run on the same computer: in a first try on different ones, a large model looked faster than a small one.
 53. **Sizes of tested models are saved in a file.** `sizes.json` comes from the real files, so the score table needs no requests to Hugging Face. A unit test fails if a tested model has no size.
 54. **Every kind of run step is tried on a real model.** "Check the run steps" installs exactly what the site says and runs the step as shown, for 11 kinds of Python task, pictures and chat.
+55. **Marathi recordings were made twice.** Four models misheard the same words in the first set, so the voice was unclear, not the models. A voice trained on Marathi fixed that. The first set was never published.
