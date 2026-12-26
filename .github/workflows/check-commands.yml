@@ -64,7 +64,7 @@ jobs:
           PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
         run: |
           sudo apt-get install -yq ffmpeg > /dev/null
-          INSTALL=1 node test/commands.mjs "${{ matrix.model }}" Python > install.sh
+          INSTALL=1 node test/commands.mjs "${{ matrix.model }}" Python "${{ matrix.about }}" > install.sh
           cat install.sh; bash install.sh > /dev/null
       - name: Open Ollama, as the step says
         if: matrix.name == 'Ollama'

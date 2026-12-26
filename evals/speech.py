@@ -7,8 +7,8 @@ sets = json.load(open(sys.argv[1]))
 audio, repo = sys.argv[3], sys.argv[4]
 m = next(x for x in json.load(open(sys.argv[2])) if x['repo'] == repo)
 revision = HfApi().model_info(repo).sha
-LANGUAGE = {'speech': 'english', 'hindi speech': 'hindi'}
-CODE = {'speech': 'en', 'hindi speech': 'hi'}
+LANGUAGE = {'speech': 'english', 'hindi speech': 'hindi', 'marathi speech': 'marathi'}
+CODE = {'speech': 'en', 'hindi speech': 'hi', 'marathi speech': 'mr'}
 
 # Every model that takes a language is told which one it will hear. None runs code from its own repository.
 if m['kind'] == 'faster':

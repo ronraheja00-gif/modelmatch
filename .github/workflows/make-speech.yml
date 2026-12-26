@@ -1,6 +1,6 @@
 name: Make speech recordings
 
-# Reads our test sentences aloud with a free computer voice. The recordings are printed in the log as text, to be saved by hand.
+# Reads our test sentences aloud with free computer voices, if they have no recording yet. The new recordings are printed in the log as text, to be saved by hand.
 on:
   workflow_dispatch:
   push:
@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 22
       - run: sudo apt-get install -yq ffmpeg > /dev/null
-      - run: pip install -q onnxruntime phonemizer-fork espeakng-loader numpy huggingface_hub
+      - run: pip install -q onnxruntime phonemizer-fork espeakng-loader numpy huggingface_hub piper-tts
       - run: node evals/questions-json.mjs speech > questions.json
-      - run: python evals/speech-audio.py questions.json made
-      - run: for f in made/*.mp3; do echo "FILE $(basename "$f") $(base64 -w0 "$f")"; done
+      - run: python evals/speech-audio.py questions.json public/evals/speech
+      - run: for f in $(git ls-files --others public/evals/speech); do echo "FILE $(basename "$f") $(base64 -w0 "$f")"; done
