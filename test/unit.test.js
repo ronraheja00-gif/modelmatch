@@ -474,6 +474,14 @@ test('Python steps end with an example for the task', () => {
   assert.match(step('automatic-speech-recognition').about, /ffmpeg/);
   for (const tag of ['image-classification', 'text-to-speech', 'zero-shot-classification', 'object-detection']) assert.match(step(tag).code, /\nprint\(model\(|soundfile\.write/);
 });
+test('model families with their own library have steps', () => {
+  const step = (m, goal) => waysToRun({ details: { siblings: [] }, ...m }, null, goal).map((w) => w.code).join();
+  assert.match(step({ id: 'a/c', library_name: 'chronos-forecasting', pipeline_tag: 'time-series-forecasting' }), /BaseChronosPipeline\.from_pretrained\("a\/c"\)/);
+  assert.match(step({ id: 'a/g', library_name: 'gliner', pipeline_tag: 'token-classification' }), /predict_entities/);
+  assert.equal(step({ id: 'a/g', library_name: 'gliner', pipeline_tag: 'token-classification', tags: ['custom_code'] }), '');
+  assert.match(step({ id: 'google/madlad400-3b-mt', pipeline_tag: 'translation' }, { to: 'hi' }), /<2hi> Your text/);
+  assert.equal(step({ id: 'google/madlad400-3b-mt', pipeline_tag: 'translation' }, {}), '', 'the language must be known');
+});
 test('every tested model has a size for the score table', async () => {
   const read = async (name) => JSON.parse(await readFile(new URL(`../public/evals/${name}.json`, import.meta.url), 'utf8'));
   const sizes = await read('sizes');

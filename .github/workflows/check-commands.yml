@@ -37,6 +37,11 @@ jobs:
           - { name: Python, model: google/owlvit-base-patch32 }
           - { name: Python, model: facebook/mms-tts-eng }
           - { name: Python, model: facebook/musicgen-small }
+          - { name: Python, model: autogluon/chronos-2-small }
+          - { name: Python, model: amazon/chronos-bolt-small }
+          - { name: Python, model: urchade/gliner_small-v2.1 }
+          - { name: Python, model: fastino/gliner2-privacy-filter-PII-multi }
+          - { name: Python, model: google/madlad400-3b-mt, about: to hi }
     name: ${{ matrix.name }} with ${{ matrix.model }} ${{ matrix.about }}
     steps:
       - uses: actions/checkout@v4

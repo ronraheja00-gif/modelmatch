@@ -6,9 +6,9 @@ import { waysToRun } from '../public/lib/run.js';
 import { CHAT } from '../public/lib/tasks.js';
 
 const hub = createHub();
-// The third word is "picture" when the goal is about pictures, or a language that is spoken.
+// The third word is "picture" when the goal is about pictures, a language that is spoken, or "to hi" for the language to translate to.
 const [id, name, about] = process.argv.slice(2);
-const goal = about === 'picture' ? { sees: true } : { language: about || null };
+const goal = about === 'picture' ? { sees: true } : about?.startsWith('to ') ? { to: about.slice(3) } : { language: about || null };
 const m = await hub.details(id);
 const details = await read(m, hub);
 const { file } = modelNeeds({ ...m, details }, CHAT.includes(m.pipeline_tag), { ram: '16', gpu: 'none' });

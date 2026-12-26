@@ -27,7 +27,18 @@ const EXAMPLES = {
   'text-generation': { code: 'print(model([{"role": "user", "content": "Your question"}])[0]["generated_text"][-1]["content"])' },
 };
 
-/** Commands for one model. An empty list means its own page is the only reliable guide. `goal` says if it must see pictures, and the language it will hear. */
+// Small libraries made for one family of models. The steps follow the examples on the models' own pages.
+const FAMILIES = {
+  'chronos-forecasting': (id) => ({ about: 'Install with: pip install chronos-forecasting\nReplace the numbers with your own, oldest first. It prints the next three.',
+    code: `from chronos import BaseChronosPipeline\nimport torch\n\nmodel = BaseChronosPipeline.from_pretrained("${id}")\npast = [torch.tensor([12.0, 15.0, 14.0, 18.0, 17.0, 21.0, 20.0, 24.0])]\nranges, likely = model.predict_quantiles(past, prediction_length=3)\nprint(likely[0])` }),
+  gliner: (id) => ({ about: 'Install with: pip install gliner\nThe labels are what to look for. Use your own words.',
+    code: `from gliner import GLiNER\n\nmodel = GLiNER.from_pretrained("${id}")\nfound = model.predict_entities("Priya paid 500 rupees in Pune", ["person", "price", "city"])\nfor item in found:\n    print(item["label"], item["text"])` }),
+  gliner2: (id) => ({ about: 'Install with: pip install gliner2\nThe labels are what to look for. Use your own words.',
+    code: `from gliner2 import GLiNER2\n\nmodel = GLiNER2.from_pretrained("${id}")\nprint(model.extract_entities("Priya paid 500 rupees in Pune", ["person", "price", "city"]))` }),
+};
+const FAMILY_TASKS = { 'chronos-forecasting': 'time-series-forecasting', gliner: 'token-classification', gliner2: 'token-classification' };
+
+/** Commands for one model. An empty list means its own page is the only reliable guide. `goal` says if it must see pictures, the language it will hear, and the language code to translate to. */
 export function waysToRun(m, file, goal = {}) {
   const ways = [];
   const repo = file?.repo ?? m.id;
@@ -53,6 +64,11 @@ export function waysToRun(m, file, goal = {}) {
     const spoken = m.details?.type === 'whisper' && !/\.en$/.test(m.id) && goal.language ? `, generate_kwargs={"language": "${goal.language.toLowerCase()}"}` : '';
     ways.push({ name: 'Python', about: [`Install with: pip install ${['transformers torch', example.packages].filter(Boolean).join(' ')}`, example.needs].filter(Boolean).join('\n'),
       code: `${example.first ?? ''}from transformers import pipeline\n\nmodel = pipeline("${m.pipeline_tag}", model="${m.id}")${example.code ? `\n${example.code.replace('mp3")', `mp3"${spoken})`)}` : ''}` });
+  }
+  if (!custom && FAMILY_TASKS[m.library_name] && FAMILY_TASKS[m.library_name] === m.pipeline_tag) ways.push({ name: 'Python', ...FAMILIES[m.library_name](m.id) });
+  // MADLAD models are told the language to translate to with a code before the text.
+  if (/^google\/madlad400-\w+-mt$/.test(m.id) && goal.to) {
+    ways.push({ name: 'Python', about: 'Install with: pip install transformers torch sentencepiece', code: `from transformers import AutoModelForSeq2SeqLM, AutoTokenizer\n\nname = "${m.id}"\ntokenizer = AutoTokenizer.from_pretrained(name)\nmodel = AutoModelForSeq2SeqLM.from_pretrained(name, dtype="bfloat16")\nwords = tokenizer("<2${goal.to}> Your text", return_tensors="pt")\nprint(tokenizer.decode(model.generate(**words, max_new_tokens=200)[0], skip_special_tokens=True))` });
   }
   // One translation direction per model, so nothing needs choosing. The others need language codes that differ from model to model.
   if (m.pipeline_tag === 'translation' && !custom && m.details?.type === 'marian' && !/-mul-/.test(m.id) && m.details.siblings.some((f) => f.rfilename === 'model.safetensors')) {
