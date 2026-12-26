@@ -1,0 +1,14 @@
+{
+  "name": "modelmatch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node server.js --demo",
+    "test": "node --test test/unit.test.js test/server.test.js",
+    "test:e2e": "node test/e2e.mjs",
+    "check:live": "node test/live.mjs"
+  }
+}
