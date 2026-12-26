@@ -1,0 +1,27 @@
+name: Make speech recordings
+
+# Reads our test sentences aloud with a free computer voice. The recordings are printed in the log as text, to be saved by hand.
+on:
+  workflow_dispatch:
+  push:
+    paths: [evals/speech-audio.py]
+
+permissions:
+  contents: read
+
+jobs:
+  speech:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get install -yq ffmpeg > /dev/null
+      - run: pip install -q onnxruntime phonemizer-fork espeakng-loader numpy huggingface_hub
+      - run: node evals/questions-json.mjs speech > questions.json
+      - run: python evals/speech-audio.py questions.json made
+      - run: for f in made/*.mp3; do echo "FILE $(basename "$f") $(base64 -w0 "$f")"; done

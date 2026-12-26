@@ -1,0 +1,34 @@
+// Tests of speech to text. A computer voice reads each sentence, and the written words must keep its facts.
+// The recordings are in evals/speech/, made by evals/speech-audio.py. "noise" marks the ones with a steady rumble mixed in behind the voice.
+const set = (rows) => rows.map(([id, skill, ask, facts, noise]) => ({ id, skill, ask, right: ask, facts, noise: noise === 'noise' }));
+
+export const SPEECH = {
+  speech: set([
+    ['a-time', 'Hear a time', 'The meeting is at half past four on Thursday.', [/half past four|4[:.]30|four thirty/i, /thursday/i]],
+    ['a-price', 'Hear a price', 'The total comes to two thousand four hundred and fifty rupees.', [/2[, ]?450|two thousand,? four hundred,? (and )?fifty/i, /rupee|₹|\brs\b/i]],
+    ['a-not', 'Hear the "not"', 'Please do not send the parcel before Monday.', [/do not|don['’]?t/i, /parcel/i, /before monday/i]],
+    ['a-phone', 'Hear digits in order', 'The order number is seven three zero, nine one five.', [/7\D*3\D*0\D*9\D*1\D*5|seven\W+three\W+(zero|oh)\W+nine\W+one\W+five/i]],
+    ['a-dose', 'Hear an amount', 'Take one tablet of fifty milligrams after breakfast.', [/\b(one|1|a) tablet/i, /(50|fifty)\s?-?(milligram|mg)/i, /after breakfast/i]],
+    ['a-names', 'Hear Indian names', 'Priya and Arjun will travel from Nashik to Pune.', [/pri+ya/i, /arj[ua]n/i, /nas+h?i[kc]/i, /pun[ea]|poona/i]],
+    ['a-sound', 'Tell similar words apart', 'She bought fifteen chairs, not fifty.', [/(fifteen|15) chairs/i, /not (fifty|50)/i]],
+    ['a-date', 'Hear a date', 'The lease ends on the twenty first of August.', [/lease/i, /\b21(st)?\b|twenty[- ]first/i, /august/i]],
+    ['a-busy', 'Hear over noise', 'Two of the lights in the kitchen are broken.', [/\b(two|2) of the lights/i, /kitchen/i, /broken/i], 'noise'],
+    ['a-bus', 'Hear over noise', 'The bus to the airport leaves from gate nine.', [/bus/i, /airport/i, /gate (nine|9)/i], 'noise'],
+    ['a-return', 'Hear over noise', 'I want to return this jacket because the zip is stuck.', [/return/i, /jacket/i, /zip/i, /stuck/i], 'noise'],
+    ['a-call', 'Hear over noise', 'Call the bank before five and ask about the loan.', [/call the bank/i, /before (five|5)/i, /loan/i], 'noise'],
+  ]),
+  'hindi speech': set([
+    ['ah-time', 'Hear a time', 'दुकान सुबह दस बजे खुलती है।', [/दुकान|दुक़ान/, /सुबह/, /दस|10|१०/, /खुल/]],
+    ['ah-price', 'Hear a price', 'इस साड़ी की कीमत दो हज़ार पाँच सौ रुपये है।', [/सा[डड़]़?ी/, /2[, ]?500|२,?५००|दो हज़?ार,? (पाँ|पां|पा)च सौ/, /रु|₹/]],
+    ['ah-not', 'Hear the "not"', 'आज डॉक्टर अस्पताल में नहीं हैं।', [/आज/, /डॉ?क्टर|डाक्टर/, /अस्पताल|हॉस्पिटल/, /नहीं|नही/]],
+    ['ah-day', 'Hear a day', 'मेरी परीक्षा अगले शुक्रवार को है।', [/परीक्षा/, /अगले/, /शुक्रवार/]],
+    ['ah-amount', 'Hear an amount', 'मुझे तीन किलो चावल और एक किलो दाल चाहिए।', [/(तीन|3|३) ?(किलो|kg)/, /चावल/, /(एक|1|१) ?(किलो|kg)/, /दाल/]],
+    ['ah-names', 'Hear names', 'राहुल और सीमा नासिक से मुंबई जा रहे हैं।', [/राहुल/, /सीमा/, /ना[सश]ि?ी?क/, /मु(ं|म्)बई/]],
+    ['ah-after', 'Hear the order of steps', 'खाना खाने के बाद हाथ धो लो।', [/खाने के बाद/, /हाथ/, /धो/]],
+    ['ah-count', 'Hear a count', 'क्लास में चालीस बच्चे हैं।', [/क्लास|कक्षा/, /चालि?ी?स|40|४०/, /बच्चे/]],
+    ['ah-train', 'Hear over noise', 'ट्रेन दो घंटे देर से आएगी।', [/ट्रेन|ट्रैन/, /(दो|2|२) (घंट|घण्ट|घन्ट)/, /देर/], 'noise'],
+    ['ah-water', 'Hear over noise', 'कल पूरे शहर में पानी नहीं आएगा।', [/कल/, /शहर/, /पानी/, /नहीं|नही/], 'noise'],
+    ['ah-phone', 'Hear over noise', 'मेरा फ़ोन पानी में गिर गया।', [/फ़?ोन|फोन|फ़ोन/, /पानी/, /गिर/], 'noise'],
+    ['ah-pay', 'Hear over noise', 'किराया पाँच तारीख तक देना है।', [/किराया/, /पाँच|पांच|पाच|5|५/, /तारीख|तारीख़/], 'noise'],
+  ]),
+};
