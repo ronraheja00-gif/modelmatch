@@ -13,6 +13,8 @@ const MOST = 3;
 export function createChecker({ hub, tests, el, drawModel, drawSheet, copyFrom }) {
   let last = 0;
   let lastCompare = 0;
+  // The test someone was looking at when they picked a model from the score table.
+  let field = null;
   for (const id of ['ram', 'gpu']) {
     $(`check-${id}`).append(...[...$(id).options].filter((o) => o.value).map((o) => el('option', { value: o.value, textContent: o.textContent })));
   }
@@ -41,7 +43,7 @@ export function createChecker({ hub, tests, el, drawModel, drawSheet, copyFrom }
       }
       const details = await read(model, hub, await tests());
       if (id !== last) return;
-      const data = inspect({ ...model, details }, { ram: $('check-ram').value, gpu: $('check-gpu').value }, await tests());
+      const data = inspect({ ...model, details }, { ram: $('check-ram').value, gpu: $('check-gpu').value }, await tests(), field);
       const copy = el('button', { type: 'button', className: 'light', textContent: 'Copy a link to this check' });
       copy.onclick = () => copyFrom(copy, `${location.href.split('#')[0]}${toCheckHash({ model: model.id, ram: $('check-ram').value, gpu: $('check-gpu').value })}`);
       show(drawModel(data, { reasons: [], cautions: [] }, null, data.testField), copy);
@@ -52,7 +54,8 @@ export function createChecker({ hub, tests, el, drawModel, drawSheet, copyFrom }
     }
   }
   /** Checks a model picked elsewhere on the page and brings the answer into view. */
-  function open(id, laptop = {}) {
+  function open(id, laptop = {}, test = null) {
+    field = test;
     for (const k of ['ram', 'gpu']) if (laptop[k]) $(`check-${k}`).value = laptop[k];
     $('check-name').value = id;
     check(id);
@@ -69,7 +72,7 @@ export function createChecker({ hub, tests, el, drawModel, drawSheet, copyFrom }
     };
     return b;
   }
-  $('check-form').onsubmit = (e) => { e.preventDefault(); check($('check-name').value); };
+  $('check-form').onsubmit = (e) => { e.preventDefault(); field = null; check($('check-name').value); };
   for (const id of ['check-ram', 'check-gpu']) $(id).onchange = () => { if (document.querySelector('#check-result .model')) check($('check-name').value); };
 
   /** The newest saved models side by side, for the laptop chosen above. */

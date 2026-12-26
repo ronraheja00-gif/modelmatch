@@ -12,9 +12,13 @@ CODE = {'speech': 'en', 'hindi speech': 'hi'}
 
 # Every model that takes a language is told which one it will hear. None runs code from its own repository.
 if m['kind'] == 'faster':
+    import subprocess
+    import numpy as np
     from faster_whisper import WhisperModel
     model = WhisperModel(snapshot_download(repo, revision=revision), device='cpu', compute_type='int8')
-    hear = lambda path, field: ' '.join(s.text.strip() for s in model.transcribe(path, language=CODE[field], beam_size=5)[0])
+    # Decoded with ffmpeg, because the library's own reader does not work with the newest version of PyAV.
+    sound = lambda path: np.frombuffer(subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', path, '-f', 'f32le', '-ac', '1', '-ar', '16000', '-'], capture_output=True, check=True).stdout, dtype=np.float32)
+    hear = lambda path, field: ' '.join(s.text.strip() for s in model.transcribe(sound(path), language=CODE[field], beam_size=5)[0])
 elif m['kind'] == 'qwen':
     from transformers import AutoModelForMultimodalLM, AutoProcessor
     processor = AutoProcessor.from_pretrained(repo, revision=revision)

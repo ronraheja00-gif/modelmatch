@@ -249,10 +249,14 @@ function prepare(answers, tests) {
   return brief;
 }
 
-/** Facts about one model for one laptop, with no goal to judge it against. */
-export function inspect(m, hardware, tests = []) {
+/** Facts about one model for one laptop, with no goal to judge it against. `field` is the test to show, if it has been through it. */
+export function inspect(m, hardware, tests = [], field = null) {
   const task = (CHAT.includes(m.pipeline_tag) ? taskById('write') : TASKS.find((t) => t.tags.includes(m.pipeline_tag))) ?? null;
   const brief = prepare({ field: '', goal: '', task: task?.id, budget: 'flexible', privacy: 'any', commercial: 'unsure', ...hardware }, tests);
+  const shown = [field, brief.testField].find((f) => f && findTest(m.id, f, tests));
+  // Otherwise any test it has been through is better than none.
+  brief.testField = shown ?? Object.keys(tests.find((t) => t.repo === m.id || t.base === m.id)?.fields ?? {}).find((f) => findTest(m.id, f, tests)) ?? brief.testField;
+  brief.tests = brief.testField ? tests : null;
   const { score, excluded, reasons, ...facts } = assess({ ...m, pipeline_tag: m.pipeline_tag ?? '' }, brief);
   // Reasons compare a model with a goal, and there is none here.
   return { ...facts, reasons: [], made: task?.label ?? m.pipeline_tag?.replaceAll('-', ' ') ?? null, testField: brief.testField };

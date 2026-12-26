@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      max-parallel: 7
+      max-parallel: 5
       matrix:
         model: ${{ fromJson(needs.list.outputs.models) }}
     name: ${{ matrix.model.repo }}

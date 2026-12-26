@@ -49,3 +49,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - One-way translation models get steps to run them, and weights kept only in PyTorch's older format are flagged.
 - Tests of speech to text (24 recordings) and of reading pictures (12 drawings). The recordings can be played and the pictures seen beside each model's answer.
 - The memory estimate for picture goals includes the separate part that sees pictures.
+- The home page score table covers every kind of test: writing, search, sorting, translation, speech and pictures. Picking a model there shows that same test in its check.

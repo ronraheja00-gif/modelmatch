@@ -303,7 +303,7 @@ async function showAnswers(name, test, field) {
   const ran = `We ran ${test.repo} on ${dateText(test.date)}.`;
   $('answers-about').textContent = field.endsWith('search') ? `${ran} For each question it put 24 passages in order. It is correct when the right one is among the first three. Half of the passages are near misses that share words with a question. This is a small test, so try it on your own documents too.`
     : PICTURES[field] ? `${ran} It looked at each picture and answered one question about it. We drew the pictures, and they are clean and simple, so real photos and scans are harder.`
-    : SPEECH[field] ? `${ran} It listened to these recordings and wrote down what it heard. A line is correct when it keeps the facts: times, amounts, names, yes or no. A computer voice reads them clearly, four of them over noise, so real recordings are harder.`
+    : SPEECH[field] ? `${ran} It listened to these recordings and wrote down what it heard. A line is correct when it keeps the facts: times, amounts, names, yes or no. Small spelling slips are allowed, but Hindi must be in Hindi script. A computer voice reads them clearly, four of them over noise, so real recordings are harder.`
     : TRANSLATION[field] ? `${ran} A translation is correct when it keeps the facts of the sentence: who, when, how many, yes or no. Wording and style are not judged, so read a few yourself.`
     : SORTING[field] ? `${ran} It sorted each text into one of these groups: ${SORTING[field].labels.join(', ')}. This is a small test, so try it on your own texts too.`
     : `We ran ${test.file} from ${test.repo} on ${dateText(test.date)} and asked it these ${field === 'general' ? 'questions from several fields' : `${fieldName(field)} questions`} once each. Its replies are shown as written, without formatting. This is a small test of basic skills, not proof that it is safe for professional work.`;
@@ -500,7 +500,7 @@ function drawResults(data) {
 }
 onInput();
 const checker = createChecker({ hub, tests: loadTests, el, drawModel, drawSheet, copyFrom });
-createHome({ tests: loadResults('results'), start, gauge, el, check: checker.open });
+createHome({ load: loadResults, start, gauge, el, check: checker.open });
 
 // A link to a search fills in the answers and runs it. The address is then cleaned, so the goal does not linger there.
 function openLink() {

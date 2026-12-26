@@ -13,7 +13,6 @@
   { "repo": "facebook/wav2vec2-base-960h", "kind": "pipeline", "only": ["speech"] },
   { "repo": "facebook/s2t-small-librispeech-asr", "kind": "pipeline", "only": ["speech"] },
   { "repo": "nvidia/parakeet-tdt-0.6b-v3", "kind": "pipeline", "only": ["speech"] },
-  { "repo": "moonshine-ai/moonshine-streaming-medium", "kind": "pipeline", "only": ["speech"] },
   { "repo": "Qwen/Qwen3-ASR-1.7B-hf", "kind": "qwen", "base": "Qwen/Qwen3-ASR-1.7B" },
   { "repo": "Qwen/Qwen3-ASR-0.6B-hf", "kind": "qwen", "base": "Qwen/Qwen3-ASR-0.6B" },
   { "repo": "Systran/faster-whisper-tiny", "kind": "faster" },

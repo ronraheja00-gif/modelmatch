@@ -30,7 +30,7 @@ function choices(box, options, el, onPick) {
   return buttons;
 }
 
-export function createHome({ tests, start, gauge, el, check }) {
+export function createHome({ load, start, gauge, el, check }) {
   document.querySelectorAll('[data-start]').forEach((b) => { b.onclick = () => start(); });
   $('quick').onsubmit = (e) => { e.preventDefault(); start({ field: $('quick-field').value.trim() }); };
   $('big-lights').append(thinking('Searching models'));
@@ -52,10 +52,10 @@ export function createHome({ tests, start, gauge, el, check }) {
   // Over the robot the menu needs no backing.
   new IntersectionObserver(([e]) => document.querySelector('.bar').classList.toggle('clear', e.intersectionRatio > 0.85), { threshold: [0.85] }).observe($('top'));
   // The landing page shows written answers only.
-  tests.then((list) => showTests(list.filter((t) => t.fields.law), { gauge, el, check }));
+  load('results').then((list) => showTests(list.filter((t) => t.fields.law), { gauge, el, check, load }));
 }
 
-function showTests(tests, { gauge, el, check }) {
+function showTests(tests, { gauge, el, check, load }) {
   const marks = (answers) => {
     const box = el('span', { className: 'marks' }, ...answers.map((a) => el('i', { className: a.correct ? 'used' : 'free' })));
     box.setAttribute('aria-hidden', 'true');
@@ -83,22 +83,7 @@ function showTests(tests, { gauge, el, check }) {
   // A field appears once every model has been asked its questions.
   const fields = Object.keys(QUESTIONS).filter((f) => tests.every((t) => t.fields[f]));
   const label = (id) => PROFILES.find((p) => p.id === id)?.label ?? 'Hindi';
-  const FIRST = 8;
-  let all = false;
-  const drawScores = (field) => {
-    const answersOf = (t) => (field ? t.fields[field] : fields.flatMap((f) => t.fields[f]));
-    const rows = tests.map((t) => ({ repo: t.repo, answers: answersOf(t) })).sort((a, b) => right(b.answers) - right(a.answers) || a.repo.localeCompare(b.repo));
-    $('score-list').replaceChildren(...rows.slice(0, all ? rows.length : FIRST).map(({ repo, answers }) => {
-      const name = el('button', { type: 'button', className: 'who', textContent: nameOf(repo), ariaLabel: `Check ${nameOf(repo)}` });
-      name.onclick = () => check(repo);
-      const bar = field ? marks(answers) : gauge(right(answers), answers.length);
-      return el('li', {}, name, bar, el('span', { className: 'score', textContent: `${right(answers)} of ${answers.length}` }));
-    }));
-    $('score-all').hidden = all || rows.length <= FIRST;
-    $('score-all').textContent = `Show all ${rows.length} models`;
-    $('score-all').onclick = () => { all = true; drawScores(field); $('score-list').children[FIRST].querySelector('button').focus(); };
-  };
-  choices($('score-fields'), [['All fields', null], ...fields.map((f) => [label(f), f])], el, drawScores)[0].click();
+  drawScores({ writing: { tests, fields: [['All fields', null], ...fields.map((f) => [label(f), f])] }, marks, gauge, el, check, load });
 
   // Questions the models disagreed on say the most. Alternate between fields.
   const split = fields.map((f) => QUESTIONS[f].map((q) => ({ f, q, n: tests.filter((t) => t.fields[f].find((a) => a.id === q.id)?.correct).length }))
@@ -116,6 +101,43 @@ function showTests(tests, { gauge, el, check }) {
   };
   $('next-question').onclick = () => { at = (at + 1) % shown.length; draw(); };
   draw();
+}
+
+// The other tests, each in its own file, with the names to show for its parts.
+const KINDS = [['Writing', 'writing'], ['Search', 'search', [['English', 'search'], ['Hindi', 'hindi search']]], ['Sorting text', 'sorting', [['Customer messages', 'sorting'], ['Good or bad reviews', 'sentiment']]],
+  ['Translation', 'translation', [['English to Hindi', 'english to hindi'], ['Hindi to English', 'hindi to english'], ['English to Marathi', 'english to marathi'], ['Marathi to English', 'marathi to english']]],
+  ['Speech to text', 'speech', [['English', 'speech'], ['Hindi', 'hindi speech']]], ['Pictures', 'pictures', [['All pictures', 'pictures']]]];
+const FIRST = 8;
+
+/** The score table. Tests other than writing are loaded when someone picks them. */
+function drawScores({ writing, marks, gauge, el, check, load }) {
+  let all = false;
+  let asked = 0;
+  const draw = (tests, fields, field) => {
+    const answersOf = (t) => (field ? t.fields[field] : fields.flatMap(([, f]) => (f ? t.fields[f] : [])));
+    const rows = tests.filter((t) => !field || t.fields[field]).map((t) => ({ repo: t.repo, answers: answersOf(t) }))
+      .sort((a, b) => right(b.answers) - right(a.answers) || a.repo.localeCompare(b.repo));
+    $('score-list').replaceChildren(...rows.slice(0, all ? rows.length : FIRST).map(({ repo, answers }) => {
+      const name = el('button', { type: 'button', className: 'who', textContent: nameOf(repo), ariaLabel: `Check ${nameOf(repo)}` });
+      name.onclick = () => check(repo, {}, field);
+      const bar = field ? marks(answers) : gauge(right(answers), answers.length);
+      return el('li', {}, name, bar, el('span', { className: 'score', textContent: `${right(answers)} of ${answers.length}` }));
+    }));
+    $('score-all').hidden = all || rows.length <= FIRST;
+    $('score-all').textContent = `Show all ${rows.length} models`;
+    $('score-all').onclick = () => { all = true; draw(tests, fields, field); $('score-list').children[FIRST].querySelector('button').focus(); };
+  };
+  choices($('score-kinds'), KINDS.map(([label, ...kind]) => [label, kind]), el, async ([file, parts]) => {
+    const mine = ++asked;
+    all = false;
+    const tests = file === 'writing' ? writing.tests : await load(file);
+    // Another kind may have been picked while this one loaded.
+    if (mine !== asked) return;
+    const fields = parts ?? writing.fields;
+    $('score-fields').hidden = fields.length < 2 || !tests.length;
+    if (!tests.length) { $('score-all').hidden = true; $('score-list').replaceChildren(el('li', { className: 'none', textContent: 'These scores could not be loaded. Check your connection and pick the test again.' })); return; }
+    choices($('score-fields'), fields, el, (field) => draw(tests, fields, field))[0].click();
+  })[0].click();
 }
 
 /** Keeps the glow on the eyes as the head turns. The numbers match the camera in art/render.py. */

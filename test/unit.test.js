@@ -414,6 +414,14 @@ test('the part that sees pictures counts towards memory only when pictures are t
   assert.equal(need(false), 6);
   assert.equal(need(true), 7);
 });
+test('a checked model shows the test asked for, or any it has been through', () => {
+  const ids = Array.from({ length: 12 }, (_, i) => ({ id: `x${i}`, reply: '', correct: i < 7 }));
+  const tests = [{ repo: 'a/en-hi', file: null, date: '2026-12-26', fields: { 'english to hindi': ids, 'hindi to english': ids } }];
+  const look = (id, field) => { const r = inspect(model({ id, pipeline_tag: 'translation' }), { ram: '16', gpu: 'none' }, tests, field); return [r.testField, r.test?.right]; };
+  assert.deepEqual(look('a/en-hi', 'hindi to english'), ['hindi to english', 7]);
+  assert.deepEqual(look('a/en-hi'), ['english to hindi', 7]);
+  assert.equal(look('b/other', 'hindi to english')[1], undefined);
+});
 test('new kinds of goal are recognised', () => {
   for (const [goal, id] of Object.entries({ 'Make 3D models': 'make-3d', 'Turn a photo into a 3D model': 'make-3d', 'Identify speakers in a recording': 'speakers', 'Find saree designs by photo': 'image-search',
     'Turn PDFs into text': 'image-read', 'Describe paintings': 'image-read', 'Track players in video': 'image-detect', 'Turn sketches into images': 'image-edit', 'Create character voices': 'text-to-speech',
