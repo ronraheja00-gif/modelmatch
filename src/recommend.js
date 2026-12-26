@@ -56,6 +56,7 @@ function assess(m, brief) {
 
   score += { yes: 25, compact: 20, slow: 12, unknown: 3, no: 0 }[fit.status];
   if (fit.status === 'yes' || fit.status === 'compact') reasons.push(brief.privacy === 'device' ? 'Small enough to keep your data on this laptop.' : 'Small enough to run on your laptop.');
+  if (fit.status === 'slow') reasons.push('Should run on your laptop, though slowly.');
   if (fit.status === 'no') cautions.push('You would need a stronger computer or a rented one.');
   if (fit.status === 'unknown') cautions.push(brief.privacy === 'device' ? 'We cannot confirm it will run on your device, which your privacy choice requires.' : 'We cannot confirm it will run on your laptop.');
 

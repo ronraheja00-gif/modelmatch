@@ -9,7 +9,7 @@ const make = (tag) => {
   return [
     m(`sample-${tag}-small`, 1.2e9, 'apache-2.0'),
     m(`sample-${tag}-medium`, 7.5e9, 'llama3.1', { downloads: 98000, gated: 'manual' }),
-    m(`sample-${tag}-unsized`, null, null, { downloads: undefined, lastModified: undefined }),
+    m(`sample-${tag}-unsized`, null, 'mit', { downloads: 51000, lastModified: undefined }),
     m(`sample-${tag}-research`, 3e9, 'cc-by-nc-4.0'),
     m(`sample-${tag}-huge`, 120e9, 'mit'),
   ];

@@ -1,0 +1,225 @@
+import { PROFILES, resolveField } from './lib/profiles.js';
+import { TASKS, detectTask } from './lib/tasks.js';
+import { laptopMemory } from './lib/memory.js';
+
+const $ = (id) => document.getElementById(id);
+const form = $('form');
+// All text from Hugging Face goes in as text nodes, never as HTML.
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((c) => c !== null && c !== undefined));
+  return node;
+};
+const answers = () => Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
+let step = 1;
+let lastSearch = 0;
+
+/* The brief, written as a sentence */
+const BUDGET = { free: 'nothing', small: 'a little', flexible: 'what it takes' };
+const COMMERCIAL = { yes: 'will', no: 'will not', unsure: 'might' };
+const lowerFirst = (s) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+const selected = (id) => $(id).selectedOptions[0].text;
+function hardwarePhrase(a) {
+  if (!a.ram || !a.gpu) return '';
+  const ram = a.ram === 'unknown' ? 'an unknown amount of memory' : `${selected('ram')} of memory`;
+  const gpu = { none: 'built-in graphics', apple: 'an Apple M-series chip', unknown: 'unknown graphics' }[a.gpu] ?? `${selected('gpu').replace(',', '')} graphics`;
+  return `${ram} and ${gpu}`;
+}
+function briefParts(a, full) {
+  const parts = ['I work in ', [lowerFirst(a.field ?? '')], ' and want to ', [lowerFirst(a.goal ?? '').replace(/[.\s]+$/, '')], '.'];
+  if (full) parts.push(' I can spend ', [BUDGET[a.budget]], '. My laptop has ', [hardwarePhrase(a)], '. My data ',
+    [{ device: 'must stay on it', any: 'can go to a cloud computer' }[a.privacy]], '. I ', [COMMERCIAL[a.commercial]], ' use this commercially.');
+  return parts;
+}
+function drawBrief() {
+  const a = answers();
+  $('brief').replaceChildren(...briefParts(a, step === 2).map((p) => {
+    if (typeof p === 'string') return p;
+    return p[0] ? el('span', { className: 'slot', textContent: p[0] }) : el('span', { className: 'slot blank', role: 'img', ariaLabel: 'blank' });
+  }));
+  const { usableRam, usableGpu } = laptopMemory(a);
+  const room = $('room');
+  room.hidden = step !== 2 || !a.gpu || !(usableRam || usableGpu);
+  if (!room.hidden) {
+    const total = Number(a.ram) || null;
+    const gb = Math.round((usableRam ?? usableGpu) * 10) / 10;
+    room.replaceChildren(gauge(usableRam ?? usableGpu, total ?? usableGpu),
+      el('p', { textContent: `About ${gb} GB of ${usableRam ? 'main' : 'graphics'} memory is free for a model.` }));
+  }
+}
+function gauge(load, laptop) {
+  const max = Math.max(load ?? 0, laptop ?? 0);
+  const bar = (className, value) => {
+    const b = el('div', { className });
+    b.style.setProperty('--w', `${(value / max) * 100}%`);
+    return b;
+  };
+  const g = el('div', { className: 'gauge' }, laptop ? bar('laptop', laptop) : null, load ? bar('load', load) : null);
+  g.setAttribute('aria-hidden', 'true');
+  return g;
+}
+
+/* Suggestions */
+$('profiles').append(...PROFILES.map((p) => {
+  const b = el('button', { type: 'button', textContent: p.label });
+  b.onclick = () => { form.field.value = p.label; onInput(); };
+  return b;
+}));
+function drawSuggestions() {
+  const field = form.field.value;
+  const profile = field.trim() ? resolveField(field) : null;
+  [...$('profiles').children].forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === profile?.label)));
+  const box = $('examples');
+  const list = profile?.examples ?? [];
+  box.hidden = !list.length;
+  if (box.dataset.for !== profile?.id) {
+    box.dataset.for = profile?.id ?? '';
+    box.replaceChildren(...list.map((text) => {
+      const b = el('button', { type: 'button', textContent: text });
+      b.onclick = () => { form.goal.value = text; $('task').value = ''; onInput(); };
+      return b;
+    }));
+  }
+}
+function onInput() { clearErrors(); drawSuggestions(); drawBrief(); }
+form.addEventListener('input', (e) => { if (e.target.name === 'goal') $('task').value = ''; onInput(); });
+
+/* Moving between views. The browser's Back button works too. */
+function show(view, { push = true, focus = true } = {}) {
+  const onResults = view === 'results';
+  $('ask').hidden = onResults;
+  $('results').hidden = !onResults;
+  if (!onResults) {
+    step = view;
+    $('step1').hidden = step !== 1;
+    $('step2').hidden = step !== 2;
+    $('ask').classList.toggle('on-step2', step === 2);
+    drawBrief();
+  }
+  if (push) history.pushState({ view }, '');
+  if (focus) {
+    window.scrollTo(0, 0);
+    (onResults ? $('results-title') : $(`step${step}`).querySelector('h2')).focus({ preventScroll: true });
+  }
+}
+history.replaceState({ view: 1 }, '');
+window.addEventListener('popstate', (e) => { lastSearch++; idle(); show(e.state?.view ?? 1, { push: false }); });
+
+/* Checking answers */
+const REQUIRED = { 1: { field: 'Enter your field.', goal: 'Describe your goal.' },
+  2: { budget: 'Choose a budget.', ram: 'Choose your laptop’s memory, or “Not sure”.', gpu: 'Choose your graphics, or “Other or not sure”.',
+    privacy: 'Choose where your data can go.', commercial: 'Say whether this is for commercial use.' } };
+function clearErrors() {
+  document.querySelectorAll('[data-error]').forEach((n) => { n.textContent = ''; });
+  form.querySelectorAll('[aria-invalid]').forEach((n) => n.removeAttribute('aria-invalid'));
+}
+function check() {
+  clearErrors();
+  const a = answers();
+  const missing = Object.keys(REQUIRED[step]).filter((k) => !a[k]);
+  if (!missing.length) return true;
+  $(`step${step}`).querySelector('[data-error]').textContent = missing.map((k) => REQUIRED[step][k]).join(' ');
+  const first = form.elements[missing[0]];
+  for (const k of missing) if (form.elements[k] instanceof Element) form.elements[k].setAttribute('aria-invalid', 'true');
+  (first instanceof Element ? first : first[0]).focus();
+  return false;
+}
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!check()) return;
+  if (step === 1) show(2);
+  else search();
+});
+$('back').onclick = () => history.back();
+$('change').onclick = () => history.back();
+
+/* Searching */
+function idle() {
+  $('find').disabled = false; $('find').textContent = 'Find models'; $('sheet').classList.remove('busy'); $('status').textContent = '';
+}
+$('task').append(...TASKS.map((t) => el('option', { value: t.id, textContent: t.label })));
+$('task').value = '';
+$('task').onchange = () => search();
+
+async function search() {
+  const id = ++lastSearch;
+  const fromResults = !$('results').hidden;
+  const errorBox = fromResults ? $('results-error') : $('step2').querySelector('[data-error]');
+  errorBox.textContent = '';
+  $('find').disabled = true; $('find').textContent = 'Searching Hugging Face';
+  $('sheet').classList.add('busy');
+  $('status').textContent = 'Searching Hugging Face';
+  try {
+    const res = await fetch('/api/recommend', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...answers(), task: $('task').value || undefined }) });
+    const data = await res.json();
+    if (id !== lastSearch) return;
+    if (!res.ok) throw new Error(data.error);
+    drawResults(data);
+    if (!fromResults) show('results');
+  } catch (e) {
+    if (id !== lastSearch) return;
+    errorBox.textContent = e instanceof TypeError || e instanceof SyntaxError ? 'ModelMatch did not respond. Check that it is still running, then try again.' : e.message;
+    if (fromResults) { $('sheet').replaceChildren(); $('empty').hidden = true; $('results-title').textContent = 'Search failed'; $('removed').textContent = ''; $('reading-note').textContent = ''; }
+  }
+  idle();
+}
+
+/* Results */
+const COUNT = ['No models matched', 'One model to consider', 'Two models to compare', 'Three models to compare'];
+const unknown = () => el('span', { className: 'unknown-value', textContent: 'Unknown' });
+const gb = (n) => (n === null ? null : `About ${n} GB`);
+const compactNumber = (n) => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+const dateText = (d) => (d ? new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : null);
+function languageText({ languages, moreLanguages }) {
+  if (!languages.length) return null;
+  const names = new Intl.DisplayNames(['en'], { type: 'language' });
+  const list = languages.map((l) => { try { return names.of(l); } catch { return l; } }).join(', ');
+  return moreLanguages ? `${list} and ${moreLanguages} more` : list;
+}
+const facts = (rows) => el('dl', {}, ...rows.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', {}, v ?? unknown())]));
+const block = (title, ...children) => el('section', {}, el('h3', { textContent: title }), ...children);
+const list = (items) => el('ul', {}, ...items.map((t) => el('li', { textContent: t })));
+
+function drawModel(m) {
+  const [author, name] = m.id.includes('/') ? m.id.split('/') : [null, m.id];
+  const { fit, needs, licence } = m;
+  const memory = fit.needGB ? `Needs about ${fit.needGB} GB. ${fit.availableGB ? `Your laptop has about ${fit.availableGB} GB of ${fit.where === 'gpu' ? 'graphics' : 'main'} memory free.` : ''}` : '';
+  return el('article', { className: `model ${fit.status}` },
+    el('header', {}, el('h2', { textContent: name }), author ? el('p', { className: 'author', textContent: `by ${author}` }) : null),
+    block('Will it run on my laptop?', el('p', { className: 'verdict', textContent: fit.label }),
+      fit.needGB && fit.availableGB ? gauge(fit.needGB, fit.availableGB) : null, el('p', { textContent: `${memory} ${fit.detail}`.trim() })),
+    block('Why it was picked', list(m.reasons)),
+    block('Licence', el('p', { className: 'strong', textContent: licence.name }), el('p', { textContent: licence.summary })),
+    block('Hardware needs', facts([['Memory, as published', gb(needs.publishedGB)], ...(needs.compactGB ? [['Memory, 4-bit version', gb(needs.compactGB)]] : []),
+      ['Size', needs.params ? `${compactNumber(needs.params)} parameters` : null]])),
+    block('Check first', list(m.cautions)),
+    el('footer', {}, facts([['Downloads last month', m.facts.downloads === null ? null : compactNumber(m.facts.downloads)], ['Updated', dateText(m.facts.updated)], ['Languages', languageText(m.facts)]]),
+      el('a', { className: 'open', href: m.url, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open on Hugging Face', ariaLabel: `Open ${name} on Hugging Face (new tab)` })));
+}
+
+function drawResults(data) {
+  const n = data.picks.length;
+  $('results-title').textContent = COUNT[n];
+  $('results-brief').textContent = briefParts(answers(), true).map((p) => (typeof p === 'string' ? p : p[0])).join('');
+  $('demo').hidden = !data.demo;
+  $('partial').hidden = !data.partial;
+  $('results-error').textContent = '';
+  const chosen = $('task').value && $('task').value !== detectTask(form.goal.value).task.id;
+  $('task').value = data.task.id;
+  $('reading-note').textContent = chosen ? 'You chose this task.' : data.task.sure ? 'This is how we read your goal. Change it if it’s wrong.' : 'We could not tell from your goal, so this is a guess. Please check it.';
+  $('sheet').style.setProperty('--count', String(Math.max(n, 1)));
+  $('sheet').replaceChildren(...data.picks.map(drawModel));
+  const r = data.removed;
+  const removed = [[r.licence, 'with a non-commercial licence'], [r.hardware, 'too large for your laptop'], [r.budget, 'too large for one rented graphics card']].filter(([c]) => c);
+  $('removed').textContent = `Looked at ${data.considered} ${data.considered === 1 ? 'model' : 'models'}.${removed.length ? ` Left out ${removed.map(([c, t]) => `${c} ${t}`).join(', ')}.` : ''}`;
+  $('caution').textContent = data.caution;
+  $('empty').hidden = n > 0;
+  if (!n) {
+    const tips = ['Pick a different task above.'];
+    if (r.hardware) tips.push('Allow a small budget and a cloud computer, if your data permits it.');
+    if (r.budget) tips.push('Choose a flexible budget.');
+    if (r.licence) tips.push('Look again without commercial use, if that is true for you.');
+    $('empty').replaceChildren(el('p', { textContent: 'Nothing met all of your limits. You could:' }), list(tips));
+  }
+}
+onInput();

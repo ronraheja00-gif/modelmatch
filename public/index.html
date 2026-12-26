@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ModelMatch: find an AI model that fits</title>
+  <meta name="description" content="Compare AI models from Hugging Face for your field, your task and your laptop.">
+  <meta name="theme-color" content="#0B5D46">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main id="ask" class="ask">
+    <section class="panel" aria-label="Your brief">
+      <p class="wordmark">ModelMatch</p>
+      <h1>Find an AI model that fits your work and your laptop</h1>
+      <div class="brief">
+        <p id="brief"></p>
+        <div id="room" class="room" hidden></div>
+      </div>
+    </section>
+
+    <form id="form" class="form" novalidate>
+      <noscript><p class="error">ModelMatch needs JavaScript to run.</p></noscript>
+      <div id="step1" class="step">
+        <h2 tabindex="-1">What do you want to do?</h2>
+        <div class="field">
+          <label for="field">Your field</label>
+          <input id="field" name="field" maxlength="80" autocomplete="off" placeholder="For example, retail or marine biology">
+          <div id="profiles" class="chips" role="group" aria-label="Common fields"></div>
+        </div>
+        <div class="field">
+          <label for="goal">Your goal</label>
+          <p class="hint" id="goal-hint">Describe one task. Leave out names and private details.</p>
+          <textarea id="goal" name="goal" rows="3" maxlength="300" aria-describedby="goal-hint"></textarea>
+          <div id="examples" class="chips" role="group" aria-label="Example goals" hidden></div>
+        </div>
+        <p class="error" data-error role="alert"></p>
+        <button class="primary" type="submit">Continue</button>
+      </div>
+
+      <div id="step2" class="step" hidden>
+        <h2 tabindex="-1">What do you have to work with?</h2>
+        <fieldset>
+          <legend>Budget</legend>
+          <div class="options">
+            <label><input type="radio" name="budget" value="free"><span>Nothing. It must run on my laptop</span></label>
+            <label><input type="radio" name="budget" value="small"><span>A little, for one rented graphics card</span></label>
+            <label><input type="radio" name="budget" value="flexible"><span>Flexible</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Laptop</legend>
+          <div class="pair">
+            <div><label for="ram">Memory (RAM)</label>
+              <select id="ram" name="ram"><option value="">Choose</option><option value="8">8 GB</option><option value="16">16 GB</option><option value="24">24 GB</option><option value="32">32 GB</option><option value="64">64 GB or more</option><option value="unknown">Not sure</option></select></div>
+            <div><label for="gpu">Graphics</label>
+              <select id="gpu" name="gpu"><option value="">Choose</option><option value="none">Built-in only</option><option value="apple">Apple M-series</option><option value="nvidia-4">NVIDIA, 4 GB</option><option value="nvidia-6">NVIDIA, 6 GB</option><option value="nvidia-8">NVIDIA, 8 GB</option><option value="nvidia-12">NVIDIA, 12 GB</option><option value="nvidia-16">NVIDIA, 16 GB</option><option value="nvidia-24">NVIDIA, 24 GB or more</option><option value="unknown">Other or not sure</option></select></div>
+          </div>
+          <details><summary>Where do I find this?</summary>
+            <p>Windows: open Task Manager, then Performance. Mac: open the Apple menu, then About This Mac.</p></details>
+        </fieldset>
+        <fieldset>
+          <legend>Privacy</legend>
+          <div class="options">
+            <label><input type="radio" name="privacy" value="device"><span>My data must stay on my laptop</span></label>
+            <label><input type="radio" name="privacy" value="any"><span>A cloud computer is fine</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Commercial use</legend>
+          <div class="options">
+            <label><input type="radio" name="commercial" value="yes"><span>Yes, for a business</span></label>
+            <label><input type="radio" name="commercial" value="no"><span>No</span></label>
+            <label><input type="radio" name="commercial" value="unsure"><span>Not sure</span></label>
+          </div>
+        </fieldset>
+        <p class="error" data-error role="alert"></p>
+        <div class="actions">
+          <button class="primary" id="find" type="submit">Find models</button>
+          <button class="quiet" id="back" type="button">Back</button>
+        </div>
+        <p class="hint">We send Hugging Face only search terms such as your field and task type, never your goal text.</p>
+      </div>
+    </form>
+  </main>
+
+  <main id="results" class="results" hidden>
+    <header class="band">
+      <p class="wordmark">ModelMatch</p>
+      <h1 id="results-title" tabindex="-1"></h1>
+      <p id="results-brief" class="results-brief"></p>
+      <button class="light" id="change" type="button">Change answers</button>
+    </header>
+    <div class="results-body">
+      <p id="demo" class="notice" hidden>Demo mode. These models are invented and do not exist on Hugging Face.</p>
+      <p id="partial" class="notice" hidden>Some searches failed, so good options may be missing. Search again in a minute for a fuller list.</p>
+      <div class="reading">
+        <label for="task">Task</label>
+        <select id="task"></select>
+        <p id="reading-note"></p>
+      </div>
+      <p id="results-error" class="error" role="alert"></p>
+      <div id="sheet" class="sheet"></div>
+      <div id="empty" class="empty" hidden></div>
+      <div class="footnotes">
+        <p id="caution"></p>
+        <p id="removed"></p>
+        <p>Laptop estimates use file sizes and rules of thumb, not tests on your machine. Licence summaries are not legal advice. ModelMatch has not measured how well these models perform.</p>
+      </div>
+    </div>
+  </main>
+  <p id="status" class="sr" role="status"></p>
+</body>
+</html>

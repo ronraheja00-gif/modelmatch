@@ -1,3 +1,6 @@
+import { laptopMemory } from '../public/lib/memory.js';
+export { laptopMemory };
+
 const BYTES = { F64: 8, I64: 8, U64: 8, F32: 4, I32: 4, U32: 4, F16: 2, BF16: 2, I16: 2, U16: 2, I8: 1, U8: 1, BOOL: 1,
   F8_E4M3: 1, F8_E5M2: 1, F4: 0.5, I4: 0.5, U4: 0.5 };
 const OVERHEAD = 1.2;
@@ -22,14 +25,6 @@ export function modelNeeds(model, isGenerator) {
   const quantised = tags.some((t) => /^(gptq|awq|bitsandbytes|[2-8]-bit|fp8|compressed-tensors|exl[23])$/.test(t)) ||
     /[-_](gptq|awq|bnb|[2-8]-?bit|int[48]|fp8)\b/i.test(model.id ?? '');
   return { params: quantised ? null : total, publishedGB, compactGB: isGenerator && !quantised ? (total * 0.5 * OVERHEAD) / GB : null };
-}
-
-/** Memory left for a model after the system takes its share. Null when unknown. */
-export function laptopMemory({ ram, gpu }) {
-  const ramGB = Number(ram) || null;
-  const usableRam = ramGB ? ramGB - Math.max(3, ramGB * 0.25) : null;
-  const vram = /^nvidia-(\d+)$/.exec(gpu ?? '');
-  return { usableRam, usableGpu: vram ? Number(vram[1]) * 0.9 : gpu === 'apple' ? usableRam : null };
 }
 
 export function estimateFit(needs, hardware) {
