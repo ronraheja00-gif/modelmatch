@@ -843,6 +843,37 @@ test('speech in another language written in English needs a model that translate
   const same = recommend(answers({ goal: 'Convert Marathi speech to text' }), list);
   assert.ok(same.picks.every((p) => !/translate/.test(p.run[0].code + p.cautions)));
 });
+test('everyday goals in Hindi, Marathi and Hinglish find their task', () => {
+  for (const [goal, id] of [
+    ['डॉक्टर की पर्ची पढ़ना', 'image-read'],
+    ['मेन्यू की फोटो का अनुवाद', 'image-read'],
+    ['चिट्ठी का अनुवाद', 'translation'],
+    ['गाने से आवाज़ अलग करना', 'audio-clean'],
+    ['आवाज़ को टेक्स्ट में बदलना', 'speech-to-text'],
+    ['ग्राहकों की गिनती कैमरे से', 'image-detect'],
+    ['सोने का भाव बताना', 'forecast'],
+    ['आवाज़ बदलना', 'audio-clean'],
+    ['कहानी सुनाना', 'text-to-speech'],
+    ['कहानी लिखना', 'write'],
+    ['फोटो से लोगों को हटाना', 'image-edit'],
+    ['एक्स-रे में निमोनिया पहचानना', 'image-classify'],
+    ['नकली नोट पहचानना', 'image-classify'],
+    ['डॉक्टरांची चिठ्ठी वाचणे', 'image-read'],
+    ['फोटोतील माणसे काढणे', 'image-edit'],
+    ['फोटोंचे गट करणे', 'image-classify'],
+    ['व्हिडिओला सबटायटल देणे', 'speech-to-text'],
+    ['मिलते जुलते कपड़े फोटो से ढूंढना', 'image-search'],
+    ['बोलकर टाइप करना', 'speech-to-text'],
+    ['photo bada karna bina blur', 'image-edit'],
+    ['sone ka bhav batana', 'forecast'],
+    ['meter ki reading photo se', 'image-read'],
+    ['nakli note pehchanna', 'image-classify'],
+    ['photo se log hatana', 'image-edit'],
+    ['awaaz badalna', 'audio-clean'],
+    ['text ko awaaz me badalna', 'text-to-speech'],
+    ['customer ki shikayat alag karna', 'classify'],
+  ]) assert.equal(detectTask(goal).task.id, id, goal);
+});
 test('a film script is not code', () => {
   const about = (goal) => readBrief(answers({ goal })).subjects.map((s) => s.name);
   assert.deepEqual(about('Write a film script'), []);

@@ -90,3 +90,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - For X-rays and skin, models made for them now come before popular models of everyday photos. A film script is no longer taken for code.
 - Goals such as Convert Marathi speech to English text now prefer the Whisper models that translate, and the steps ask for a translation. The turbo model is marked as one that does not.
 - More kinds of goal are understood: voice typing, gold rates, a quiz from a photo, numbers on a screen, fake cheques, coughs in a recording and strangers at a gate.
+- 27 more everyday goals in Hindi, Marathi and Hinglish find the right kind of model, such as reading a prescription, counting customers with a camera and removing people from a photo.
