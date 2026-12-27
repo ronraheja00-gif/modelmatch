@@ -90,6 +90,8 @@
  "speech": {
   "distil-whisper/distil-large-v3": 1.8,
   "distil-whisper/distil-small.en": 0.4,
+  "DrishtiSharma/whisper-large-v2-marathi": 7.4,
+  "durgesh10/whisper-medium-marathi": 3.7,
   "facebook/s2t-small-librispeech-asr": 0.1,
   "facebook/wav2vec2-base-960h": 0.5,
   "HundredKicks/faster-whisper-IndicWhisper-Medium-Marathi": 1.8,

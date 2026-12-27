@@ -79,3 +79,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Goals about telling speakers apart now find the main tools for it, which Hugging Face files under speech recognition, and show steps to run them. Copies of one model no longer fill all three places.
 - Models that look for anything you name now come before models with a fixed list for another subject. Goals about talking characters, chemical names, floor plans and fake notes are read correctly.
 - The first steps for telling speakers apart stopped with an error on an MP3, so they now ask for a WAV file. GLiNER-X shows no steps, because it needs language files fetched by hand.
+- Results on the long recording were added for whisper-large-v3 and whisper-small-marathi. On Hindi, whisper-large-v3 kept 11 of 12 sentences as short clips but only 7 in one long recording.
