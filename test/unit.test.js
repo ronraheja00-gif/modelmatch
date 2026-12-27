@@ -509,7 +509,7 @@ test('models for a neighbouring subject do not come first', () => {
   assert.equal(first('Generate background music', 'text-to-audio', ['a/Best-Singer', 'b/MusicMaker']), 'b/MusicMaker');
 });
 test('Python steps end with an example for the task', () => {
-  const step = (pipeline_tag, extra = {}, goal = {}) => waysToRun({ id: 'a/m', pipeline_tag, library_name: 'transformers', info: { auto_model: 'X' }, details: { type: 'whisper', siblings: [] }, ...extra }, null, goal)[0];
+  const step = (pipeline_tag, extra = {}, goal = {}) => waysToRun({ id: 'a/m', pipeline_tag, library_name: 'transformers', info: { auto_model: 'AutoModelForAny' }, details: { type: 'whisper', siblings: [] }, ...extra }, null, goal)[0];
   assert.match(step('automatic-speech-recognition', {}, { language: 'Hindi' }).code, /model\("recording\.mp3", chunk_length_s=30, generate_kwargs=\{"language": "hindi"\}\)\["text"\]/);
   assert.doesNotMatch(step('automatic-speech-recognition', { id: 'a/m.en' }, { language: 'Hindi' }).code, /generate_kwargs/);
   assert.doesNotMatch(step('automatic-speech-recognition', { cardData: { language: ['hi'] } }, { language: 'Hindi' }).code, /generate_kwargs/, 'a model trained on one language is not told');
@@ -545,7 +545,7 @@ test('steps to run a model', () => {
   assert.deepEqual(names({}, { ...file, name: 'q4/m-Q4_K_M.gguf' }), ['LM Studio']);
   assert.deepEqual(names({ pipeline_tag: 'automatic-speech-recognition' }, file), [], 'text tools do not run speech files');
   assert.deepEqual(names({}, { ...file, common: false }), []);
-  const t = { library_name: 'transformers', info: { auto_model: 'AutoModel' }, pipeline_tag: 'image-classification' };
+  const t = { library_name: 'transformers', info: { auto_model: 'AutoModelForImageClassification' }, pipeline_tag: 'image-classification' };
   assert.deepEqual(names(t), ['Python']);
   assert.deepEqual(names({ ...t, tags: ['custom_code'] }), []);
   assert.deepEqual(names({ ...t, pipeline_tag: 'translation' }), [], 'the current library has no translation pipeline');
@@ -611,6 +611,14 @@ test('steps that failed on real models are not shown', () => {
   assert.match(steps({ pipeline_tag: 'zero-shot-classification', library_name: 'sentence-transformers' })[0].code, /pipeline\("zero-shot-classification"/, 'not embeddings, which mean nothing here');
   assert.match(steps({ pipeline_tag: 'text-ranking', library_name: 'sentence-transformers' })[0].code, /CrossEncoder/);
   assert.match(steps({ pipeline_tag: 'image-text-to-text', details: { type: 'got_ocr2', siblings: [] } })[0].code, /stop_strings/);
+});
+test('steps for sounds, similar photos and handwriting follow the kind of model', () => {
+  const steps = (type, pipeline_tag, id = 'a/m') => waysToRun({ id, library_name: 'transformers', pipeline_tag, info: { auto_model: 'AutoModel' }, details: { type, siblings: [] } }, null, {});
+  assert.match(steps('clap', 'audio-classification')[0].code, /zero-shot-audio-classification.*\n.*candidate_labels/);
+  assert.match(steps('dinov2', 'image-feature-extraction')[0].code, /cosine_similarity/);
+  assert.match(steps('vision-encoder-decoder', 'image-to-text', 'microsoft/trocr-base')[0].code, /TrOCRProcessor/);
+  assert.deepEqual(steps('vision-encoder-decoder', 'image-to-text', 'a/donut'), []);
+  assert.deepEqual(steps('deberta-v2', 'text-classification'), [], 'no last layer that names the groups');
 });
 test('a fault we saw ourselves is said and counts against the model', () => {
   const [id] = Object.keys(PROBLEMS);

@@ -44,6 +44,15 @@ const TYPES = {
   gradium_phonon_tts: (id) => ({ setup: 'pip install ptts', about: 'Easton is one of its voices.',
     code: `import ptts\n\nmodel = ptts.TTS("hf://${id}", lang="en", quant="q8")\nmodel.save("speech.wav", "Your text", voice="Easton")` }),
 };
+TYPES.clap = (id) => ({ setup: 'pip install transformers torch', about: `${WITH_SOUND.needs} The labels are the sounds to listen for. Use your own words.`,
+  code: `from transformers import pipeline\n\nmodel = pipeline("zero-shot-audio-classification", model="${id}")\nprint(model("recording.mp3", candidate_labels=["a dog barking", "a person speaking"]))` });
+// These turn a photo into numbers. Close numbers mean similar photos.
+TYPES.vit = TYPES.dinov2 = TYPES.dinov3_vit = (id, m) => (m.pipeline_tag !== 'image-feature-extraction' ? null : { setup: 'pip install transformers torch torchvision pillow', about: 'Put two photos in that folder. It prints how alike they are: 1 means the same, near 0 means unrelated.',
+  code: `from transformers import pipeline\nimport torch\n\nmodel = pipeline("image-feature-extraction", model="${id}")\nfirst, second = [torch.tensor(model(name)[0][0]) for name in ["first.jpg", "second.jpg"]]\nprint(torch.cosine_similarity(first, second, dim=0).item())` });
+TYPES['vision-encoder-decoder'] = (id) => (!/\/trocr-/.test(id) ? null : { setup: 'pip install transformers torch torchvision pillow', about: `${WITH_PICTURES.needs} It reads one line of text, so cut the photo to a single line first.`,
+  code: `from PIL import Image\nfrom transformers import TrOCRProcessor, VisionEncoderDecoderModel\n\nname = "${id}"\nprocessor = TrOCRProcessor.from_pretrained(name)\nmodel = VisionEncoderDecoderModel.from_pretrained(name)\npicture = processor(Image.open("photo.jpg").convert("RGB"), return_tensors="pt").pixel_values\nprint(processor.batch_decode(model.generate(picture, max_new_tokens=100), skip_special_tokens=True)[0])` });
+// Models that sort things need a last layer that names the groups. Hugging Face lists the ones without it, or with their own, under another name, and pipeline() then fails or guesses.
+const LABELLERS = new Set(['text-classification', 'token-classification', 'audio-classification', 'image-classification', 'zero-shot-classification']);
 // Speech makers that work with pipeline(). The rest need a voice or settings of their own.
 const SPEAKS = new Set(['vits', 'bark', 'musicgen']);
 const FAMILY_TASKS = { 'chronos-forecasting': 'time-series-forecasting', gliner: 'token-classification', gliner2: 'token-classification' };
@@ -71,13 +80,13 @@ export function waysToRun(m, file, goal = {}) {
     const known = goal.code && [m.cardData?.language].flat().includes(goal.code);
     ways.push({ name: 'Python', setup: 'pip install transformers torch librosa', about: WITH_SOUND.needs,
       code: `from transformers import AutoModelForMultimodalLM, AutoProcessor\n\nname = "${m.id}"\nprocessor = AutoProcessor.from_pretrained(name)\nmodel = AutoModelForMultimodalLM.from_pretrained(name)\nsound = processor.apply_transcription_request(audio="recording.mp3"${known ? `, language="${goal.language}"` : ''}).to(model.device, model.dtype)\nfound = model.generate(**sound, max_new_tokens=4096)[:, sound["input_ids"].shape[1]:]\nprint(processor.decode(found, return_format="transcription_only")[0])` });
-  } else if (TYPES[m.details?.type] && !custom) {
-    ways.push({ name: 'Python', ...TYPES[m.details.type](m.id) });
+  } else if (!custom && TYPES[m.details?.type]?.(m.id, m)) {
+    ways.push({ name: 'Python', ...TYPES[m.details.type](m.id, m) });
   } else if (m.library_name === 'sentence-transformers' && !custom && m.info?.auto_model === 'AutoModelForSequenceClassification' && m.pipeline_tag === 'text-ranking') {
     ways.push({ name: 'Python', setup: 'pip install sentence-transformers', code: `from sentence_transformers import CrossEncoder\n\nmodel = CrossEncoder("${m.id}")\nprint(model.rank("Your question", ["First passage", "Second passage"], return_documents=True))` });
   } else if (m.library_name === 'sentence-transformers' && !custom && m.info?.auto_model !== 'AutoModelForSequenceClassification') {
     ways.push({ name: 'Python', setup: 'pip install sentence-transformers', code: `from sentence_transformers import SentenceTransformer\n\nmodel = SentenceTransformer("${m.id}")\nprint(model.encode(["Your text"]))` });
-  } else if (m.info?.auto_model && !custom && PIPELINES.has(m.pipeline_tag) && !(['text-to-speech', 'text-to-audio'].includes(m.pipeline_tag) && !SPEAKS.has(m.details?.type))
+  } else if (m.info?.auto_model && !custom && PIPELINES.has(m.pipeline_tag) && !(LABELLERS.has(m.pipeline_tag) && !/^AutoModelFor/.test(m.info.auto_model)) && !(['text-to-speech', 'text-to-audio'].includes(m.pipeline_tag) && !SPEAKS.has(m.details?.type))
     && (m.library_name === 'transformers' || (m.library_name === 'sentence-transformers' && m.pipeline_tag === 'zero-shot-classification'))) {
     const example = EXAMPLES[m.pipeline_tag] ?? {};
     // Whisper guesses the language from the first seconds, so it is better told. Versions trained on one language know it, and some stop with an error if told.

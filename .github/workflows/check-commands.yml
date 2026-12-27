@@ -70,7 +70,7 @@ jobs:
         run: |
           node test/commands.mjs "${{ matrix.model }}" "${{ matrix.name }}" "${{ matrix.about }}" | tee step.txt
           # A picture and a recording for the steps that need one.
-          cp public/evals/pictures/p-bill.jpg photo.jpg
+          cp public/evals/pictures/p-bill.jpg photo.jpg; cp photo.jpg first.jpg; cp public/evals/pictures/p-sign.jpg second.jpg
           # Longer than 30 seconds, as real recordings are.
           case "${{ matrix.about }}" in Hindi) cat public/evals/speech/ah-*.mp3 > recording.mp3 ;; *) cat public/evals/speech/a-*.mp3 > recording.mp3 ;; esac
       - name: Install
