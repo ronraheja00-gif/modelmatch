@@ -16,6 +16,7 @@ export function buildQueries(answers) {
     if (language) queries.push({ pipeline_tag, filter: language.code, limit: '20' });
     if (pair) queries.push({ pipeline_tag, search: `${pair.from}-${pair.to}`, limit: '10' });
   }
+  if (taskInfo.also) queries.push({ pipeline_tag: taskInfo.also.tag, filter: taskInfo.also.filter, limit: '40' });
   return queries;
 }
 

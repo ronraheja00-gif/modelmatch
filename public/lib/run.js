@@ -32,6 +32,8 @@ const EXAMPLES = {
 
 // Small libraries made for one family of models. The steps follow the examples on the models' own pages.
 const FAMILIES = {
+  'pyannote-audio': (id, m) => ({ setup: 'pip install pyannote.audio', about: `${WITH_SOUND.needs} It prints who speaks when, in seconds.${m.gated ? ' After you accept the terms on its page, type hf auth login in the terminal and paste an access token from your Hugging Face settings.' : ''}`,
+    code: `from pyannote.audio import Pipeline\n\nmodel = Pipeline.from_pretrained("${id}")\nfor turn, speaker in model("recording.mp3").speaker_diarization:\n    print(round(turn.start, 1), round(turn.end, 1), speaker)` }),
   'chronos-forecasting': (id) => ({ setup: 'pip install chronos-forecasting', about: 'Replace the numbers with your own, oldest first. It prints the next three.',
     code: `from chronos import BaseChronosPipeline\nimport torch\n\nmodel = BaseChronosPipeline.from_pretrained("${id}")\npast = [torch.tensor([12.0, 15.0, 14.0, 18.0, 17.0, 21.0, 20.0, 24.0])]\nranges, likely = model.predict_quantiles(past, prediction_length=3)\nprint(likely[0])` }),
   gliner: (id) => ({ setup: `pip install gliner protobuf${/gliner-x-/.test(id) ? ' stanza' : ''}`, about: 'The labels are what to look for. Use your own words.',
@@ -61,7 +63,7 @@ const LABELLERS = new Set(['text-classification', 'token-classification', 'audio
 const prepared = (m) => !/image|object|mask|depth|audio-c|speech-r/.test(m.pipeline_tag) || !m.details?.siblings?.length || m.details.siblings.some((f) => /^(pre)?processor_config\.json$/.test(f.rfilename));
 // Speech makers that work with pipeline(). The rest need a voice or settings of their own.
 const SPEAKS = new Set(['vits', 'bark', 'musicgen']);
-const FAMILY_TASKS = { 'chronos-forecasting': 'time-series-forecasting', gliner: 'token-classification', gliner2: 'token-classification' };
+const FAMILY_TASKS = { 'pyannote-audio': 'automatic-speech-recognition', 'chronos-forecasting': 'time-series-forecasting', gliner: 'token-classification', gliner2: 'token-classification' };
 
 /** Commands for one model. An empty list means its own page is the only reliable guide. `goal` says if it must see pictures, the language it will hear, and the language code to translate to. */
 export function waysToRun(m, file, goal = {}) {
@@ -108,7 +110,7 @@ export function waysToRun(m, file, goal = {}) {
     ways.push({ name: 'Python', setup: `pip install ${['transformers torch', example.packages].filter(Boolean).join(' ')}`, about: [example.needs, slow].filter(Boolean).join(' '),
       code: `${example.first ?? ''}from transformers import pipeline\n\nmodel = pipeline("${kind}", model="${m.id}")${example.code ? `\n${example.code.replace('mp3")', `mp3"${long}${spoken})`).replace('text")\nsound', `text"${short})\nsound`)}` : ''}` });
   }
-  if (!custom && FAMILY_TASKS[m.library_name] && FAMILY_TASKS[m.library_name] === m.pipeline_tag) ways.push({ name: 'Python', ...FAMILIES[m.library_name](m.id) });
+  if (!custom && FAMILY_TASKS[m.library_name] && FAMILY_TASKS[m.library_name] === m.pipeline_tag) ways.push({ name: 'Python', ...FAMILIES[m.library_name](m.id, m) });
   // MADLAD models are told the language to translate to with a code before the text.
   if (/^google\/madlad400-\w+-mt$/.test(m.id) && goal.to) {
     ways.push({ name: 'Python', setup: 'pip install transformers torch sentencepiece', code: `from transformers import AutoModelForSeq2SeqLM, AutoTokenizer\n\nname = "${m.id}"\ntokenizer = AutoTokenizer.from_pretrained(name)\nmodel = AutoModelForSeq2SeqLM.from_pretrained(name, dtype="bfloat16")\nwords = tokenizer("<2${goal.to}> Your text", return_tensors="pt")\nprint(tokenizer.decode(model.generate(**words, max_new_tokens=200)[0], skip_special_tokens=True))` });

@@ -13,6 +13,8 @@ export const SMALL_BUDGET_GB = 24;
 const GENERATOR_TAGS = new Set(CHAT);
 // Chat models tuned for one narrow job, which are poor at open-ended writing.
 const NARROW = /router|reward|judge|guard|embed|moderat|function|ocr|caption|doc(ling|tags)|table|chart|(^|[-_/])(vqa|gui|captioner)|grounding|robot|[-_]vla[-_]/i;
+// Models that check, score or steer rather than say what a picture holds.
+const GUARDS = /guard|reward|judge|moderat|nsfw|robot|[-_]vla([-_]|$)|[-_]gui([-_]|$)/i;
 const ID = /^[\w.-]+(\/[\w.-]+)?$/;
 
 // These work with sounds, pictures or numbers, so the language someone types in says nothing about the model they need.
@@ -182,7 +184,7 @@ function assess(m, brief) {
   const subject = brief.subjects.find((s) => s.model.test(words.toLowerCase()));
   const zeroShot = m.pipeline_tag.startsWith('zero-shot');
   reasons.push(writing && chat ? 'A model that writes and answers questions, which suits your goal.' : `Listed for ${m.pipeline_tag.replaceAll('-', ' ')}, which suits your goal.`);
-  if (writing && NARROW.test(m.id.split('/').pop())) { score -= 25; cautions.push('Its name suggests it is made for a narrower job.'); }
+  if ((writing && NARROW.test(m.id.split('/').pop())) || (brief.taskInfo.id === 'image-read' && GUARDS.test(m.id.split('/').pop()))) { score -= 25; cautions.push('Its name suggests it is made for a narrower job.'); }
   if (subject) {
     // Models with fixed labels are only useful if they know the subject, so it counts for more there.
     score += (FIXED_LABELS.has(brief.taskInfo.id) ? 26 : 12) * (0.4 + 0.6 * trackRecord);
@@ -196,6 +198,7 @@ function assess(m, brief) {
     else if (brief.subjects.length) cautions.push(`Nothing in its listing mentions ${brief.subjects[0].name}. Check its page.`);
   }
   if (brief.taskInfo.id === 'music' && !subject && !/song/i.test(brief.goal) && /sing(er|ing)\b/i.test(words)) { score -= 20; cautions.push('It is listed for singing voices, not for music in general.'); }
+  if (brief.taskInfo.id === 'speakers' && /[-_/]segmentation([-_.]|$)/i.test(m.id)) { score -= 24; cautions.push('It is one part of a speaker tool. Its makers say it cannot handle a full recording on its own.'); }
   if (['video-create', 'make-3d'].includes(brief.taskInfo.id)) {
     const wants = /\b(photo|image|picture|drawing|sketch|scan)/i.test(brief.goal) ? 'picture' : 'words';
     const from = startsFrom(m);
@@ -315,11 +318,13 @@ export function inspect(m, hardware, tests = [], field = null) {
   return { ...facts, reasons: [], made: task?.label ?? m.pipeline_tag?.replaceAll('-', ' ') ?? null, testField: brief.testField };
 }
 
+const suits = (m, { tags, also }) => tags.includes(m.pipeline_tag) || Boolean(also && m.pipeline_tag === also.tag && m.tags?.includes(also.filter));
+
 export function recommend(answers, models, tests = []) {
   const brief = prepare(answers, tests);
   const removed = { apple: 0, licence: 0, hardware: 0, budget: 0, language: 0 };
   const unique = [...new Map(models.map((m) => [m.id, m])).values()]
-    .filter((m) => isUsable(m) && brief.taskInfo.tags.includes(m.pipeline_tag) && !(brief.taskInfo.id === 'classify' && RERANKER.test(`${m.id} ${(m.tags ?? []).join(' ')}`)));
+    .filter((m) => isUsable(m) && suits(m, brief.taskInfo) && !(brief.taskInfo.id === 'classify' && RERANKER.test(`${m.id} ${(m.tags ?? []).join(' ')}`)));
   const ranked = [];
   for (const m of unique) {
     const a = assess(m, brief);
@@ -330,7 +335,7 @@ export function recommend(answers, models, tests = []) {
   // The original of a compressed copy, as its page states. A model and its copy should not both take a place.
   const original = (id) => { const from = (unique.find((m) => m.id === id).tags ?? []).filter((t) => t.startsWith('base_model:quantized:')); return from.length === 1 ? from[0].slice(21) : id; };
   // Picture and video models are often republished as faster versions of the same one.
-  const kin = (id) => (['video-create', 'image-create', 'image-edit'].includes(brief.taskInfo.id) ? family(id).replace(/fast|turbo|lightning|distill(ed)?|fullattn|diffusers/g, '').replace(/^[-_.]+|[-_.]+$/g, '').replace(/[-_.]{2,}/g, '-') : family(id));
+  const kin = (id) => (['video-create', 'image-create', 'image-edit'].includes(brief.taskInfo.id) ? family(id).replace(/fast|turbo|lightning|distill(ed)?|fullattn|diffusers/g, '').replace(/^[-_.]+|[-_.]+$/g, '').replace(/[-_.]{2,}/g, '-') : brief.taskInfo.id === 'speakers' ? family(id).replace(/pyannote|[^a-z\d]/g, '') : family(id));
   const same = (a, b) => kin(a.id) === kin(b.id) || original(a.id) === original(b.id);
   // First pass: one model per author, for a real choice. Second pass: fill any gaps.
   const chosen = [];

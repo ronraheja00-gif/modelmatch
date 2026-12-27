@@ -697,3 +697,19 @@ test('the names test is used only for people, places and organisations', () => {
   assert.equal(field('Extract drug names from notes'), null);
   assert.equal(detectTask('Find a name for my baby').task.id === 'extract' && detectTask('Find a name for my baby').sure, false);
 });
+test('tools that tell speakers apart are found under speech recognition, and copies take one place', () => {
+  const voice = (id, o = {}) => model({ id, pipeline_tag: 'automatic-speech-recognition', library_name: 'pyannote-audio', tags: ['speaker-diarization', 'license:mit'], ...o });
+  const a = answers({ goal: 'Tell speakers apart in a meeting' });
+  assert.ok(buildQueries(a).some((q) => q.pipeline_tag === 'automatic-speech-recognition' && q.filter === 'speaker-diarization'));
+  const r = recommend(a, [voice('lab/speaker-diarization-3.1', { downloads: 5e6 }), voice('x/pyannote-speaker-diarization-31'), voice('b/whisper', { tags: ['license:mit'], downloads: 9e6 }),
+    voice('seg/segmentation-3.0', { pipeline_tag: 'voice-activity-detection', downloads: 4e6 }), voice('y/pyannote-segmentation-30', { pipeline_tag: 'voice-activity-detection' })]);
+  assert.deepEqual(r.picks.map((p) => p.id), ['lab/speaker-diarization-3.1', 'seg/segmentation-3.0']);
+  assert.match(r.picks[1].cautions.join(), /one part of a speaker tool/);
+  const [way] = waysToRun({ ...voice('lab/speaker-diarization-3.1'), gated: 'auto', details: { siblings: [] }, info: null }, null, {});
+  assert.match(way.about, /hf auth login/);
+});
+test('a goal about pictures that no rule covers is guessed to need a model that sees', () => {
+  assert.deepEqual([detectTask('Something with my photos').task.id, detectTask('Something with my photos').sure], ['image-read', false]);
+  assert.deepEqual([detectTask('Something else').task.id, detectTask('Something else').sure], ['write', false]);
+  for (const [goal, id] of Object.entries({ 'Analyse a cricket match video': 'image-read', 'Assess car damage from photos': 'image-classify', 'Read old Sanskrit manuscripts': 'image-read', "Show a dress on a person's photo": 'image-edit' })) assert.equal(detectTask(goal).task.id, id, goal);
+});
