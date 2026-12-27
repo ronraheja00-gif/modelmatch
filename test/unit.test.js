@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { SORTING } from '../public/evals/sorting.js';
+import { PHOTOS } from '../public/evals/photos.js';
 import { FORECAST, closeEnough, missedBy } from '../public/evals/forecast.js';
 import { NAMES, allFound, read as readNames, write as writeNames } from '../public/evals/names.js';
 import { TRANSLATION } from '../public/evals/translation.js';
@@ -742,6 +743,18 @@ test('forecast series can be continued, and repeating the last number is not eno
   }
   assert.ok(list.filter((q) => closeEnough(q, q.next.map(() => q.past.at(-1)))).length <= 5);
 });
+test('photos to sort have five groups, one right, not always in the same place', async () => {
+  const list = PHOTOS.photos;
+  assert.equal(list.length, 12);
+  for (const q of list) {
+    assert.equal(new Set(q.labels).size, 5, q.id);
+    assert.ok(q.labels.includes(q.right), q.id);
+    await access(new URL(`../public/evals/photos/${q.id}.jpg`, import.meta.url));
+  }
+  for (let place = 0; place < 5; place += 1) assert.ok(list.filter((q) => q.labels[place] === q.right).length <= 3);
+  const field = (goal) => testField(readBrief(answers({ goal })), [{ repo: 'a/b', fields: { photos: [] } }]);
+  assert.deepEqual(['Sort photos into my own groups', 'Detect plant disease from leaf photos', 'Sort customer emails'].map(field), ['photos', null, null]);
+});
 test('a model of share prices is not suggested first for ordinary sales', () => {
   const f = (id, downloads) => model({ id, downloads, pipeline_tag: 'time-series-forecasting', tags: ['license:mit'] });
   const list = [f('a/Kronos-small', 9e6), f('b/chronos-2', 1e5), f('c/timesfm', 1e4)];
@@ -756,6 +769,8 @@ test('models that read aloud: every published answer has its recording, and only
   assert.deepEqual(['Read lessons aloud', 'Read lessons aloud in Hindi', 'Read text aloud in Marathi', 'Read text aloud in Tamil'].map(field), ['reading', 'hindi reading', 'marathi reading', null]);
   assert.ok(Object.values(READING).flat().every((q) => !/^Hear/.test(q.skill)));
   for (const r of JSON.parse(await readFile(new URL('../public/evals/reading.json', import.meta.url), 'utf8'))) for (const a of Object.values(r.fields).flat()) {
+    // Once a model made no sound at all. The site says so and shows no player.
+    if (r.repo === 'Zyphra/ZONOS3-Mini' && a.id === 'am-amount') { assert.equal(a.reply, ''); continue; }
     assert.ok((await readFile(new URL(`../public/${recordingOf(r.repo, a.id)}`, import.meta.url))).length > 2000, `${r.repo} ${a.id}`);
   }
 });

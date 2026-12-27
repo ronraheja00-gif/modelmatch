@@ -121,7 +121,9 @@
   "openbmb/VoxCPM2": 5.5,
   "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice": 2.2,
   "ResembleAI/chatterbox": 3.8,
-  "Supertone/supertonic-3": 0.5
+  "RXD03/indic-parler-tts": 4.5,
+  "Supertone/supertonic-3": 0.5,
+  "Zyphra/ZONOS3-Mini": 2.2
  },
  "pictures": {
   "ggml-org/SmolVLM2-2.2B-Instruct-GGUF": 2.2,
@@ -183,5 +185,6 @@
   "autogluon/chronos-bolt-small": 0.2,
   "autogluon/chronos-bolt-tiny": 0.1,
   "google/timesfm-2.5-200m-pytorch": 1.1
- }
+ },
+ "photos": {}
 }

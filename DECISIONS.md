@@ -68,3 +68,4 @@
 66. **A forecast counts as correct when it is off by no more than 10% of a usual value, on average.** Repeating the last number passes at most 5 of the 12 series, so a pass shows that the model saw the pattern.
 67. **Models that read aloud are marked by a listening model.** whisper-large-v3 writes down what it hears and the facts must be there. This checks clarity, not how pleasant a voice is, so the page says so and offers the recordings.
 68. **Picture models: other files count.** Compressed picture and video files hold only the main part, so the sizes of the text and picture parts are added from a short list of families we know. For others the page says that more memory may be needed.
+69. **Photos for the sorting test come from scikit-image.** Its source names the maker of each and says that nobody holds the rights. No photo of a recognisable portrait is used.

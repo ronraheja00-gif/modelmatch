@@ -5,7 +5,7 @@ const set = (rows) => rows.map(([id, skill, alt, size, labels, right]) => ({ id,
 export const PHOTOS = {
   photos: set([
     ['h-cat', 'Name an animal', 'A close-up of a tabby cat with green eyes', [451, 300], ['a cat', 'a dog', 'a fox', 'a rabbit', 'a tiger'], 'a cat'],
-    ['h-eagle', 'Name a bird', 'An eagle', [579, 640], ['an owl', 'an eagle', 'a parrot', 'a chicken', 'a pigeon'], 'an eagle'],
+    ['h-eagle', 'Name a bird', 'A dark eagle on a perch, on grass', [579, 640], ['an owl', 'an eagle', 'a parrot', 'a chicken', 'a pigeon'], 'an eagle'],
     ['h-horse', 'Know a shape', 'The black outline of a horse', [400, 328], ['a donkey', 'a cow', 'a horse', 'a camel', 'a deer'], 'a horse'],
     ['h-coffee', 'Name a drink', 'A cup of coffee with a spoon, seen from above', [600, 400], ['a cup of green tea', 'a bowl of soup', 'a glass of milk', 'a cup of coffee', 'a glass of juice'], 'a cup of coffee'],
     ['h-coins', 'Name small things', 'Rows of old coins', [384, 303], ['buttons', 'bottle caps', 'cookies', 'wheels', 'coins'], 'coins'],

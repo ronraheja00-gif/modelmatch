@@ -93,6 +93,8 @@ export function testField(brief, tests = []) {
   }
   // Our series are sales, calls and visitors. Share prices do not follow such patterns.
   if (brief.taskInfo.id === 'forecast') return !brief.subjects.length && ready('forecast') ? 'forecast' : null;
+  // Our photos show everyday things. They say little about crops, x-rays or other subjects.
+  if (brief.taskInfo.id === 'image-classify') return !brief.subjects.length && ready('photos') ? 'photos' : null;
   if (!WRITING_TASKS.has(brief.taskInfo.id)) return null;
   const own = { hi: 'hindi', mr: 'marathi' }[brief.language?.code];
   if (own && ready(own)) return own;
@@ -264,6 +266,7 @@ function assess(m, brief) {
     const line = brief.taskInfo.id === 'translation' ? `Kept the facts in ${test.right} of our ${test.total} ${fieldName(brief.testField)} sentences.`
       : brief.taskInfo.id === 'extract' ? `Found the right names, and nothing else, in ${test.right} of our ${test.total}${brief.language ? ` ${brief.language.name}` : ''} sentences.`
       : brief.taskInfo.id === 'forecast' ? `Came close to what happened next in ${test.right} of our ${test.total} number series.`
+      : brief.taskInfo.id === 'image-classify' ? `Put ${test.right} of our ${test.total} photos in the right group.`
       : brief.taskInfo.id === 'image-read' ? `Answered ${test.right} of ${test.total} questions about our pictures correctly.`
       : brief.taskInfo.id === 'text-to-speech' ? `Read ${test.right} of our ${test.total}${brief.language ? ` ${brief.language.name}` : ''} sentences clearly enough for a listening model to get the facts.`
       : brief.taskInfo.id === 'speech-to-text' ? `Kept the facts in ${test.right} of our ${test.total} ${fieldName(brief.testField)} recordings.`
