@@ -71,11 +71,7 @@ jobs:
           - { name: Python, model: google/madlad400-3b-mt, about: to hi }
           - name: stable-diffusion.cpp
             model: leejet/FLUX.2-klein-4B-GGUF
-            install: |
-              curl -s -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/latest | jq -r '.assets[].browser_download_url' | tee assets.txt
-              curl -sL "$(grep -i 'linux.*x86_64.*zip' assets.txt | grep -viE 'vulkan|rocm|cuda' | head -1)" -o sd.zip && unzip -oq sd.zip && find . -name 'sd*' -type f | head
-              [ -f sd-cli ] || cp -r $(dirname $(find . -name sd-cli -type f | head -1))/. .
-              pip install -q huggingface_hub
+            install: bash test/get-sd.sh && pip install -q huggingface_hub
     # A check of a few models still starts a job for each, but the others stop at once.
     env:
       SKIP: ${{ inputs.only && !contains(matrix.model, inputs.only) }}
