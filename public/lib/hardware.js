@@ -26,7 +26,7 @@ export function modelNeeds(model, isGenerator, hardware = {}) {
   // Seeing pictures needs a second file in memory beside the model.
   const compressed = own.length || ggufFiles(details.copy?.siblings).length;
   // Uncompressed ones list all their parts in model_index.json.
-  const whole = details.siblings.some((f) => /^(model_index\.json|models_t5\S*\.pth)$/.test(f.rfilename));
+  const whole = details.siblings.some((f) => /^(model_index\.json|models_t5\S*\.pth)$|(^|\/)text_encoders\/[^/]+\.safetensors$/.test(f.rfilename));
   const others = compressed || !whole ? companions(model, Boolean(compressed)) : null;
   // So do the text and picture parts of a model that draws.
   const eyes = hardware.sees ? eyesGB(own.length ? details.siblings : details.copy?.siblings) : (others ?? []).reduce((sum, p) => sum + p.gb, 0) * OVERHEAD;

@@ -70,9 +70,11 @@ export function weightsGB(siblings) {
   // Two voices whose parts are stored side by side, all of them loaded together.
   if (names.includes('onnx/vector_estimator.onnx')) return sum(/^onnx\/[\w-]+\.onnx$/);
   if (names.includes('t3_cfg.safetensors')) return sum(/^(t3_cfg|s3gen|ve)\.safetensors$/);
-  // ComfyUI folders: a lone main part is at least that large.
-  const mains = names.filter((n) => /(^|\/)diffusion_models\/[^/]+\.safetensors$/.test(n));
-  if (mains.length === 1) return sum(/(^|\/)diffusion_models\/[^/]+\.safetensors$/);
+  // ComfyUI folders offer several versions of each part. One of each is needed, so the smallest ones give the least it can take.
+  const least = (folder) => sized(siblings).filter((f) => new RegExp(`(^|/)${folder}/[^/]+\\.safetensors$`).test(f.rfilename)).reduce((min, f) => (min ? Math.min(min, f.size) : f.size), 0) / GB;
+  // Several main parts without the text part: the files do not say what belongs together.
+  if (!least('text_encoders') && names.filter((n) => /(^|\/)diffusion_models\/[^/]+\.safetensors$/.test(n)).length > 1) return null;
+  if (least('diffusion_models')) return least('diffusion_models') + least('text_encoders') + least('vae');
   // One file in PyTorch's own format, with nothing else beside it, is the whole model.
   const only = (re) => (names.filter((n) => re.test(n)).length === 1 && !names.some((n) => /\.(safetensors|bin|pt|onnx|gguf)$/.test(n) && !/^voices\//.test(n)) ? sum(re) : 0);
   return sum(/^(model|diffusion_pytorch_model)(-\d+-of-\d+)?\.safetensors$/) || sum(/^(pytorch_model|diffusion_pytorch_model)(-\d+-of-\d+)?\.bin$/) || sum(/^model\.bin$/) || sum(/^(segmentation|embedding)\/pytorch_model\.bin$/) || sum(/^open_clip_model\.safetensors$/) || only(/^[^/]+\.(pth|ckpt)$/) || (names.filter((n) => /\.(safetensors|bin|ckpt|pth?|onnx|gguf)$/.test(n)).length === 1 && sum(/^[^/]+\.safetensors$/)) || null;

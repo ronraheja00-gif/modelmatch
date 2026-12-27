@@ -794,6 +794,8 @@ test('sizes of models kept in several parts or in one .pth file are read', () =>
   assert.equal(size({ 'a.pth': 1, 'b.pth': 1 }), 0);
   assert.equal(size({ 'model_index.json': 1e-6, 'flux.safetensors': 8, 'transformer/diffusion_pytorch_model.safetensors': 8, 'text_encoder/model-00001-of-00002.safetensors': 5, 'text_encoder/model-00002-of-00002.safetensors': 3, 'vae/diffusion_pytorch_model.safetensors': 0.2, 'vae/diffusion_pytorch_model.fp16.safetensors': 0.1 }), 16.2);
   assert.equal(size({ 'a/diffusion_models/x.safetensors': 20, 'a/loras/y.safetensors': 1 }), 20);
+  assert.equal(size({ 'diffusion_models/x.safetensors': 8, 'diffusion_models/x_int8.safetensors': 4, 'text_encoders/t.safetensors': 8, 'text_encoders/t_fp4.safetensors': 3, 'vae/v.safetensors': 0.5 }), 7.5);
+  assert.equal(size({ 'diffusion_models/x_1b.safetensors': 3, 'diffusion_models/x_14b.safetensors': 28 }), 0);
   assert.equal(size({ 'flux-fp8.safetensors': 4 }), 4);
   assert.equal(size({ 'open_clip_model.safetensors': 1.5, 'open_clip_pytorch_model.bin': 1.5 }), 1.5);
   assert.equal(size({ 'one.safetensors': 4, 'two.safetensors': 4 }), 0);
@@ -873,6 +875,10 @@ test('everyday goals in Hindi, Marathi and Hinglish find their task', () => {
     ['text ko awaaz me badalna', 'text-to-speech'],
     ['customer ki shikayat alag karna', 'classify'],
   ]) assert.equal(detectTask(goal).task.id, id, goal);
+});
+test('add-ons that steer another model are not suggested', () => {
+  const r = recommend(answers({ goal: 'Make a poster' }), ['a/controlnet-union-sdxl', 'a/IP-Adapter-Plus', 'a/draws-pictures'].map((id) => model({ id, pipeline_tag: 'text-to-image' })));
+  assert.deepEqual(r.picks.map((p) => p.id), ['a/draws-pictures']);
 });
 test('a film script is not code', () => {
   const about = (goal) => readBrief(answers({ goal })).subjects.map((s) => s.name);
