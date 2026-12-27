@@ -60,10 +60,42 @@ export function weightsGB(siblings) {
   const names = sized(siblings).map((f) => f.rfilename);
   if (names.some((n) => /^diffusion_pytorch_model/.test(n)) && names.some((n) => /\.ckpt$/.test(n))) return null;
   const sum = (re) => sized(siblings).filter((f) => re.test(f.rfilename)).reduce((s, f) => s + f.size, 0) / GB;
+  // Models that draw are kept as several parts in folders, all needed together. The extra copies in half precision do not count.
+  if ((Array.isArray(siblings) ? siblings : []).some((f) => f?.rfilename === 'model_index.json')) {
+    const whole = sum(/^(transformer(_2)?|unet|prior|decoder|connectors|text_encoder(_\d)?|image_encoder|vae|movq|vqvae|audio_vae|vocoder)\/(?!.*\.(fp16|non_ema))[^/]+\.safetensors$/);
+    if (whole) return whole;
+  }
+  // The Wan models keep their text part in an older format beside the main one.
+  if (names.some((n) => /^models_t5\S*\.pth$/.test(n))) return sum(/^(diffusion_pytorch_model\S*\.safetensors|(models_|Wan)\S*\.pth)$/);
   // Two voices whose parts are stored side by side, all of them loaded together.
   if (names.includes('onnx/vector_estimator.onnx')) return sum(/^onnx\/[\w-]+\.onnx$/);
   if (names.includes('t3_cfg.safetensors')) return sum(/^(t3_cfg|s3gen|ve)\.safetensors$/);
+  // ComfyUI folders: a lone main part is at least that large.
+  const mains = names.filter((n) => /(^|\/)diffusion_models\/[^/]+\.safetensors$/.test(n));
+  if (mains.length === 1) return sum(/(^|\/)diffusion_models\/[^/]+\.safetensors$/);
   // One file in PyTorch's own format, with nothing else beside it, is the whole model.
   const only = (re) => (names.filter((n) => re.test(n)).length === 1 && !names.some((n) => /\.(safetensors|bin|ckpt|pt|onnx|gguf)$/.test(n) && !/^voices\//.test(n)) ? sum(re) : 0);
-  return sum(/^(model|diffusion_pytorch_model)(-\d+-of-\d+)?\.safetensors$/) || sum(/^(pytorch_model|diffusion_pytorch_model)(-\d+-of-\d+)?\.bin$/) || sum(/^model\.bin$/) || sum(/^(segmentation|embedding)\/pytorch_model\.bin$/) || only(/^[^/]+\.pth$/) || null;
+  return sum(/^(model|diffusion_pytorch_model)(-\d+-of-\d+)?\.safetensors$/) || sum(/^(pytorch_model|diffusion_pytorch_model)(-\d+-of-\d+)?\.bin$/) || sum(/^model\.bin$/) || sum(/^(segmentation|embedding)\/pytorch_model\.bin$/) || only(/^[^/]+\.pth$/) || (names.filter((n) => /\.(safetensors|bin|ckpt|pth?|onnx|gguf)$/.test(n)).length === 1 && sum(/^[^/]+\.safetensors$/)) || null;
+}
+
+// Compressed picture and video models hold only the main part. These are the other files each family needs, as listed in the
+// documentation of stable-diffusion.cpp, with sizes in GB read from Hugging Face on 27 December 2026.
+const part = (option, repo, name, gb) => ({ option, repo, name, gb });
+const QWEN = part('llm', 'unsloth/Qwen3-4B-GGUF', 'Qwen3-4B-Q4_K_M.gguf', 2.5);
+const UMT5 = part('t5xxl', 'city96/umt5-xxl-encoder-gguf', 'umt5-xxl-encoder-Q4_K_M.gguf', 3.66);
+const FLUX_VAE = part('vae', 'Comfy-Org/Z-Image-Turbo', 'split_files/vae/ae.safetensors', 0.34);
+const FLUX2_VAE = part('vae', 'Comfy-Org/Flux-2-Klein-4B', 'split_files/vae/flux2-vae.safetensors', 0.34);
+const COMPANIONS = [
+  [/flux[-_.]?2[-_.]klein[-_.](base[-_.])?4b/i, [QWEN, FLUX2_VAE]],
+  [/flux[-_.]?2[-_.]klein[-_.](base[-_.])?9b/i, [part('llm', 'unsloth/Qwen3-8B-GGUF', 'Qwen3-8B-Q4_K_M.gguf', 5.03), FLUX2_VAE]],
+  [/(^|[-_/])z[-_]?image/i, [QWEN, FLUX_VAE]],
+  [/flux[-_.]?1[-_.](schnell|dev)/i, [part('clip_l', 'comfyanonymous/flux_text_encoders', 'clip_l.safetensors', 0.25), part('t5xxl', 'city96/t5-v1_1-xxl-encoder-gguf', 't5-v1_1-xxl-encoder-Q4_K_M.gguf', 2.9), FLUX_VAE]],
+  [/wan[-_.]?2\.2[-_.]ti2v[-_.]5b/i, [UMT5, part('vae', 'Comfy-Org/Wan-2.2', 'split_files/vae/wan2.2_vae.safetensors', 1.41)]],
+  [/wan[-_.]?2\.1[-_.](t2v|vace)/i, [UMT5, part('vae', 'Comfy-Org/Wan-2.1', 'split_files/vae/wan_2.1_vae.safetensors', 0.25)]],
+];
+const DRAWS = new Set(['text-to-image', 'image-to-image', 'text-to-video', 'image-to-video', 'image-text-to-image', 'image-text-to-video']);
+/** The other files a compressed picture or video model needs. An empty list when we do not know them, null when it needs none that we know of. */
+export function companions(m) {
+  if (!DRAWS.has(m.pipeline_tag)) return null;
+  return COMPANIONS.find(([re]) => re.test(m.id))?.[1] ?? [];
 }

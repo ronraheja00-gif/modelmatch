@@ -774,6 +774,28 @@ test('sizes of models kept in several parts or in one .pth file are read', () =>
   const size = (files) => Math.round(weightsGB(Object.entries(files).map(([rfilename, gb]) => ({ rfilename, size: gb * 1e9 }))) * 10) / 10;
   assert.equal(size({ 'kokoro-v1_0.pth': 0.3, 'voices/a.pt': 0.1 }), 0.3);
   assert.equal(size({ 'a.pth': 1, 'b.pth': 1 }), 0);
+  assert.equal(size({ 'model_index.json': 1e-6, 'flux.safetensors': 8, 'transformer/diffusion_pytorch_model.safetensors': 8, 'text_encoder/model-00001-of-00002.safetensors': 5, 'text_encoder/model-00002-of-00002.safetensors': 3, 'vae/diffusion_pytorch_model.safetensors': 0.2, 'vae/diffusion_pytorch_model.fp16.safetensors': 0.1 }), 16.2);
+  assert.equal(size({ 'a/diffusion_models/x.safetensors': 20, 'a/loras/y.safetensors': 1 }), 20);
+  assert.equal(size({ 'flux-fp8.safetensors': 4 }), 4);
+  assert.equal(size({ 'one.safetensors': 4, 'two.safetensors': 4 }), 0);
   assert.equal(size({ 'onnx/vector_estimator.onnx': 0.3, 'onnx/vocoder.onnx': 0.1 }), 0.4);
   assert.equal(size({ 't3_cfg.safetensors': 2, 't3_23lang.safetensors': 2, 's3gen.safetensors': 1, 's3gen.pt': 1, 've.safetensors': 0.1 }), 3.1);
+});
+test('compressed models that draw count the other files they need, and say so', () => {
+  const draw = (id, tag = 'text-to-image') => model({ id, pipeline_tag: tag, tags: ['gguf', 'license:apache-2.0'], details: { siblings: [{ rfilename: 'x-Q4_K_M.gguf', size: 2.5e9 }], info: null, type: null, copy: null } });
+  const pick = (m, goal = 'Create images') => recommend(answers({ goal }), [m]).picks[0];
+  const flux = pick(draw('leejet/FLUX.2-klein-4B-GGUF'));
+  assert.ok(flux.needs.compactGB > 6 && flux.needs.compactGB < 7, String(flux.needs.compactGB));
+  assert.match(flux.cautions.join(), /2 other files of about 2.8 GB/);
+  assert.match(flux.run.find((w) => w.name === 'stable-diffusion.cpp').code, /--llm Qwen3-4B-Q4_K_M.gguf --vae \S+ --cfg-scale 1 --steps 4/);
+  const lone = (id, siblings) => pick(model({ id, pipeline_tag: 'text-to-image', details: { siblings, info: null, type: null, copy: null } }));
+  assert.equal(lone('b/FLUX.2-klein-4b-fp8', [{ rfilename: 'flux.safetensors', size: 4e9 }]).needs.publishedGB, 8.2);
+  const whole = lone('b/FLUX.2-klein-4B', [{ rfilename: 'model_index.json', size: 1 }, { rfilename: 'transformer/a.safetensors', size: 8e9 }, { rfilename: 'text_encoder/a.safetensors', size: 8e9 }]);
+  assert.equal(whole.needs.publishedGB, 19.2);
+  assert.doesNotMatch(whole.cautions.join(), /other files|main part/);
+  const other = pick(draw('a/Mystery-Image-GGUF'));
+  assert.equal(other.needs.compactGB, 3);
+  assert.match(other.cautions.join(), /may be only the main part/);
+  assert.equal(other.run.length, 0);
+  assert.doesNotMatch(pick(model({ id: 'a/write-GGUF', tags: ['gguf', 'license:mit'] }), 'Write emails').cautions.join(), /main part|other files/);
 });

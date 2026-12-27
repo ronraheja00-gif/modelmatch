@@ -1,5 +1,5 @@
 import { laptopMemory } from './memory.js';
-import { chooseFile, eyesGB, ggufFiles, inParts, weightsGB } from './files.js';
+import { chooseFile, companions, eyesGB, ggufFiles, inParts, weightsGB } from './files.js';
 export { laptopMemory };
 
 const BYTES = { F64: 8, I64: 8, U64: 8, F32: 4, I32: 4, U32: 4, F16: 2, BF16: 2, I16: 2, U16: 2, I8: 1, U8: 1, BOOL: 1,
@@ -24,13 +24,18 @@ export function modelNeeds(model, isGenerator, hardware = {}) {
   // One complete set of weights settles the size, whatever else sits beside it.
   if (!isGenerator && inParts(own)) return { params: null, publishedGB: weights ? weights * OVERHEAD : null, compactGB: null, noCopy: false, parts: !weights, file: null };
   // Seeing pictures needs a second file in memory beside the model.
-  const eyes = hardware.sees ? eyesGB(own.length ? details.siblings : details.copy?.siblings) : 0;
+  const compressed = own.length || ggufFiles(details.copy?.siblings).length;
+  // Uncompressed ones list all their parts in model_index.json.
+  const whole = details.siblings.some((f) => /^(model_index\.json|models_t5\S*\.pth)$/.test(f.rfilename));
+  const others = compressed || !whole ? companions(model) : null;
+  // So do the text and picture parts of a model that draws.
+  const eyes = hardware.sees ? eyesGB(own.length ? details.siblings : details.copy?.siblings) : (others ?? []).reduce((sum, p) => sum + p.gb, 0) * OVERHEAD;
   const room = (n) => (n ? Math.max(0.1, n - eyes) : n);
   const file = chooseFile(own.length ? own : ggufFiles(details.copy?.siblings), [room(usableGpu), room(usableRam)], OVERHEAD);
   return { params: listed.params,
-    publishedGB: own.length ? null : weights ? weights * OVERHEAD : listed.publishedGB,
+    publishedGB: own.length ? null : weights ? weights * OVERHEAD + (others && !compressed ? eyes : 0) : listed.publishedGB,
     compactGB: file ? file.gb * OVERHEAD + eyes : details.copy === false ? null : listed.compactGB,
-    noCopy: details.copy === false,
+    noCopy: details.copy === false, others,
     file: file ? { repo: own.length ? model.id : details.copy.id, name: file.name, quant: file.quant, common: file.common, gb: round(file.gb) } : null };
 }
 

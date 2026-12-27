@@ -1,3 +1,4 @@
+import { companions } from './files.js';
 import { CHAT } from './tasks.js';
 
 // Ways to run a model, from Hugging Face's own guides:
@@ -105,6 +106,15 @@ export function waysToRun(m, file, goal = {}) {
     }
     return ways;
   }
+  // Models that draw, in the compressed format. Only the ones whose settings we know: the fast versions, which need few steps and no guidance.
+  const steps = /flux[-_.]?2[-_.]klein[-_.]4b/i.test(m.id) ? 4 : /z[-_]?image[-_]turbo/i.test(m.id) ? 8 : /flux[-_.]?1[-_.]schnell/i.test(m.id) ? 4 : null;
+  const parts = steps && file?.repo === m.id && m.pipeline_tag === 'text-to-image' ? companions(m) : null;
+  if (parts?.length) {
+    const all = [{ option: 'diffusion-model', repo, name: file.name }, ...parts];
+    ways.push({ name: 'stable-diffusion.cpp', install: 'https://github.com/leejet/stable-diffusion.cpp/releases', setup: 'pip install huggingface_hub',
+      about: 'Pick the file for your computer on its releases page and unpack it in an empty folder. Then run these lines in a terminal in that folder. On Windows, write .\\sd-cli in place of ./sd-cli. Without a graphics card, one picture takes minutes.',
+      code: [...all.map((p) => `hf download ${p.repo} ${p.name} --local-dir .`), `./sd-cli ${all.map((p) => `--${p.option} ${p.name}`).join(' ')} --cfg-scale 1 --steps ${steps} -W 512 -H 512 -o picture.png -p "Your picture in words"`].join('\n') });
+  }
   if (file) return ways;
   const custom = (m.tags ?? []).includes('custom_code') || m.info?.custom_class;
   if (m.details?.type === 'qwen3_asr' && !custom) {
@@ -144,5 +154,5 @@ export function waysToRun(m, file, goal = {}) {
   if (m.pipeline_tag === 'translation' && !custom && m.details?.type === 'marian' && !/-mul-/.test(m.id) && m.details.siblings.some((f) => f.rfilename === 'model.safetensors')) {
     ways.push({ name: 'Python', setup: 'pip install transformers torch sentencepiece sacremoses', code: `from transformers import AutoModelForSeq2SeqLM, AutoTokenizer\n\nname = "${m.id}"\ntokenizer = AutoTokenizer.from_pretrained(name)\nmodel = AutoModelForSeq2SeqLM.from_pretrained(name)\nwords = tokenizer("Your text", return_tensors="pt")\nprint(tokenizer.decode(model.generate(**words)[0], skip_special_tokens=True))` });
   }
-  return ways.map((w) => (w.setup ? { ...w, install: 'https://www.python.org/downloads/', about: ['Save this as run.py. Then type python run.py in a terminal in the same folder.', w.about].filter(Boolean).join(' ') } : w));
+  return ways.map((w) => (w.name === 'Python' ? { ...w, install: 'https://www.python.org/downloads/', about: ['Save this as run.py. Then type python run.py in a terminal in the same folder.', w.about].filter(Boolean).join(' ') } : w));
 }
