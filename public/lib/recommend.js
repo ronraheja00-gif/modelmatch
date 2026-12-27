@@ -46,7 +46,7 @@ export function isUsable(m) {
 const wordTest = (word) => ({ word, re: new RegExp(`(^|[^a-z])${word.replace(/[^\p{L}\p{N}]/gu, '')}([^a-z]|$)`, 'iu') });
 
 // Words too general to show that a model suits a goal.
-const GENERAL = new Set(['about', 'answer', 'customer', 'create', 'describe', 'document', 'draft', 'extract', 'generate', 'image', 'language', 'large', 'model',
+const GENERAL = new Set(['about', 'answer', 'aloud', 'audio', 'sound', 'speech', 'voice', 'customer', 'create', 'describe', 'document', 'draft', 'extract', 'generate', 'image', 'language', 'large', 'model',
   'photo', 'picture', 'question', 'search', 'short', 'small', 'student', 'their', 'these', 'those', 'using', 'weekly', 'daily', 'write', 'classify', 'find', 'from', 'into', 'long', 'make', 'sort', 'text', 'that', 'this', 'with', 'work']);
 export const goalWords = (goal) => [...new Set((goal.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((w) => w.replace(/([^s])s$/, '$1')))].filter((w) => !GENERAL.has(w));
 
@@ -68,6 +68,10 @@ export function testField(brief, tests = []) {
   }
   // Our pictures are bills, signs, charts and forms, with questions in English. They say nothing about plants, X-rays or handwriting.
   if (brief.taskInfo.id === 'image-read') return !language && brief.subjects.every((s) => ['invoices', 'reading text in images'].includes(s.name)) && ready('pictures') ? 'pictures' : null;
+  if (brief.taskInfo.id === 'text-to-speech') {
+    const field = language ? { hi: 'hindi reading', mr: 'marathi reading' }[language] : 'reading';
+    return field && ready(field) ? field : null;
+  }
   if (brief.taskInfo.id === 'speech-to-text') {
     const field = language ? { hi: 'hindi speech', mr: 'marathi speech' }[language] : 'speech';
     return field && ready(field) ? field : null;
@@ -259,6 +263,7 @@ function assess(m, brief) {
       : brief.taskInfo.id === 'extract' ? `Found the right names, and nothing else, in ${test.right} of our ${test.total}${brief.language ? ` ${brief.language.name}` : ''} sentences.`
       : brief.taskInfo.id === 'forecast' ? `Came close to what happened next in ${test.right} of our ${test.total} number series.`
       : brief.taskInfo.id === 'image-read' ? `Answered ${test.right} of ${test.total} questions about our pictures correctly.`
+      : brief.taskInfo.id === 'text-to-speech' ? `Read ${test.right} of our ${test.total}${brief.language ? ` ${brief.language.name}` : ''} sentences clearly enough for a listening model to get the facts.`
       : brief.taskInfo.id === 'speech-to-text' ? `Kept the facts in ${test.right} of our ${test.total} ${fieldName(brief.testField)} recordings.`
       : `Answered ${test.right} of ${test.total} of our ${fieldName(brief.testField)} questions correctly.`;
     if (test.right / test.total >= 0.7) reasons.push(line); else cautions.push(line);

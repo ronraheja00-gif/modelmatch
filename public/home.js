@@ -108,7 +108,7 @@ function showTests(tests, { gauge, el, check, load }) {
 // The other tests, each in its own file, with the names to show for its parts.
 const KINDS = [['Writing', 'writing'], ['Search', 'search', [['English', 'search'], ['Hindi', 'hindi search'], ['Marathi', 'marathi search']]], ['Sorting text', 'sorting', [['Customer messages', 'sorting'], ['Good or bad reviews', 'sentiment']]],
   ['Translation', 'translation', [['English to Hindi', 'english to hindi'], ['Hindi to English', 'hindi to english'], ['English to Marathi', 'english to marathi'], ['Marathi to English', 'marathi to english']]],
-  ['Speech to text', 'speech', [['English', 'speech'], ['Hindi', 'hindi speech'], ['Marathi', 'marathi speech']]], ['Pictures', 'pictures', [['All pictures', 'pictures']]], ['Finding names', 'names', [['English', 'names'], ['Hindi', 'hindi names'], ['Marathi', 'marathi names']]], ['Forecasting', 'forecast', [['All series', 'forecast']]]];
+  ['Speech to text', 'speech', [['English', 'speech'], ['Hindi', 'hindi speech'], ['Marathi', 'marathi speech']]], ['Reading aloud', 'reading', [['English', 'reading'], ['Hindi', 'hindi reading'], ['Marathi', 'marathi reading']]], ['Pictures', 'pictures', [['All pictures', 'pictures']]], ['Finding names', 'names', [['English', 'names'], ['Hindi', 'hindi names'], ['Marathi', 'marathi names']]], ['Forecasting', 'forecast', [['All series', 'forecast']]]];
 const FIRST = 8;
 
 /** The score table. Tests other than writing are loaded when someone picks them. */

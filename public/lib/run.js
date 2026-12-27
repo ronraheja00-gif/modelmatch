@@ -31,7 +31,23 @@ const EXAMPLES = {
 };
 
 // Small libraries made for one family of models. The steps follow the examples on the models' own pages.
+const READS = 'It saves a sound file called speech.wav.';
 const FAMILIES = {
+  kokoro: (id, m, { code }) => { const hindi = code === 'hi'; return { setup: 'pip install kokoro soundfile', about: `${READS} Its page lists more voices.`,
+    code: `import numpy, soundfile\nfrom kokoro import KPipeline\n\nmodel = KPipeline(lang_code="${hindi ? 'h' : 'a'}", repo_id="${id}")\nparts = [sound for _, _, sound in model("Your text", voice="${hindi ? 'hf_alpha' : 'af_heart'}")]\nsoundfile.write("speech.wav", numpy.concatenate(parts), 24000)` }; },
+  // Measured on 27 December 2026: faster-whisper 1.2.1 stops with an error beside av 19, which pip installs by default.
+  'faster-whisper': (id, m, { code }) => ({ setup: 'pip install faster-whisper "av<19"', about: 'Your recording goes in that folder too.',
+    code: `from faster_whisper import WhisperModel\n\nmodel = WhisperModel("${id}", device="cpu", compute_type="int8")\nparts, about = model.transcribe("recording.mp3"${code ? `, language="${code}"` : ''})\nfor part in parts:\n    print(part.text)` }),
+  chatterbox: (id, m, { code }) => (id === 'ResembleAI/chatterbox' ? { setup: 'pip install chatterbox-tts soundfile', about: READS,
+    code: `import soundfile\nfrom chatterbox.mtl_tts import ChatterboxMultilingualTTS\n\nmodel = ChatterboxMultilingualTTS.from_pretrained(device="cpu")\nsound = model.generate("Your text", language_id="${code ?? 'en'}")\nsoundfile.write("speech.wav", sound.squeeze().numpy(), model.sr)` } : null),
+  voxcpm: (id) => ({ setup: 'pip install voxcpm soundfile', about: `${READS} It is slow without a graphics card.`,
+    code: `import soundfile\nfrom voxcpm import VoxCPM\n\nmodel = VoxCPM.from_pretrained("${id}", load_denoiser=False)\nsound = model.generate(text="Your text")\nsoundfile.write("speech.wav", sound, model.tts_model.sample_rate)` }),
+  zonos3: (id, m, { code }) => (id === 'Zyphra/ZONOS3-Mini' ? { setup: 'pip install git+https://github.com/huggingface/transformers torch torchaudio soundfile', about: `${READS} You also need the free program git. Write numbers and dates out in words.`,
+    code: `from transformers import AutoProcessor, Zonos3MiniForConditionalGeneration\n\nname = "${id}"\nprocessor = AutoProcessor.from_pretrained(name)\nmodel = Zonos3MiniForConditionalGeneration.from_pretrained(name)\ntext = [{"role": "user", "content": [{"type": "text", "text": "Your text"}]}]\nready = processor.apply_chat_template(text, tokenize=True, return_dict=True, processor_kwargs={"language": "${code ?? 'en'}"})\nmade = model.generate(**ready, return_dict_in_generate=True)\nprocessor.save_audio(processor.decode(made.audio_sequences, made.sequences), "speech.wav")` } : null),
+  supertonic: (id, m, { code }) => (id === 'Supertone/supertonic-3' ? { setup: 'pip install supertonic', about: `${READS} It has ten voices, M1 to M5 and F1 to F5.`,
+    code: `from supertonic import TTS\n\nmodel = TTS(auto_download=True)\nsound, seconds = model.synthesize(text="Your text", voice_style=model.get_voice_style(voice_name="F1"), lang="${code ?? 'en'}")\nmodel.save_audio(sound, "speech.wav")` } : null),
+  'qwen-tts': (id) => ({ setup: 'pip install qwen-tts soundfile', about: `${READS} Its page lists more voices and languages.`,
+    code: `import soundfile\nfrom qwen_tts import Qwen3TTSModel\n\nmodel = Qwen3TTSModel.from_pretrained("${id}", device_map="cpu")\nsounds, rate = model.generate_custom_voice(text="Your text", language="English", speaker="Ryan")\nsoundfile.write("speech.wav", sounds[0], rate)` }),
   // Only the version 2.5 weights work with this code. The settings are the ones on its page.
   timesfm: (id) => (/timesfm-2\.5\S*pytorch$/.test(id) ? { setup: 'pip install "timesfm[torch]"', about: 'Replace the numbers with your own, oldest first. It prints the next three.',
     code: `import numpy, timesfm\n\nmodel = timesfm.TimesFM_2p5_200M_torch.from_pretrained("${id}", torch_compile=False)\nmodel.compile(timesfm.ForecastConfig(max_context=1024, max_horizon=256, normalize_inputs=True, use_continuous_quantile_head=True, force_flip_invariance=True, infer_is_positive=True, fix_quantile_crossing=True))\npast = numpy.array([12.0, 15.0, 14.0, 18.0, 17.0, 21.0, 20.0, 24.0])\nlikely, ranges = model.forecast(horizon=3, inputs=[past])\nprint(likely[0])` } : null),
@@ -68,7 +84,9 @@ const LABELLERS = new Set(['text-classification', 'token-classification', 'audio
 const prepared = (m) => !/image|object|mask|depth|audio-c|speech-r/.test(m.pipeline_tag) || !m.details?.siblings?.length || m.details.siblings.some((f) => /^(pre)?processor_config\.json$/.test(f.rfilename));
 // Speech makers that work with pipeline(). The rest need a voice or settings of their own.
 const SPEAKS = new Set(['vits', 'bark', 'musicgen']);
-const FAMILY_TASKS = { timesfm: 'time-series-forecasting', 'pyannote-audio': 'automatic-speech-recognition', 'chronos-forecasting': 'time-series-forecasting', gliner: 'token-classification', gliner2: 'token-classification' };
+// Their listings leave the library out, but the pages name it.
+const LIBRARY = (m) => (m.id === 'hexgrad/Kokoro-82M' ? 'kokoro' : /^Qwen\/Qwen3-TTS-\S*-CustomVoice$/.test(m.id) ? 'qwen-tts' : /(^|[/-])faster-(distil-)?whisper-/.test(m.id) && m.details?.siblings?.some((f) => f.rfilename === 'model.bin') ? 'faster-whisper' : m.library_name);
+const FAMILY_TASKS = { 'faster-whisper': 'automatic-speech-recognition', kokoro: 'text-to-speech', chatterbox: 'text-to-speech', voxcpm: 'text-to-speech', zonos3: 'text-to-speech', supertonic: 'text-to-speech', 'qwen-tts': 'text-to-speech', timesfm: 'time-series-forecasting', 'pyannote-audio': 'automatic-speech-recognition', 'chronos-forecasting': 'time-series-forecasting', gliner: 'token-classification', gliner2: 'token-classification' };
 
 /** Commands for one model. An empty list means its own page is the only reliable guide. `goal` says if it must see pictures, the language it will hear, and the language code to translate to. */
 export function waysToRun(m, file, goal = {}) {
@@ -115,7 +133,7 @@ export function waysToRun(m, file, goal = {}) {
     ways.push({ name: 'Python', setup: `pip install ${['transformers torch', example.packages].filter(Boolean).join(' ')}`, about: [example.needs, slow].filter(Boolean).join(' '),
       code: `${example.first ?? ''}from transformers import pipeline\n\nmodel = pipeline("${kind}", model="${m.id}")${example.code ? `\n${example.code.replace('mp3")', `mp3"${long}${spoken})`).replace('text")\nsound', `text"${short})\nsound`)}` : ''}` });
   }
-  const family = !custom && FAMILY_TASKS[m.library_name] === m.pipeline_tag && FAMILIES[m.library_name]?.(m.id, m);
+  const family = !custom && FAMILY_TASKS[LIBRARY(m)] === m.pipeline_tag && FAMILIES[LIBRARY(m)]?.(m.id, m, goal);
   if (family) ways.push({ name: 'Python', ...family });
   // MADLAD models are told the language to translate to with a code before the text.
   if (/^google\/madlad400-\w+-mt$/.test(m.id) && goal.to) {

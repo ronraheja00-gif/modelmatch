@@ -53,7 +53,7 @@ jobs:
           node-version: 22
       - run: sudo apt-get install -yq ffmpeg > /dev/null
       - if: matrix.model.kind == 'faster'
-        run: pip install -q faster-whisper
+        run: pip install -q faster-whisper "av<19"
       - if: matrix.model.kind != 'faster'
         run: |
           pip install -q transformers accelerate librosa sentencepiece torch torchaudio --extra-index-url https://download.pytorch.org/whl/cpu

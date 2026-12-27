@@ -46,3 +46,8 @@ export const SPEECH = {
     ['am-pay', 'Hear over noise', 'भाडे पाच तारखेपर्यंत द्यायचे आहे.', [/भाड़?/, /पाच|5|५/, /ता?र्?[खक]े/], 'noise'],
   ]),
 };
+
+// The same sentences for models that read aloud. whisper-large-v3 writes down what it hears in their recordings, and the same facts must be there.
+const say = (skill) => ({ 'Hear over noise': 'Read a longer sentence clearly', 'Tell similar words apart': 'Keep similar words apart' })[skill] ?? skill.replace(/^Hear/, 'Say');
+export const READING = Object.fromEntries(Object.entries(SPEECH).map(([field, list]) => [field.replace('speech', 'reading'), list.map((q) => ({ ...q, skill: say(q.skill) }))]));
+export const recordingOf = (repo, id) => `evals/reading/${repo.replace('/', '--')}/${id}.mp3`;

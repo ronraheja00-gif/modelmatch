@@ -5,7 +5,7 @@ import { SORTING } from '../public/evals/sorting.js';
 import { FORECAST, closeEnough, missedBy } from '../public/evals/forecast.js';
 import { NAMES, allFound, read as readNames, write as writeNames } from '../public/evals/names.js';
 import { TRANSLATION } from '../public/evals/translation.js';
-import { SPEECH } from '../public/evals/speech.js';
+import { READING, SPEECH, recordingOf } from '../public/evals/speech.js';
 import { PICTURES } from '../public/evals/pictures.js';
 import { SEARCH } from '../public/evals/search.js';
 import { PROMPTS } from '../public/evals/prompts.js';
@@ -748,4 +748,25 @@ test('a model of share prices is not suggested first for ordinary sales', () => 
   assert.equal(first('Forecast stock prices'), 'a/Kronos-small');
   assert.equal(testField(readBrief(answers({ goal: 'Forecast stock demand' }))), 'forecast');
   assert.equal(testField(readBrief(answers({ goal: 'Forecast share prices' }))), null);
+});
+test('models that read aloud: every published answer has its recording, and only our three languages are tested', async () => {
+  const field = (goal) => testField(readBrief(answers({ goal })));
+  assert.deepEqual(['Read lessons aloud', 'Read lessons aloud in Hindi', 'Read text aloud in Marathi', 'Read text aloud in Tamil'].map(field), ['reading', 'hindi reading', 'marathi reading', null]);
+  assert.ok(Object.values(READING).flat().every((q) => !/^Hear/.test(q.skill)));
+  for (const r of JSON.parse(await readFile(new URL('../public/evals/reading.json', import.meta.url), 'utf8'))) for (const a of Object.values(r.fields).flat()) {
+    assert.ok((await readFile(new URL(`../public/${recordingOf(r.repo, a.id)}`, import.meta.url))).length > 2000, `${r.repo} ${a.id}`);
+  }
+});
+test('steps for models that read aloud use the language asked for', () => {
+  const way = (id, library_name, code) => waysToRun({ id, library_name, pipeline_tag: 'text-to-speech', details: { siblings: [] } }, null, { code })[0]?.code ?? '';
+  assert.match(way('hexgrad/Kokoro-82M', undefined), /lang_code="a"[^]*af_heart/);
+  assert.match(way('hexgrad/Kokoro-82M', undefined, 'hi'), /lang_code="h"[^]*hf_alpha/);
+  assert.match(way('ResembleAI/chatterbox', 'chatterbox', 'hi'), /language_id="hi"/);
+  assert.equal(way('someone/chatterbox-copy', 'chatterbox'), '');
+});
+test('faster-whisper models get steps, with the language when it is known', () => {
+  const way = (id, files, code) => waysToRun({ id, library_name: 'ctranslate2', pipeline_tag: 'automatic-speech-recognition', details: { siblings: files.map((rfilename) => ({ rfilename })) } }, null, { code })[0];
+  assert.match(way('Systran/faster-whisper-small', ['model.bin'], 'hi').code, /language="hi"/);
+  assert.match(way('Systran/faster-whisper-small', ['model.bin']).setup, /av<19/);
+  assert.equal(way('someone/other', ['model.bin']), undefined);
 });

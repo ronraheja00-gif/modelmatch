@@ -48,6 +48,14 @@ jobs:
           - { name: Python, model: depth-anything/Depth-Anything-V2-Small-hf }
           - { name: Python, model: CIDAS/clipseg-rd64-refined }
           - { name: Python, model: pyannote-community/speaker-diarization-community-1 }
+          - { name: Python, model: hexgrad/Kokoro-82M, about: Hindi }
+          - { name: Python, model: hexgrad/Kokoro-82M }
+          - { name: Python, model: Systran/faster-whisper-small, about: Hindi }
+          - { name: Python, model: ResembleAI/chatterbox }
+          - { name: Python, model: openbmb/VoxCPM2 }
+          - { name: Python, model: Zyphra/ZONOS3-Mini }
+          - { name: Python, model: Supertone/supertonic-3 }
+          - { name: Python, model: Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice }
           - { name: Python, model: google/timesfm-2.5-200m-pytorch }
           - { name: Python, model: hustvl/yolos-tiny }
           - { name: Python, model: openai/clip-vit-base-patch32 }

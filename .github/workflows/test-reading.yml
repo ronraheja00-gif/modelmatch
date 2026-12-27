@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: pip install -q faster-whisper && node evals/questions-json.mjs speech > questions.json
+      - run: pip install -q faster-whisper "av<19" && node evals/questions-json.mjs speech > questions.json
       - run: python evals/reading-judge.py questions.json public/evals/speech
   read:
     needs: list
@@ -61,5 +61,5 @@ jobs:
         env:
           REPO: ${{ matrix.model.repo }}
       # The listener has its own folder, because its parts can clash with the model's.
-      - run: python -m venv listen && listen/bin/pip install -q faster-whisper && listen/bin/python evals/reading-judge.py questions.json said
+      - run: python -m venv listen && listen/bin/pip install -q faster-whisper "av<19" && listen/bin/python evals/reading-judge.py questions.json said
       - run: for f in said/*.wav; do ffmpeg -loglevel error -i "$f" -ac 1 -b:a 40k "${f%.wav}.mp3"; echo "FILE $(basename "${f%.wav}").mp3 $(base64 -w0 "${f%.wav}.mp3")"; done
