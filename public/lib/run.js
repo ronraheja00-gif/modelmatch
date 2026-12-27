@@ -44,8 +44,8 @@ const FAMILIES = {
   kokoro: (id, m, { code }) => { const hindi = code === 'hi'; return { setup: 'pip install kokoro soundfile "torch<2.16"', about: `${READS} Its library needs Python 3.10, 3.11 or 3.12, not a newer one. Its page lists more voices.`,
     code: `import numpy, soundfile\nfrom kokoro import KPipeline\n\nmodel = KPipeline(lang_code="${hindi ? 'h' : 'a'}", repo_id="${id}")\nparts = [sound for _, _, sound in model("Your text", voice="${hindi ? 'hf_alpha' : 'af_heart'}")]\nsoundfile.write("speech.wav", numpy.concatenate(parts), 24000)` }; },
   // Measured on 27 December 2026: faster-whisper 1.2.1 stops with an error beside av 19, which pip installs by default.
-  'faster-whisper': (id, m, { code }) => ({ setup: 'pip install faster-whisper "av<19"', about: 'Your recording goes in that folder too.',
-    code: `from faster_whisper import WhisperModel\n\nmodel = WhisperModel("${id}", device="cpu", compute_type="int8")\nparts, about = model.transcribe("recording.mp3"${code ? `, language="${code}"` : ''})\nfor part in parts:\n    print(part.text)` }),
+  'faster-whisper': (id, m, { code, toEnglish }) => ({ setup: 'pip install faster-whisper "av<19"', about: 'Your recording goes in that folder too.',
+    code: `from faster_whisper import WhisperModel\n\nmodel = WhisperModel("${id}", device="cpu", compute_type="int8")\nparts, about = model.transcribe("recording.mp3"${code ? `, language="${code}"` : ''}${toEnglish && /^Systran\/faster-whisper-(?!.*turbo)/.test(id) ? ', task="translate"' : ''})\nfor part in parts:\n    print(part.text)` }),
   chatterbox: (id, m, { code }) => (id === 'ResembleAI/chatterbox' ? { setup: 'pip install chatterbox-tts soundfile "setuptools<81"', about: READS,
     code: `import soundfile\nfrom chatterbox.mtl_tts import ChatterboxMultilingualTTS\n\nmodel = ChatterboxMultilingualTTS.from_pretrained(device="cpu")\nsound = model.generate("Your text", language_id="${code ?? 'en'}")\nsoundfile.write("speech.wav", sound.squeeze().numpy(), model.sr)` } : null),
   voxcpm: (id) => ({ // Tried on 27 December 2026: voxcpm 2.0.3 and kokoro 0.9.4 stop with an error beside PyTorch 2.16, and chatterbox-tts 0.1.7 without an older setuptools.
@@ -141,7 +141,7 @@ export function waysToRun(m, file, goal = {}) {
     const kind = m.info.pipeline_tag === 'mask-generation' && m.pipeline_tag === 'image-segmentation' ? 'mask-generation' : m.pipeline_tag;
     const example = EXAMPLES[kind] ?? {};
     // Whisper guesses the language from the first seconds, so it is better told. Versions trained on one language know it, and some stop with an error if told.
-    const spoken = m.details?.type === 'whisper' && m.cardData?.language?.length !== 1 && typeof m.cardData?.language !== 'string' && !/\.en$/.test(m.id) && goal.language ? `, generate_kwargs={"language": "${goal.language.toLowerCase()}"}` : '';
+    const spoken = m.details?.type === 'whisper' && m.cardData?.language?.length !== 1 && typeof m.cardData?.language !== 'string' && !/\.en$/.test(m.id) && goal.language ? `, generate_kwargs={"language": "${goal.language.toLowerCase()}"${goal.toEnglish && /^openai\/whisper-(?!.*turbo)/.test(m.id) ? ', "task": "translate"' : ''}}` : '';
     // These hear 30 seconds at a time. Without this, Whisper stops with an error on anything longer and the others run out of memory.
     const long = m.pipeline_tag === 'automatic-speech-recognition' && (m.details?.type === 'whisper' || m.info.auto_model === 'AutoModelForCTC') ? ', chunk_length_s=30' : '';
     // Measured on 26 December 2026: whisper-large-v3-turbo and distil-large-v3, both kept in 16 bits, took half the time in 32 bits on the same kind of processor.

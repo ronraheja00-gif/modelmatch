@@ -69,6 +69,8 @@ jobs:
           - { name: Python, model: urchade/gliner_small-v2.1 }
           - { name: Python, model: fastino/gliner2-privacy-filter-PII-multi }
           - { name: Python, model: google/madlad400-3b-mt, about: to hi }
+          - { name: Python, model: openai/whisper-small, about: Hindi into English }
+          - { name: Python, model: Systran/faster-whisper-small, about: Hindi into English }
           - name: stable-diffusion.cpp
             model: leejet/FLUX.2-klein-4B-GGUF
             install: bash test/get-sd.sh && pip install -q huggingface_hub

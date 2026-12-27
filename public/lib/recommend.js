@@ -30,7 +30,9 @@ export function readBrief(answers) {
   const detected = detectTask(answers.goal);
   const taskInfo = taskById(answers.task) ?? detected.task;
   return { ...answers, taskInfo, sure: Boolean(taskById(answers.task)) || detected.sure, language: languageNeeded(answers.goal, taskInfo.id), profile: resolveField(answers.field),
-    subjects: findSubjects(answers.goal, taskInfo.id), pair: taskInfo.id === 'translation' ? detectPair(answers.goal) : null };
+    subjects: findSubjects(answers.goal, taskInfo.id), pair: taskInfo.id === 'translation' ? detectPair(answers.goal) : null,
+    // Speech in another language that should come out as English text.
+    toEnglish: taskInfo.id === 'speech-to-text' && Boolean(detectLanguage(answers.goal)?.named) && /\b(to|into) english\b|translat|(अंग्रेज़?ी|इंग्रजी|इंग्लिश) में|इंग्रजीत/i.test(answers.goal) };
 }
 
 export function isUsable(m) {
@@ -220,6 +222,11 @@ function assess(m, brief) {
   if (brief.taskInfo.id === 'image-edit' && /refiner|tatami|marigold|normal[-_]?map|pbr/i.test(m.id)) { score -= 24; cautions.push('Its name suggests it is made for a narrower job.'); }
   if (brief.taskInfo.id === 'image-read' && /grandstaff|sheet[-_]?music/i.test(m.id) && !/music|notation|score/i.test(brief.goal)) { score -= 40; cautions.push('Its name suggests that it reads sheet music.'); }
   if (/pneumonia|chest|lung|covid|tubercul/i.test(brief.goal) && /fracture|bone|knee|dental/i.test(m.id)) { score -= 24; cautions.push('Its name suggests it looks for a different problem.'); }
+  if (brief.toEnglish) {
+    // Whisper's own page says that every size but turbo translates speech into English.
+    if (/^(openai\/whisper|systran\/faster-whisper)-(tiny|base|small|medium|large)(-v[23])?$/i.test(m.id)) { score += 14; reasons.push('It can write speech in another language down in English.'); }
+    else { score -= 14; cautions.push(/turbo/i.test(m.id) ? 'It was not trained to translate. It writes down the language it hears.' : 'We cannot confirm that it translates. It may write down the language it hears.'); }
+  }
   if (brief.taskInfo.id === 'music' && /tts|speech|voice/i.test(m.id.split('/').pop())) { score -= 24; cautions.push('Its name suggests that it reads text aloud, not that it makes music.'); }
   if (PROBLEMS[m.id]) { score -= 40; cautions.push(PROBLEMS[m.id]); }
   // A test of the compressed copy we suggest counts, since that is the file people would run.
@@ -311,7 +318,7 @@ function assess(m, brief) {
   return { excluded, score, id: m.id, url: `https://huggingface.co/${m.id}`, licence, fit, reasons, cautions, test, about: subject?.name ?? null,
     needs: { params: needs.params, publishedGB: rounded(needs.publishedGB), compactGB: rounded(needs.compactGB) },
     // Null until the model's file list has been read.
-    file: needs.file ?? null, run: m.details ? waysToRun({ ...m, info: m.details.info }, needs.file, { sees: brief.taskInfo.id === 'image-read', language: brief.language?.name, code: brief.language?.code, to: brief.pair?.to }) : null, gated: Boolean(m.gated),
+    file: needs.file ?? null, run: m.details ? waysToRun({ ...m, info: m.details.info }, needs.file, { sees: brief.taskInfo.id === 'image-read', language: brief.language?.name, code: brief.language?.code, to: brief.pair?.to, toEnglish: brief.toEnglish }) : null, gated: Boolean(m.gated),
     facts: { downloads, updated: typeof m.lastModified === 'string' ? m.lastModified.slice(0, 10) : null, languages: languages.slice(0, 6), moreLanguages: Math.max(0, languages.length - 6) } };
 }
 

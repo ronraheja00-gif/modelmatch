@@ -142,7 +142,7 @@ test('typing in Hindi does not limit models that work with pictures', () => {
 });
 test('more kinds of task', () => {
   for (const [goal, id] of Object.entries({ 'Detect helmets on workers': 'image-detect', 'Identify plant disease from photos': 'image-classify', 'Make short videos from text': 'video-create',
-    'Generate background music': 'music', 'Remove noise from audio': 'audio-clean', 'Remove background from product photos': 'background', 'Restore old photos': 'image-edit', 'Detect pneumonia in x-rays': 'image-classify', 'Spot skin disease from photos': 'image-classify', 'Detect skin cancer early': 'image-classify', 'Predict delivery times': 'table-predict',
+    'Generate background music': 'music', 'Remove noise from audio': 'audio-clean', 'Remove background from product photos': 'background', 'Restore old photos': 'image-edit', 'Bedtime story sunana': 'text-to-speech', 'Split drums and guitar from a song': 'audio-clean', 'Ginti karo kitne grahak aaye camera se': 'image-detect', 'Remove patient names from notes': 'extract', 'Estimate crop yield': 'table-predict', 'Find angry callers in recordings': 'sound-classify', 'Reply to an angry customer': 'write', 'Detect pneumonia in x-rays': 'image-classify', 'Spot skin disease from photos': 'image-classify', 'Detect skin cancer early': 'image-classify', 'Predict delivery times': 'table-predict',
     'Make a lesson plan about music': 'write', 'Create captions for videos': 'speech-to-text', 'Identify birds from their calls': 'sound-classify', 'Solve maths problems': 'write',
     'Remove furniture from room photos': 'image-edit', 'Add captions to photos': 'image-read', 'Make photos brighter': 'image-edit', 'Remove noise from a recording': 'audio-clean', 'Rank resumes for a job': 'search', 'Match invoices to payments': 'search', 'Extract totals from invoices': 'image-read',
     'Read bills': 'image-read', 'Create invoices': 'write', 'Make charts from Excel': 'write', 'Design a sari': 'image-create', 'Gaane se vocals alag karna': 'audio-clean', 'Photo saaf karna': 'image-edit' }))
@@ -831,6 +831,17 @@ test('for x-rays, a model made for them comes before a popular model of everyday
   const list = [model({ id: 'a/clip-big', downloads: 5e6, pipeline_tag: 'zero-shot-image-classification' }), model({ id: 'c/bone-fracture-xray', downloads: 600, pipeline_tag: 'image-classification' }), model({ id: 'b/vit-xray-pneumonia', downloads: 500, pipeline_tag: 'image-classification' })];
   assert.equal(recommend(answers({ field: 'Hospital', goal: 'Detect pneumonia in x-rays' }), list).picks[0].id, 'b/vit-xray-pneumonia');
   assert.equal(recommend(answers({ goal: 'Sort my photos into groups' }), list).picks[0].id, 'a/clip-big');
+});
+test('speech in another language written in English needs a model that translates', () => {
+  const ear = (id, downloads) => model({ id, downloads, library_name: 'transformers', pipeline_tag: 'automatic-speech-recognition', tags: ['license:mit'], details: { type: 'whisper', siblings: [{ rfilename: 'model.safetensors', size: 1e9 }, { rfilename: 'preprocessor_config.json' }], info: { auto_model: 'AutoModelForSpeechSeq2Seq' }, copy: null } });
+  const list = [ear('openai/whisper-large-v3-turbo', 5e6), ear('openai/whisper-small', 4e6)];
+  const r = recommend(answers({ goal: 'Convert Marathi speech to English text' }), list);
+  assert.equal(r.picks[0].id, 'openai/whisper-small');
+  assert.match(r.picks[0].run[0].code, /"language": "marathi", "task": "translate"/);
+  assert.match(r.picks[1].cautions.join(), /not trained to translate/);
+  assert.doesNotMatch(r.picks[1].run[0].code, /translate/);
+  const same = recommend(answers({ goal: 'Convert Marathi speech to text' }), list);
+  assert.ok(same.picks.every((p) => !/translate/.test(p.run[0].code + p.cautions)));
 });
 test('a film script is not code', () => {
   const about = (goal) => readBrief(answers({ goal })).subjects.map((s) => s.name);

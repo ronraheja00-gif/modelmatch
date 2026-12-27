@@ -4,7 +4,7 @@
 const LABELS = ['classify', 'extract', 'image-classify', 'image-detect', 'sound-classify'];
 export const SUBJECTS = [
   { name: 'sentiment', goal: /sentiment|positive or negative|feeling|\breviews?\b|भावना|रिव्यू|समीक्षा|अभिप्राय/, search: 'sentiment', model: /sentiment|sst-?2/, tasks: ['classify'] },
-  { name: 'emotion', goal: /emotion|\bmood/, search: 'emotion', model: /emotion/, tasks: ['classify', 'sound-classify'] },
+  { name: 'emotion', goal: /emotion|\bmood|\b(angry|upset|frustrated|stressed)\b.*\b(callers?|voices?|recordings?|calls?)\b/, search: 'emotion', model: /emotion/, tasks: ['classify', 'sound-classify'] },
   { name: 'spam', goal: /spam|\bjunk|\bscam|\bfraud\w* (messages?|emails?|texts?|sms|calls?)|स्पैम|स्पॅम/, search: 'spam', model: /spam|phish|scam|fraud/, tasks: ['classify'] },
   { name: 'phishing', goal: /phish|scam/, search: 'phishing', model: /phish/, tasks: ['classify'] },
   { name: 'toxic comments', goal: /toxic|abus|hate|moderat|harass/, search: 'toxic', model: /toxic|hate/, tasks: ['classify'] },
@@ -26,7 +26,7 @@ export const SUBJECTS = [
   { name: 'handwriting', goal: /handwrit|हस्तलिखित|हस्ताक्षर|हस्तलेख|लिखावट/, search: 'handwritten', model: /handwrit/, tasks: ['image-read'] },
   { name: 'removing noise', goal: /noise|clean|hiss|echo/, search: 'enhancement', model: /enhanc|denois|noise|speech-?restor|[-_]dns/, tasks: ['audio-clean'] },
   { name: 'changing voices', goal: /\b(chang|convert|swap|turn)\w*\b.*\bvoices?\b.*\b(to|into|like)\b|voice (changer|conversion|swap)|\bvoices?\b.*\bsounds? (younger|older|deeper|higher|like)\b/, search: 'vc', model: /vc(\b|[-_\d])|voice-?(conversion|changer)/, tasks: ['audio-clean'] },
-  { name: 'separating voices or instruments', goal: /separat|isolat|vocals?|instrument/, search: 'separation', model: /separat|isolat|demix|demucs/, tasks: ['audio-clean'] },
+  { name: 'separating voices or instruments', goal: /separat|isolat|vocals?|instrument|\b(drums?|guitars?|bass|piano|tabla|harmonium|flute)\b/, search: 'separation', model: /separat|isolat|demix|demucs/, tasks: ['audio-clean'] },
   { name: 'removing backgrounds', goal: /./, search: 'rmbg', model: /rmbg|birefnet|background|matting|u-?2-?net/, tasks: ['background'] },
   { name: 'telling speakers apart', goal: /./, search: 'diarization', model: /diari|speaker|pyannote.segmentation/, tasks: ['speakers'] },
   { name: 'medical scans', goal: /\b(organs?|tumou?rs?|x-?rays?|mri|ct|lesions?|wounds?|patients?|ultrasound)\b/, search: 'medsam', model: /med-?sam|medical|tumou?r|organ|lesion|polyp|ultrasound|[-_](ct|mri)\b/, tasks: ['image-outline'] },
