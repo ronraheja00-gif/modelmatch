@@ -74,8 +74,8 @@ export function weightsGB(siblings) {
   const mains = names.filter((n) => /(^|\/)diffusion_models\/[^/]+\.safetensors$/.test(n));
   if (mains.length === 1) return sum(/(^|\/)diffusion_models\/[^/]+\.safetensors$/);
   // One file in PyTorch's own format, with nothing else beside it, is the whole model.
-  const only = (re) => (names.filter((n) => re.test(n)).length === 1 && !names.some((n) => /\.(safetensors|bin|ckpt|pt|onnx|gguf)$/.test(n) && !/^voices\//.test(n)) ? sum(re) : 0);
-  return sum(/^(model|diffusion_pytorch_model)(-\d+-of-\d+)?\.safetensors$/) || sum(/^(pytorch_model|diffusion_pytorch_model)(-\d+-of-\d+)?\.bin$/) || sum(/^model\.bin$/) || sum(/^(segmentation|embedding)\/pytorch_model\.bin$/) || only(/^[^/]+\.pth$/) || (names.filter((n) => /\.(safetensors|bin|ckpt|pth?|onnx|gguf)$/.test(n)).length === 1 && sum(/^[^/]+\.safetensors$/)) || null;
+  const only = (re) => (names.filter((n) => re.test(n)).length === 1 && !names.some((n) => /\.(safetensors|bin|pt|onnx|gguf)$/.test(n) && !/^voices\//.test(n)) ? sum(re) : 0);
+  return sum(/^(model|diffusion_pytorch_model)(-\d+-of-\d+)?\.safetensors$/) || sum(/^(pytorch_model|diffusion_pytorch_model)(-\d+-of-\d+)?\.bin$/) || sum(/^model\.bin$/) || sum(/^(segmentation|embedding)\/pytorch_model\.bin$/) || only(/^[^/]+\.(pth|ckpt)$/) || (names.filter((n) => /\.(safetensors|bin|ckpt|pth?|onnx|gguf)$/.test(n)).length === 1 && sum(/^[^/]+\.safetensors$/)) || null;
 }
 
 // Compressed picture and video models hold only the main part. These are the other files each family needs, as listed in the
@@ -92,10 +92,12 @@ const COMPANIONS = [
   [/flux[-_.]?1[-_.](schnell|dev)/i, [part('clip_l', 'comfyanonymous/flux_text_encoders', 'clip_l.safetensors', 0.25), part('t5xxl', 'city96/t5-v1_1-xxl-encoder-gguf', 't5-v1_1-xxl-encoder-Q4_K_M.gguf', 2.9), FLUX_VAE]],
   [/wan[-_.]?2\.2[-_.]ti2v[-_.]5b/i, [UMT5, part('vae', 'Comfy-Org/Wan-2.2', 'split_files/vae/wan2.2_vae.safetensors', 1.41)]],
   [/wan[-_.]?2\.1[-_.](t2v|vace)/i, [UMT5, part('vae', 'Comfy-Org/Wan-2.1', 'split_files/vae/wan_2.1_vae.safetensors', 0.25)]],
+  // Its text part is far larger than the compressed music part.
+  [/minimax[-_.]?music[-_.]?3/i, [part('llm', 'Comfy-Org/MiniMax-Music-3', 'text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors', 9.2), part('vae', 'Comfy-Org/MiniMax-Music-3', 'vae/minimax_music3_dav.safetensors', 0.22)]],
 ];
 const DRAWS = new Set(['text-to-image', 'image-to-image', 'text-to-video', 'image-to-video', 'image-text-to-image', 'image-text-to-video']);
 /** The other files a compressed picture or video model needs. An empty list when we do not know them, null when it needs none that we know of. */
-export function companions(m) {
-  if (!DRAWS.has(m.pipeline_tag)) return null;
+export function companions(m, compressed = true) {
+  if (!DRAWS.has(m.pipeline_tag) && !(compressed && m.pipeline_tag === 'text-to-audio')) return null;
   return COMPANIONS.find(([re]) => re.test(m.id))?.[1] ?? [];
 }

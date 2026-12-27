@@ -291,8 +291,8 @@ function assess(m, brief) {
   if (downloads !== null && downloads < 500) cautions.push('Few people have downloaded it, so test it carefully.');
   if (downloads >= 100000) reasons.push('Widely used.');
   if (needs.noCopy && !fit.needGB) cautions.push('We found no ready-made compressed copy.');
-  if (needs.others?.length) cautions.push(`It also needs ${needs.others.length} other files of about ${Math.round(needs.others.reduce((sum, p) => sum + p.gb, 0) * 10) / 10} GB together, to read your words and to draw. The memory shown includes them.`);
-  else if (needs.others) cautions.push('This may be only the main part. Others, to read your words and to draw, are often separate files, so expect it to need more memory than shown.');
+  if (needs.others?.length) cautions.push(`It also needs ${needs.others.length} other files of about ${Math.round(needs.others.reduce((sum, p) => sum + p.gb, 0) * 10) / 10} GB together, to read your words and to make the final result. The memory shown includes them.`);
+  else if (needs.others) cautions.push('This may be only the main part. Others, to read your words and to make the final result, are often separate files, so expect it to need more memory than shown.');
   if (needs.file && !needs.file.common) cautions.push('Its files use an unusual format. Follow the author’s instructions to run it.');
   if (fit.compact && needs.file && needs.file.repo !== m.id) cautions.push(`The compressed copy is by ${needs.file.repo.split('/')[0]}, not the model’s author.`);
   if (m.details && !needs.file && onlyOldFiles(m.details.siblings)) { score -= 6; cautions.push('Its files are in an older format that the newest PyTorch may refuse to open.'); }

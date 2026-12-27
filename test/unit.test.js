@@ -797,5 +797,7 @@ test('compressed models that draw count the other files they need, and say so', 
   assert.equal(other.needs.compactGB, 3);
   assert.match(other.cautions.join(), /may be only the main part/);
   assert.equal(other.run.length, 0);
+  assert.ok(pick(draw('a/MiniMax-Music3-GGUF', 'text-to-audio'), 'Make music').needs.compactGB > 14);
+  assert.doesNotMatch(pick(model({ id: 'a/musicgen', pipeline_tag: 'text-to-audio', details: { siblings: [{ rfilename: 'model.safetensors', size: 2e9 }], info: null, type: null, copy: null } }), 'Make music').cautions.join(), /main part/);
   assert.doesNotMatch(pick(model({ id: 'a/write-GGUF', tags: ['gguf', 'license:mit'] }), 'Write emails').cautions.join(), /main part|other files/);
 });
