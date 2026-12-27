@@ -141,7 +141,10 @@ export function waysToRun(m, file, goal = {}) {
     const kind = m.info.pipeline_tag === 'mask-generation' && m.pipeline_tag === 'image-segmentation' ? 'mask-generation' : m.pipeline_tag;
     const example = EXAMPLES[kind] ?? {};
     // Whisper guesses the language from the first seconds, so it is better told. Versions trained on one language know it, and some stop with an error if told.
-    const spoken = m.details?.type === 'whisper' && m.cardData?.language?.length !== 1 && typeof m.cardData?.language !== 'string' && !/\.en$/.test(m.id) && goal.language ? `, generate_kwargs={"language": "${goal.language.toLowerCase()}"${goal.toEnglish && /^openai\/whisper-(?!.*turbo)/.test(m.id) ? ', "task": "translate"' : ''}}` : '';
+    const told = m.details?.type === 'whisper' && m.cardData?.language?.length !== 1 && typeof m.cardData?.language !== 'string' && !/\.en$/.test(m.id) && goal.language ? [`"language": "${goal.language.toLowerCase()}"`, ...(goal.toEnglish && /^openai\/whisper-(?!.*turbo)/.test(m.id) ? ['"task": "translate"'] : [])] : [];
+    // Many copies trained by others were saved with their short-term memory off, which made one of them take over ten minutes for a minute of speech.
+    if (m.details?.type === 'whisper' && !/^(openai|distil-whisper)\//.test(m.id)) told.push('"use_cache": True');
+    const spoken = told.length ? `, generate_kwargs={${told.join(', ')}}` : '';
     // These hear 30 seconds at a time. Without this, Whisper stops with an error on anything longer and the others run out of memory.
     const long = m.pipeline_tag === 'automatic-speech-recognition' && (m.details?.type === 'whisper' || m.info.auto_model === 'AutoModelForCTC') ? ', chunk_length_s=30' : '';
     // Measured on 26 December 2026: whisper-large-v3-turbo and distil-large-v3, both kept in 16 bits, took half the time in 32 bits on the same kind of processor.
