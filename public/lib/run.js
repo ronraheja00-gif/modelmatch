@@ -19,7 +19,7 @@ const EXAMPLES = {
   'zero-shot-classification': { code: `print(model("Your text", ${LABELS}))` },
   'image-classification': { ...WITH_PICTURES, code: 'print(model("photo.jpg"))' },
   'image-segmentation': { ...WITH_PICTURES, needs: `${WITH_PICTURES.needs} Each part is saved as a black and white picture.`, code: 'for number, part in enumerate(model("photo.jpg")):\n    print(number, part["label"])\n    part["mask"].save(f"part-{number}.png")' },
-  'mask-generation': { ...WITH_PICTURES, needs: `${WITH_PICTURES.needs} Each part is saved as a black and white picture. It does not name them.`, first: 'from PIL import Image\n', code: 'for number, mask in enumerate(model("photo.jpg")["masks"]):\n    Image.fromarray(mask).save(f"part-{number}.png")' },
+  'mask-generation': { ...WITH_PICTURES, needs: `${WITH_PICTURES.needs} Each part is saved as a black and white picture. It does not name them.`, first: 'import numpy\nfrom PIL import Image\n', code: 'for number, mask in enumerate(model("photo.jpg")["masks"]):\n    Image.fromarray(numpy.asarray(mask)).save(f"part-{number}.png")' },
   'depth-estimation': { ...WITH_PICTURES, needs: `${WITH_PICTURES.needs} It saves a picture where the shade shows how far away things are.`, code: 'model("photo.jpg")["depth"].save("depth.png")' },
   'object-detection': { ...WITH_PICTURES, code: 'print(model("photo.jpg"))' },
   'zero-shot-image-classification': { ...WITH_PICTURES, code: `print(model("photo.jpg", ${LABELS}))` },

@@ -652,7 +652,7 @@ test('outlining parts of an image and judging distance', () => {
   for (const goal of ['Write an outline for an essay', 'Segment customers by spending', 'Study distance learning', 'Extract text from images', 'Write an in depth report', 'Remove the background from photos', 'Track players in video'])
     assert.ok(!['image-outline', 'image-depth'].includes(task(goal)), goal);
   const steps = (m) => waysToRun({ id: 'a/m', library_name: 'transformers', info: { auto_model: 'AutoModelForX' }, details: { siblings: [] }, ...m }, null, {})[0].code;
-  assert.match(steps({ pipeline_tag: 'mask-generation' }), /from PIL import Image\n.*\n\n.*mask-generation.*\n.*\["masks"\]/);
+  assert.match(steps({ pipeline_tag: 'mask-generation' }), /import numpy\nfrom PIL import Image\n.*\n\n.*mask-generation.*\n.*\["masks"\]/);
   assert.match(steps({ pipeline_tag: 'depth-estimation' }), /\["depth"\]\.save/);
   assert.match(steps({ pipeline_tag: 'image-segmentation', details: { type: 'clipseg', siblings: [] } }), /CLIPSegProcessor/);
 });
