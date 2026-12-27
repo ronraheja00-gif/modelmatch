@@ -36,7 +36,7 @@ const FAMILIES = {
     code: `from pyannote.audio import Pipeline\n\nmodel = Pipeline.from_pretrained("${id}")\nfor turn, speaker in model("recording.mp3").speaker_diarization:\n    print(round(turn.start, 1), round(turn.end, 1), speaker)` }),
   'chronos-forecasting': (id) => ({ setup: 'pip install chronos-forecasting', about: 'Replace the numbers with your own, oldest first. It prints the next three.',
     code: `from chronos import BaseChronosPipeline\nimport torch\n\nmodel = BaseChronosPipeline.from_pretrained("${id}")\npast = [torch.tensor([12.0, 15.0, 14.0, 18.0, 17.0, 21.0, 20.0, 24.0])]\nranges, likely = model.predict_quantiles(past, prediction_length=3)\nprint(likely[0])` }),
-  gliner: (id) => ({ setup: `pip install gliner protobuf${/gliner-x-/.test(id) ? ' stanza' : ''}`, about: 'The labels are what to look for. Use your own words.',
+  gliner: (id) => ({ setup: `pip install gliner protobuf${/gliner-x-/.test(id) ? ' stanza langdetect' : ''}`, about: 'The labels are what to look for. Use your own words.',
     code: `from gliner import GLiNER\n\nmodel = GLiNER.from_pretrained("${id}")\nfound = model.predict_entities("Priya paid 500 rupees in Pune", ["person", "price", "city"])\nfor item in found:\n    print(item["label"], item["text"])` }),
   gliner2: (id) => ({ setup: 'pip install "gliner2[local]" protobuf sentencepiece', about: 'The labels are what to look for. Use your own words.',
     code: `from gliner2 import GLiNER2\n\nmodel = GLiNER2.from_pretrained("${id}")\nprint(model.extract_entities("Priya paid 500 rupees in Pune", ["person", "price", "city"]))` }),
