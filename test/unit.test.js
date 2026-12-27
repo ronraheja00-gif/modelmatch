@@ -711,5 +711,13 @@ test('tools that tell speakers apart are found under speech recognition, and cop
 test('a goal about pictures that no rule covers is guessed to need a model that sees', () => {
   assert.deepEqual([detectTask('Something with my photos').task.id, detectTask('Something with my photos').sure], ['image-read', false]);
   assert.deepEqual([detectTask('Something else').task.id, detectTask('Something else').sure], ['write', false]);
-  for (const [goal, id] of Object.entries({ 'Analyse a cricket match video': 'image-read', 'Assess car damage from photos': 'image-classify', 'Read old Sanskrit manuscripts': 'image-read', "Show a dress on a person's photo": 'image-edit' })) assert.equal(detectTask(goal).task.id, id, goal);
+  for (const [goal, id] of Object.entries({ 'Analyse a cricket match video': 'image-read', 'Assess car damage from photos': 'image-classify', 'Read old Sanskrit manuscripts': 'image-read', 'Name chemical compounds in papers': 'extract', 'Make a character talk': 'video-create', 'Tell fake notes from real ones by photo': 'image-classify', 'Turn a photo into a cartoon': 'image-edit', 'Make a cartoon character': 'image-create', "Show a dress on a person's photo": 'image-edit' })) assert.equal(detectTask(goal).task.id, id, goal);
+});
+test('models that look for anything you name come before ones with a fixed list from another subject', () => {
+  const ner = (id, o) => model({ id, pipeline_tag: 'token-classification', library_name: 'transformers', ...o });
+  const r = recommend(answers({ field: 'Chemistry', goal: 'Name chemical compounds in papers' }), [ner('a/bert-ner', { downloads: 9e5 }), ner('b/gliner-medium', { library_name: 'gliner' }), ner('c/chemical-ner', { downloads: 2e5 })]);
+  assert.deepEqual(r.picks.map((p) => p.id), ['c/chemical-ner', 'b/gliner-medium', 'a/bert-ner']);
+  assert.ok(r.picks[1].reasons.includes('You can tell it what to look for, in your own words.'));
+  assert.deepEqual(readBrief(answers({ goal: 'Tell fake notes from real ones by photo' })).subjects, []);
+  assert.equal(readBrief(answers({ goal: 'Check if a photo is fake' })).subjects[0].name, 'fake pictures');
 });

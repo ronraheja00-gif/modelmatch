@@ -77,3 +77,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - New test: 25 models that pull names out of text read 12 sentences each in English, Hindi and Marathi. The scores now decide which are suggested, so several small models that got all 12 right appear, and models made for anatomy, key phrases or sentence splitting do not.
 - Steps for 16 more suggested models were run. Segmentation steps now install scipy, GLiNER-X steps install stanza, and models without a file that says how to prepare a picture get no steps.
 - Goals about telling speakers apart now find the main tools for it, which Hugging Face files under speech recognition, and show steps to run them. Copies of one model no longer fill all three places.
+- Models that look for anything you name now come before models with a fixed list for another subject. Goals about talking characters, chemical names, floor plans and fake notes are read correctly.

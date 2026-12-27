@@ -33,7 +33,7 @@ export const SUBJECTS = [
   { name: 'streets', goal: /\b(streets?|roads?|traffic|driving|lanes?)\b/, search: 'cityscapes', model: /cityscapes|mapillary|\broad/, tasks: ['image-outline'] },
   { name: 'distances in metres', goal: /distance|how far|met(re|er)s?\b|\bfeet\b|measur|दूरी|अंतर/, search: 'metric', model: /metric|depth-?pro|zoedepth/, tasks: ['image-depth'] },
   { name: 'making 3D shapes', goal: /./, search: '3d', model: /(?<!to-)3d(?!-(recon|vision|scene))|trellis|triposr|mesh/, tasks: ['make-3d'] },
-  { name: 'fake pictures', goal: /deep ?fake|\bfake\b/, search: 'deepfake', model: /deep-?fake|ai-image.*detect|(fake|synthetic)/, tasks: LABELS },
+  { name: 'fake pictures', goal: /deep ?fake|\bfake (photos?|images?|pictures?|videos?|faces?)\b|\b(photos?|images?|pictures?|videos?|faces?)\b (is|are|was|were) (fake|real|genuine)/, search: 'deepfake', model: /deep-?fake|ai-image.*detect|(fake|synthetic)/, tasks: LABELS },
   { name: 'emotions in faces', goal: /emotions?\b.*\bface|facial (emotion|expression)/, search: 'expression', model: /emotion|expression/, tasks: ['image-classify'] },
   { name: 'facial expressions', goal: /emotions?\b.*\bface|facial (emotion|expression)/, search: 'emotion', model: /emotion|expression/, tasks: ['image-classify'] },
   { name: 'faces', goal: /\bfaces?\b|facial|चेहर/, search: 'face', model: /(^|[^a-z])face(?!book)|retinaface/, tasks: LABELS },

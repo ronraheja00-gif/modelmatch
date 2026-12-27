@@ -182,7 +182,7 @@ function assess(m, brief) {
   const chat = CHAT.includes(m.pipeline_tag);
   let score = m.pipeline_tag === brief.taskInfo.tags[0] || (writing && chat) ? 30 : 26;
   const subject = brief.subjects.find((s) => s.model.test(words.toLowerCase()));
-  const zeroShot = m.pipeline_tag.startsWith('zero-shot');
+  const zeroShot = m.pipeline_tag.startsWith('zero-shot') || (brief.taskInfo.id === 'extract' && /^gliner/.test(m.library_name ?? ''));
   reasons.push(writing && chat ? 'A model that writes and answers questions, which suits your goal.' : `Listed for ${m.pipeline_tag.replaceAll('-', ' ')}, which suits your goal.`);
   if ((writing && NARROW.test(m.id.split('/').pop())) || (brief.taskInfo.id === 'image-read' && GUARDS.test(m.id.split('/').pop()))) { score -= 25; cautions.push('Its name suggests it is made for a narrower job.'); }
   if (subject) {
@@ -192,7 +192,7 @@ function assess(m, brief) {
     if (['classify', 'extract'].includes(brief.taskInfo.id) && alsoAbout(m.id, brief.subjects, brief.profile.terms)) { score -= 14; cautions.push('Its name suggests it was made for a narrower subject than yours.'); }
   } else if (zeroShot) {
     score += offTopic(m.id, brief.subjects, brief.profile.terms) ? 0 : 16;
-    reasons.push(m.pipeline_tag === 'zero-shot-object-detection' ? 'You can name the objects it should look for.' : 'You can give it your own labels.');
+    reasons.push(m.pipeline_tag === 'zero-shot-object-detection' ? 'You can name the objects it should look for.' : m.pipeline_tag === 'token-classification' ? 'You can tell it what to look for, in your own words.' : 'You can give it your own labels.');
   } else if (FIXED_LABELS.has(brief.taskInfo.id)) {
     if (offTopic(m.id, brief.subjects, brief.profile.terms)) { score -= 22; cautions.push('Its name suggests it is made for a different purpose.'); }
     else if (brief.subjects.length) cautions.push(`Nothing in its listing mentions ${brief.subjects[0].name}. Check its page.`);
@@ -200,7 +200,7 @@ function assess(m, brief) {
   if (brief.taskInfo.id === 'music' && !subject && !/song/i.test(brief.goal) && /sing(er|ing)\b/i.test(words)) { score -= 20; cautions.push('It is listed for singing voices, not for music in general.'); }
   if (brief.taskInfo.id === 'speakers' && /[-_/]segmentation([-_.]|$)/i.test(m.id)) { score -= 24; cautions.push('It is one part of a speaker tool. Its makers say it cannot handle a full recording on its own.'); }
   if (['video-create', 'make-3d'].includes(brief.taskInfo.id)) {
-    const wants = /\b(photo|image|picture|drawing|sketch|scan)/i.test(brief.goal) ? 'picture' : 'words';
+    const wants = /\b(photo|image|picture|drawing|sketch|scan|floor ?plan|blueprint)/i.test(brief.goal) ? 'picture' : 'words';
     const from = startsFrom(m);
     if (from === wants || from === 'both') { score += 6; if (wants === 'picture') reasons.push('It can start from a picture, as your goal needs.'); }
     else if (from) { score -= 24; cautions.push(wants === 'picture' ? 'It is listed as starting from words, not from your picture.' : 'It is listed as starting from a picture, which you would need to supply.'); }
