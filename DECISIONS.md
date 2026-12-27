@@ -61,3 +61,4 @@
 59. **Speech models are also tested on one long recording.** All sentences are joined into about 50 seconds, because some models that do well on single sentences lose most of a longer one.
 60. **A fault we see ourselves is said on the card.** `public/lib/problems.js` holds only what a run on GitHub showed, with its date.
 61. **Steps for models that sort text, sound or pictures are shown only when Hugging Face names a matching model class.** Otherwise the usual lines load the model without its last layer and it guesses.
+62. **Equal speech scores are ordered by the longer recording, then by speed.** The name decided before, which told people nothing.

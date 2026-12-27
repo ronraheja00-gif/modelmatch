@@ -1,4 +1,5 @@
 // The landing page. Scores and replies come from evals/results.json, never from this file.
+import { effort } from './lib/speed.js';
 import { PROFILES } from './lib/profiles.js';
 import { modelNeeds, estimateFit, laptopMemory } from './lib/hardware.js';
 import { QUESTIONS } from './evals/questions.js';
@@ -107,7 +108,7 @@ function showTests(tests, { gauge, el, check, load }) {
 // The other tests, each in its own file, with the names to show for its parts.
 const KINDS = [['Writing', 'writing'], ['Search', 'search', [['English', 'search'], ['Hindi', 'hindi search'], ['Marathi', 'marathi search']]], ['Sorting text', 'sorting', [['Customer messages', 'sorting'], ['Good or bad reviews', 'sentiment']]],
   ['Translation', 'translation', [['English to Hindi', 'english to hindi'], ['Hindi to English', 'hindi to english'], ['English to Marathi', 'english to marathi'], ['Marathi to English', 'marathi to english']]],
-  ['Speech to text', 'speech', [['English', 'speech'], ['Hindi', 'hindi speech']]], ['Pictures', 'pictures', [['All pictures', 'pictures']]]];
+  ['Speech to text', 'speech', [['English', 'speech'], ['Hindi', 'hindi speech'], ['Marathi', 'marathi speech']]], ['Pictures', 'pictures', [['All pictures', 'pictures']]]];
 const FIRST = 8;
 
 /** The score table. Tests other than writing are loaded when someone picks them. */
@@ -125,13 +126,14 @@ function drawScores({ writing, marks, gauge, el, check, load }) {
     if (mine !== asked || ram !== $('score-ram').value) return;
     const fits = ({ repo }) => !ram || needs[repo] <= laptopMemory({ ram, gpu: 'none' }).usableRam;
     const answersOf = (t) => (field ? t.fields[field] : fields.flatMap(([, f]) => (f ? t.fields[f] : [])));
-    const rows = tests.filter((t) => (!field || t.fields[field]) && fits(t)).map((t) => ({ repo: t.repo, answers: answersOf(t) }))
-      .sort((a, b) => right(b.answers) - right(a.answers) || a.repo.localeCompare(b.repo));
-    $('score-list').replaceChildren(...rows.slice(0, all ? rows.length : FIRST).map(({ repo, answers }) => {
+    const rows = tests.filter((t) => (!field || t.fields[field]) && fits(t)).map((t) => ({ repo: t.repo, answers: answersOf(t), long: t.long?.[field], work: effort(t.speed) ?? Infinity }))
+      // Equal scores: the one that keeps up with a long recording first, then the faster one.
+      .sort((a, b) => right(b.answers) - right(a.answers) || (b.long?.right ?? 0) - (a.long?.right ?? 0) || (a.work === b.work ? 0 : a.work - b.work) || a.repo.localeCompare(b.repo));
+    $('score-list').replaceChildren(...rows.slice(0, all ? rows.length : FIRST).map(({ repo, answers, long }) => {
       const name = el('button', { type: 'button', className: 'who', textContent: nameOf(repo), ariaLabel: `Check ${nameOf(repo)}` });
       name.onclick = () => check(repo, ram ? { ram, gpu: 'none' } : {}, field);
       const bar = field ? marks(answers) : gauge(right(answers), answers.length);
-      const named = el('div', { className: 'named' }, name, ram ? el('span', { className: 'need', textContent: `Needs about ${needs[repo]} GB of memory` }) : null);
+      const named = el('div', { className: 'named' }, name, long ? el('span', { className: 'need', textContent: `${long.right} of ${long.total} in one long recording` }) : null, ram ? el('span', { className: 'need', textContent: `Needs about ${needs[repo]} GB of memory` }) : null);
       return el('li', {}, named, bar, el('span', { className: 'score', textContent: `${right(answers)} of ${answers.length}` }));
     }));
     if (!rows.length) $('score-list').replaceChildren(el('li', { className: 'none', textContent: 'None of the models in this test fit that laptop.' }));

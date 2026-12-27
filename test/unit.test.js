@@ -640,3 +640,8 @@ test('everyday goals about pictures and sounds', () => {
     'Clean up a recording': 'audio-clean', 'Organise my photo library': 'image-search', 'Group similar documents': 'search', 'Count calories in a meal photo': 'image-read', 'Cut out people from photos': 'background', 'Turn an article into a video': 'video-create' }))
     assert.equal(detectTask(goal).task.id, id, goal);
 });
+test('more goals in Hindi, Marathi and Hinglish', () => {
+  for (const [goal, id] of Object.entries({ 'बिक्री का अनुमान लगाना': 'forecast', 'गाना बनाना': 'music', 'पुरानी फोटो ठीक करना': 'image-edit', 'फोटो का बैकग्राउंड हटाना': 'background', 'आवाज़ से शोर हटाना': 'audio-clean', 'फसल की बीमारी पहचानना': 'image-classify',
+    'फोटोची पार्श्वभूमी काढा': 'background', 'लोकांची संख्या मोजा फोटोतून': 'image-detect', 'हिशोब करा': 'write', 'photo se text nikalna': 'image-read', 'reviews ko achhe bure me baantna': 'classify', 'saree ka design banana': 'image-create', 'fasal ki bimari pehchanna': 'image-classify' }))
+    assert.deepEqual([detectTask(goal).task.id, detectTask(goal).sure], [id, true], goal);
+});

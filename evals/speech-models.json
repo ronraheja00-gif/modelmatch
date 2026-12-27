@@ -21,7 +21,7 @@
   { "repo": "Systran/faster-whisper-medium", "kind": "faster" },
   { "repo": "sumedh/wav2vec2-large-xlsr-marathi", "kind": "pipeline", "only": ["marathi speech"] },
   { "repo": "steja/whisper-small-marathi", "kind": "pipeline", "only": ["marathi speech"] },
-  { "repo": "durgesh10/whisper-medium-marathi", "kind": "whisper", "only": ["marathi speech"] },
+  { "repo": "durgesh10/whisper-medium-marathi", "kind": "pipeline", "only": ["marathi speech"] },
   { "repo": "DrishtiSharma/whisper-large-v2-marathi", "kind": "pipeline", "only": ["marathi speech"] },
   { "repo": "HundredKicks/faster-whisper-IndicWhisper-Medium-Marathi", "kind": "faster", "only": ["marathi speech"] }
 ]

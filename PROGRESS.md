@@ -70,3 +70,5 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - 57 more real briefs were tried. Goals about finding names in text, recognising sounds, genres, pests, languages and AI-written text are no longer mistaken for writing. Models made for one narrow purpose, such as cancer terms, no longer show for general goals.
 - Another 110 everyday goals were checked. Goals about deepfakes, cracks, waste, photo libraries, lecture videos, alt text and cleaning recordings now lead to the right kind of model.
 - Steps were added for telling sounds apart (CLAP), comparing two photos and reading a line of handwriting (TrOCR). Steps that load only part of a model are no longer shown.
+- Marathi speech results for 13 models are published, with a Marathi choice in the score table. The table also shows how much each model kept of a longer recording.
+- Fifty more goals in Hindi, Marathi and Hinglish were checked, and 13 that led to the wrong kind of model now lead to the right one.
