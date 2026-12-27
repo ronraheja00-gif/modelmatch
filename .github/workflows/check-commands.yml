@@ -52,6 +52,8 @@ jobs:
           - { name: Python, model: hexgrad/Kokoro-82M }
           - { name: Python, model: Systran/faster-whisper-small, about: Hindi }
           - { name: Python, model: ResembleAI/chatterbox }
+          - { name: Python, model: PramaLLC/BEN2 }
+          - { name: Python, model: alana89/TabSTAR }
           - { name: Python, model: openbmb/VoxCPM2 }
           - { name: Python, model: Zyphra/ZONOS3-Mini }
           - { name: Python, model: Supertone/supertonic-3 }
@@ -91,6 +93,8 @@ jobs:
           node test/commands.mjs "${{ matrix.model }}" "${{ matrix.name }}" "${{ matrix.about }}" | tee step.txt
           # A picture and a recording for the steps that need one.
           cp public/evals/pictures/p-bill.jpg photo.jpg; cp photo.jpg first.jpg; cp public/evals/pictures/p-sign.jpg second.jpg
+          # Two tables where the answer follows a clear rule.
+          node -e 'const f=require("fs");const r=(n)=>Array.from({length:n},(_,i)=>[i%40,["cash","card"][i%2]]);f.writeFileSync("past.csv","visits,pays,answer\n"+r(200).map(([v,p])=>`${v},${p},${v>20?"stays":"leaves"}`).join("\n"));f.writeFileSync("new.csv","visits,pays\n2,cash\n38,card\n")'
           # Longer than 30 seconds, as real recordings are.
           case "${{ matrix.about }}" in Hindi) cat public/evals/speech/ah-*.mp3 > recording.mp3 ;; *) cat public/evals/speech/a-*.mp3 > recording.mp3 ;; esac
       - name: Install

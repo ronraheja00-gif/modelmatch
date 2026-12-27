@@ -32,8 +32,13 @@ const EXAMPLES = {
 };
 
 // Small libraries made for one family of models. The steps follow the examples on the models' own pages.
+const TABLES = 'Put two tables in that folder: past.csv, with a column called answer, and new.csv, with the same columns but no answer.';
 const READS = 'It saves a sound file called speech.wav.';
 const FAMILIES = {
+  ben2: (id) => ({ setup: 'pip install "git+https://github.com/PramaLLC/BEN2.git" pillow', about: `${WITH_PICTURES.needs} It saves the subject without its background. You also need the free program git.`,
+    code: `from ben2 import BEN_Base\nfrom PIL import Image\n\nmodel = BEN_Base.from_pretrained("${id}").eval()\nmodel.inference(Image.open("photo.jpg")).save("cut-out.png")` }),
+  tabstar: () => ({ setup: 'pip install tabstar pandas', about: `${TABLES} It learns from the first and prints an answer for each line of the second.`,
+    code: 'import pandas\nfrom tabstar.tabstar_model import TabSTARClassifier\n\npast = pandas.read_csv("past.csv")\nanswer = past.pop("answer")\nmodel = TabSTARClassifier()\nmodel.fit(past, answer)\nprint(model.predict(pandas.read_csv("new.csv")))' }),
   kokoro: (id, m, { code }) => { const hindi = code === 'hi'; return { setup: 'pip install kokoro soundfile "torch<2.16"', about: `${READS} Its library needs Python 3.10, 3.11 or 3.12, not a newer one. Its page lists more voices.`,
     code: `import numpy, soundfile\nfrom kokoro import KPipeline\n\nmodel = KPipeline(lang_code="${hindi ? 'h' : 'a'}", repo_id="${id}")\nparts = [sound for _, _, sound in model("Your text", voice="${hindi ? 'hf_alpha' : 'af_heart'}")]\nsoundfile.write("speech.wav", numpy.concatenate(parts), 24000)` }; },
   // Measured on 27 December 2026: faster-whisper 1.2.1 stops with an error beside av 19, which pip installs by default.
@@ -87,8 +92,8 @@ const prepared = (m) => !/image|object|mask|depth|audio-c|speech-r/.test(m.pipel
 // Speech makers that work with pipeline(). The rest need a voice or settings of their own.
 const SPEAKS = new Set(['vits', 'bark', 'musicgen']);
 // Their listings leave the library out, but the pages name it.
-const LIBRARY = (m) => (m.id === 'hexgrad/Kokoro-82M' ? 'kokoro' : /^Qwen\/Qwen3-TTS-\S*-CustomVoice$/.test(m.id) ? 'qwen-tts' : /(^|[/-])faster-(distil-)?whisper-/.test(m.id) && m.details?.siblings?.some((f) => f.rfilename === 'model.bin') ? 'faster-whisper' : m.library_name);
-const FAMILY_TASKS = { 'faster-whisper': 'automatic-speech-recognition', kokoro: 'text-to-speech', chatterbox: 'text-to-speech', voxcpm: 'text-to-speech', zonos3: 'text-to-speech', supertonic: 'text-to-speech', 'qwen-tts': 'text-to-speech', timesfm: 'time-series-forecasting', 'pyannote-audio': 'automatic-speech-recognition', 'chronos-forecasting': 'time-series-forecasting', gliner: 'token-classification', gliner2: 'token-classification' };
+const LIBRARY = (m) => (m.id === 'alana89/TabSTAR' ? 'tabstar' : m.id === 'hexgrad/Kokoro-82M' ? 'kokoro' : /^Qwen\/Qwen3-TTS-\S*-CustomVoice$/.test(m.id) ? 'qwen-tts' : /(^|[/-])faster-(distil-)?whisper-/.test(m.id) && m.details?.siblings?.some((f) => f.rfilename === 'model.bin') ? 'faster-whisper' : m.library_name);
+const FAMILY_TASKS = { ben2: 'image-segmentation', tabstar: 'tabular-classification', 'faster-whisper': 'automatic-speech-recognition', kokoro: 'text-to-speech', chatterbox: 'text-to-speech', voxcpm: 'text-to-speech', zonos3: 'text-to-speech', supertonic: 'text-to-speech', 'qwen-tts': 'text-to-speech', timesfm: 'time-series-forecasting', 'pyannote-audio': 'automatic-speech-recognition', 'chronos-forecasting': 'time-series-forecasting', gliner: 'token-classification', gliner2: 'token-classification' };
 
 /** Commands for one model. An empty list means its own page is the only reliable guide. `goal` says if it must see pictures, the language it will hear, and the language code to translate to. */
 export function waysToRun(m, file, goal = {}) {
