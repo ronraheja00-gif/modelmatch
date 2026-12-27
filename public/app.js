@@ -390,7 +390,7 @@ function drawTest(name, test, field) {
   const marks = el('div', { className: test.total > 12 ? 'marks tall' : 'marks' }, ...test.answers.map((a) => el('i', { className: a.correct ? 'used' : 'free' })));
   [...marks.children].forEach((n, i) => n.style.setProperty('--i', String(i % 12)));
   marks.setAttribute('aria-hidden', 'true');
-  const see = el('button', { type: 'button', className: 'quiet see', textContent: 'See its answers', ariaLabel: `See the answers from ${name}` });
+  const see = el('button', { type: 'button', className: 'quiet see', textContent: field.endsWith('reading') ? 'Hear it read' : 'See its answers', ariaLabel: field.endsWith('reading') ? `Hear ${name} read` : `See the answers from ${name}` });
   see.onclick = () => showAnswers(name, test, field).catch((e) => { console.warn('Answers failed:', e.message); see.textContent = 'Could not load. Try again'; });
   const links = el('div', { className: 'tested' }, see);
   loadResults('samples').then((all) => {

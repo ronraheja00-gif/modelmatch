@@ -770,3 +770,10 @@ test('faster-whisper models get steps, with the language when it is known', () =
   assert.match(way('Systran/faster-whisper-small', ['model.bin']).setup, /av<19/);
   assert.equal(way('someone/other', ['model.bin']), undefined);
 });
+test('sizes of models kept in several parts or in one .pth file are read', () => {
+  const size = (files) => Math.round(weightsGB(Object.entries(files).map(([rfilename, gb]) => ({ rfilename, size: gb * 1e9 }))) * 10) / 10;
+  assert.equal(size({ 'kokoro-v1_0.pth': 0.3, 'voices/a.pt': 0.1 }), 0.3);
+  assert.equal(size({ 'a.pth': 1, 'b.pth': 1 }), 0);
+  assert.equal(size({ 'onnx/vector_estimator.onnx': 0.3, 'onnx/vocoder.onnx': 0.1 }), 0.4);
+  assert.equal(size({ 't3_cfg.safetensors': 2, 't3_23lang.safetensors': 2, 's3gen.safetensors': 1, 's3gen.pt': 1, 've.safetensors': 0.1 }), 3.1);
+});

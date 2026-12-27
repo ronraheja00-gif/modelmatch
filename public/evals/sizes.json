@@ -113,6 +113,12 @@
   "theainerd/Wav2Vec2-large-xlsr-hindi": 1.5,
   "vasista22/whisper-hindi-small": 1.2
  },
+ "reading": {
+  "facebook/mms-tts-eng": 0.2,
+  "facebook/mms-tts-hin": 0.2,
+  "facebook/mms-tts-mar": 0.2,
+  "Supertone/supertonic-3": 0.5
+ },
  "pictures": {
   "ggml-org/SmolVLM2-2.2B-Instruct-GGUF": 2.2,
   "google/gemma-4-12B-it-qat-q4_0-gguf": 8.5,

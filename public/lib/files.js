@@ -60,6 +60,9 @@ export function weightsGB(siblings) {
   const names = sized(siblings).map((f) => f.rfilename);
   if (names.some((n) => /^diffusion_pytorch_model/.test(n)) && names.some((n) => /\.ckpt$/.test(n))) return null;
   const sum = (re) => sized(siblings).filter((f) => re.test(f.rfilename)).reduce((s, f) => s + f.size, 0) / GB;
+  // Two voices whose parts are stored side by side, all of them loaded together.
+  if (names.includes('onnx/vector_estimator.onnx')) return sum(/^onnx\/[\w-]+\.onnx$/);
+  if (names.includes('t3_cfg.safetensors')) return sum(/^(t3_cfg|s3gen|ve)\.safetensors$/);
   // One file in PyTorch's own format, with nothing else beside it, is the whole model.
   const only = (re) => (names.filter((n) => re.test(n)).length === 1 && !names.some((n) => /\.(safetensors|bin|ckpt|pt|onnx|gguf)$/.test(n) && !/^voices\//.test(n)) ? sum(re) : 0);
   return sum(/^(model|diffusion_pytorch_model)(-\d+-of-\d+)?\.safetensors$/) || sum(/^(pytorch_model|diffusion_pytorch_model)(-\d+-of-\d+)?\.bin$/) || sum(/^model\.bin$/) || sum(/^(segmentation|embedding)\/pytorch_model\.bin$/) || only(/^[^/]+\.pth$/) || null;

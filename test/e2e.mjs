@@ -51,6 +51,10 @@ try {
     assert.match(await page.textContent('#score-list'), /multilingual/);
     await page.click('#score-kinds >> text=Forecasting');
     await page.waitForSelector('#score-list >> text=by amazon');
+    // Models that read aloud can be heard.
+    await page.click('#score-kinds >> text=Reading aloud');
+    await page.click('#score-fields >> text=Marathi');
+    await page.waitForSelector('#score-list >> text=mms-tts-mar');
     await page.click('#score-kinds >> text=Writing');
     await page.waitForSelector('#score-fields >> text=Marathi');
     const everyone = await page.textContent('#score-all');
