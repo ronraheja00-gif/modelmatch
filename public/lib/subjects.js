@@ -5,7 +5,7 @@ const LABELS = ['classify', 'extract', 'image-classify', 'image-detect', 'sound-
 export const SUBJECTS = [
   { name: 'sentiment', goal: /sentiment|positive or negative|feeling|\breviews?\b|भावना|रिव्यू|समीक्षा|अभिप्राय/, search: 'sentiment', model: /sentiment|sst-?2/, tasks: ['classify'] },
   { name: 'emotion', goal: /emotion|\bmood/, search: 'emotion', model: /emotion/, tasks: ['classify', 'sound-classify'] },
-  { name: 'spam', goal: /spam|\bjunk|स्पैम|स्पॅम/, search: 'spam', model: /spam/, tasks: ['classify'] },
+  { name: 'spam', goal: /spam|\bjunk|\bscam|\bfraud\w* (messages?|emails?|texts?|sms|calls?)|स्पैम|स्पॅम/, search: 'spam', model: /spam|phish|scam|fraud/, tasks: ['classify'] },
   { name: 'phishing', goal: /phish|scam/, search: 'phishing', model: /phish/, tasks: ['classify'] },
   { name: 'toxic comments', goal: /toxic|abus|hate|moderat|harass/, search: 'toxic', model: /toxic|hate/, tasks: ['classify'] },
   { name: 'AI-written text', goal: /(ai|chatgpt|machine).?(written|generated)|written by (an? )?(ai|chatgpt|machine|bot|computer)|plagiar/, search: 'ai-text-detector', model: /ai-?(text|content|generated).*detect/, tasks: ['classify'] },
@@ -15,7 +15,7 @@ export const SUBJECTS = [
   { name: 'medicines', goal: /drug|medicine|medication|prescription|दवा(?!खान)|औषध|\bdawa/, search: 'pharma', model: /pharma|drug|chemical|medication/, tasks: ['extract', 'classify'] },
   { name: 'genes', goal: /\bgenes?\b|genom|protein/, search: 'genomic', model: /genom|\bgene\b|protein/, tasks: ['extract', 'classify'] },
   { name: 'chemicals', goal: /chemical|compound|molecul/, search: 'chemical', model: /chem/, tasks: ['extract', 'classify'] },
-  { name: 'languages', goal: /\blanguages?\b/, search: 'language-detection', model: /language-?(detect|id)|langdetect|\blid\b/, tasks: ['classify'] },
+  { name: 'languages', goal: /\blanguages?\b/, search: 'language-detection', model: /language-?(detect|id)|langdetect|lang-?id|voxlingua|\blid\b/, tasks: ['classify', 'sound-classify'] },
   { name: 'pests', goal: /\bpests?\b|insect/, search: 'pest', model: /pest|insect/, tasks: LABELS },
   { name: 'music genres', goal: /genre/, search: 'music-genre', model: /genre|gtzan/, tasks: ['sound-classify'] },
   { name: 'diseases', goal: /\bdiseases?\b|symptom|diagnos|illness|रोग|बीमारी|आजार|\bbima?ari/, search: 'disease', model: /disease|symptom|diagnos/, tasks: ['extract', 'classify'] },
@@ -26,11 +26,16 @@ export const SUBJECTS = [
   { name: 'handwriting', goal: /handwrit|हस्तलिखित|हस्ताक्षर|हस्तलेख|लिखावट/, search: 'handwritten', model: /handwrit/, tasks: ['image-read'] },
   { name: 'removing noise', goal: /noise|clean|hiss|echo/, search: 'enhancement', model: /enhanc|denois|noise|speech-?restor|[-_]dns/, tasks: ['audio-clean'] },
   { name: 'separating voices or instruments', goal: /separat|isolat|vocals?|instrument/, search: 'separation', model: /separat|isolat|demix|demucs/, tasks: ['audio-clean'] },
-  { name: 'removing backgrounds', goal: /background/, search: 'rmbg', model: /rmbg|birefnet|background|matting|u-?2-?net/, tasks: ['background'] },
+  { name: 'removing backgrounds', goal: /./, search: 'rmbg', model: /rmbg|birefnet|background|matting|u-?2-?net/, tasks: ['background'] },
   { name: 'telling speakers apart', goal: /./, search: 'diarization', model: /diari|speaker|pyannote.segmentation/, tasks: ['speakers'] },
+  { name: 'medical scans', goal: /\b(organs?|tumou?rs?|x-?rays?|mri|ct|lesions?|wounds?|patients?|ultrasound)\b/, search: 'medsam', model: /med-?sam|medical|tumou?r|organ|lesion|polyp|ultrasound|[-_](ct|mri)\b/, tasks: ['image-outline'] },
+  { name: 'photos from above', goal: /satellite|aerial|drone|\broofs?\b|\bfields? (area|bound)/, search: 'satellite', model: /satellite|aerial|building|land-?cover|roof/, tasks: ['image-outline'] },
+  { name: 'streets', goal: /\b(streets?|roads?|traffic|driving|lanes?)\b/, search: 'cityscapes', model: /cityscapes|mapillary|\broad/, tasks: ['image-outline'] },
+  { name: 'distances in metres', goal: /distance|how far|met(re|er)s?\b|\bfeet\b|measur|दूरी|अंतर/, search: 'metric', model: /metric|depth-?pro|zoedepth/, tasks: ['image-depth'] },
   { name: 'making 3D shapes', goal: /./, search: '3d', model: /(?<!to-)3d(?!-(recon|vision|scene))|trellis|triposr|mesh/, tasks: ['make-3d'] },
   { name: 'fake pictures', goal: /deep ?fake|\bfake\b/, search: 'deepfake', model: /deep-?fake|ai-image.*detect|(fake|synthetic)/, tasks: LABELS },
-  { name: 'emotions in faces', goal: /emotions?\b.*\bface|facial (emotion|expression)/, search: 'facial-emotion', model: /emotion|expression/, tasks: ['image-classify'] },
+  { name: 'emotions in faces', goal: /emotions?\b.*\bface|facial (emotion|expression)/, search: 'expression', model: /emotion|expression/, tasks: ['image-classify'] },
+  { name: 'facial expressions', goal: /emotions?\b.*\bface|facial (emotion|expression)/, search: 'emotion', model: /emotion|expression/, tasks: ['image-classify'] },
   { name: 'faces', goal: /\bfaces?\b|facial|चेहर/, search: 'face', model: /(^|[^a-z])face(?!book)|retinaface/, tasks: LABELS },
   { name: 'helmets', goal: /helmet|hard ?hat|safety gear|\bppe\b|हेलमेट|हेल्मेट/, search: 'helmet', model: /helmet|hard-?hat|\bppe\b/, tasks: LABELS },
   { name: 'people', goal: /\b(people|persons?|pedestrian|workers|crowd|visitors)\b|(^|\s)लोग|(^|\s)लोक(ां|\s|$)|व्यक्ति|मजदूर|कामगार/, search: 'person', model: /\bperson\b|people|pedestrian|crowd/, tasks: ['image-detect'] },
@@ -49,9 +54,9 @@ export const SUBJECTS = [
   { name: 'maths', goal: /\bmaths?\b|mathemat|algebra|equation|calculus|गणित/, search: 'math', model: /math/, tasks: ['write'] },
 ];
 // Narrow purposes that a model's name gives away. They count against a model unless the goal asks for them.
-const NARROW = [/smart-turn|silero|[-_]vad\b/, /depth|vggt|\/da3|\/pi3|map-anything|[dm][ua]st3r/, /sentiment|sst-?2|emotion/, /spam|phish/, /deid|de-identif|[-_]pii/, /usernames?/, /toxic|hate-?speech/, /prompt-injection|jailbreak/, /punctuat|\bsat-/, /table-transformer/, /language-detection|langdetect/,
+const NARROW = [/smart-turn|silero|[-_]vad\b/, /depth|vggt|\/da3|\/pi3|map-anything|[dm][ua]st3r/, /sentiment|sst-?2|emotion/, /spam|phish/, /deid|de-identif|[-_]pii/, /usernames?/, /toxic|hate-?speech/, /prompt-injection|jailbreak/, /punctuat|\bsat-/, /table-transformer/, /language-(detection|id)|langdetect|lang-?id|voxlingua/,
   /bird/, /\bfish/, /food/, /skin|xray|x-ray|medical|clinical|tumou?r|disease/, /helmet|license-plate/, /ai-(generated-)?(text|image).*detect|deepfake/, /age-gender|gender|\bage\b/, /resume/, /finan|fin(bert|twit)|stock/, /clothes|fashion/,
-  /crypto/, /aesthetic/, /genomic|pharma|protein|oncolog|cancer|chemical/, /llmlingua/];
+  /crypto/, /aesthetic/, /genomic|pharma|protein|oncolog|cancer|chemical/, /llmlingua/, /rmbg|birefnet|matting|modnet|\bben2\b/, /face-?pars|human-?pars/, /cityscapes|mapillary/, /voicemail|[-_]vm[-_]|accent|adult-child/, /face-?mask/];
 
 export function findSubjects(goal, taskId) {
   const text = String(goal ?? '').normalize('NFC').toLowerCase();

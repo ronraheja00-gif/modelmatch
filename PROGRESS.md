@@ -72,3 +72,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Steps were added for telling sounds apart (CLAP), comparing two photos and reading a line of handwriting (TrOCR). Steps that load only part of a model are no longer shown.
 - Marathi speech results for 13 models are published, with a Marathi choice in the score table. The table also shows how much each model kept of a longer recording.
 - Fifty more goals in Hindi, Marathi and Hinglish were checked, and 13 that led to the wrong kind of model now lead to the right one.
+- Two new kinds of goal: outlining parts of an image (organs in scans, fields in satellite pictures) and judging distance in photos. Both have steps to run, checked by the workflow.

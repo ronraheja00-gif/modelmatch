@@ -62,3 +62,4 @@
 60. **A fault we see ourselves is said on the card.** `public/lib/problems.js` holds only what a run on GitHub showed, with its date.
 61. **Steps for models that sort text, sound or pictures are shown only when Hugging Face names a matching model class.** Otherwise the usual lines load the model without its last layer and it guesses.
 62. **Equal speech scores are ordered by the longer recording, then by speed.** The name decided before, which told people nothing.
+63. **Models of unknown size are read whenever knowing it could earn them a place.** Before, only those among the six runners-up were read, so MedSAM never appeared for medical scans. The limit of six extra reads stays.

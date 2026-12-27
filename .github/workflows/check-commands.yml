@@ -44,6 +44,9 @@ jobs:
           - { name: Python, model: MoritzLaurer/deberta-v3-xsmall-zeroshot-v1.1-all-33 }
           - { name: Python, model: microsoft/resnet-18 }
           - { name: Python, model: nvidia/segformer-b0-finetuned-ade-512-512 }
+          - { name: Python, model: facebook/sam-vit-base }
+          - { name: Python, model: depth-anything/Depth-Anything-V2-Small-hf }
+          - { name: Python, model: CIDAS/clipseg-rd64-refined }
           - { name: Python, model: hustvl/yolos-tiny }
           - { name: Python, model: openai/clip-vit-base-patch32 }
           - { name: Python, model: google/owlvit-base-patch32 }

@@ -23,12 +23,12 @@ export async function match(answers, hub, tests = []) {
   let result = recommend(answers, [...byId.values()], await tests);
   let spare = RUNNERS_UP;
   for (let i = 0; i < ROUNDS; i++) {
-    const fresh = (list) => list.filter((p) => byId.get(p.id).details === undefined);
-    const unsized = fresh(result.others).filter((p) => p.fit.status === 'unknown').slice(0, spare);
+    const fresh = (ids) => ids.filter((id) => byId.get(id).details === undefined);
+    const unsized = fresh(result.unsized).slice(0, spare);
     spare -= unsized.length;
-    const unread = [...fresh(result.picks), ...unsized];
+    const unread = [...fresh(result.picks.map((p) => p.id)), ...unsized];
     if (!unread.length) break;
-    await Promise.all(unread.map(async ({ id }) => {
+    await Promise.all(unread.map(async (id) => {
       const m = byId.get(id);
       byId.set(id, { ...m, details: await read(m, hub, await tests) });
     }));

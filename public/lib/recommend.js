@@ -16,7 +16,7 @@ const NARROW = /router|reward|judge|guard|embed|moderat|function|ocr|caption|doc
 const ID = /^[\w.-]+(\/[\w.-]+)?$/;
 
 // These work with sounds, pictures or numbers, so the language someone types in says nothing about the model they need.
-const WORDLESS = new Set(['audio-clean', 'sound-classify', 'speakers', 'video-create', 'forecast', 'table-predict', 'make-3d', 'image-search', 'background', 'image-edit', 'image-create', 'image-detect', 'image-classify']);
+const WORDLESS = new Set(['audio-clean', 'sound-classify', 'speakers', 'video-create', 'forecast', 'table-predict', 'make-3d', 'image-search', 'background', 'image-edit', 'image-create', 'image-detect', 'image-classify', 'image-outline', 'image-depth']);
 function languageNeeded(goal, task) {
   const language = detectLanguage(goal);
   // Someone who types Hinglish may want English writing, but the voices they record are most likely Hindi.
@@ -107,7 +107,7 @@ export function testLeaders(answers, tests, limit) {
     .sort((a, b) => b.test.right / b.test.total - a.test.right / a.test.total).slice(0, limit);
 }
 
-const FIXED_LABELS = new Set(['classify', 'extract', 'image-classify', 'image-detect', 'sound-classify', 'audio-clean', 'background', 'speakers', 'make-3d']);
+const FIXED_LABELS = new Set(['classify', 'extract', 'image-classify', 'image-detect', 'image-outline', 'sound-classify', 'audio-clean', 'background', 'speakers', 'make-3d']);
 // Rerankers are listed as text classifiers, but they score search results.
 const RERANKER = /rerank|ms-marco/i;
 
@@ -140,6 +140,8 @@ function startsFrom(m) {
   const words = both || has('text') || /(^|[-_.])t2v/i.test(m.id);
   return picture && words ? 'both' : picture ? 'picture' : words ? 'words' : null;
 }
+
+const FIT = { yes: 24, compact: 21, slow: 12, unknown: 3, no: 0 };
 
 function assess(m, brief) {
   const tags = m.tags ?? [];
@@ -225,7 +227,7 @@ function assess(m, brief) {
     score -= 25; cautions.push('It appears to be for another language, not English.');
   }
 
-  score += { yes: 24, compact: 21, slow: 12, unknown: 3, no: 0 }[fit.status];
+  score += FIT[fit.status];
   if (fit.status === 'yes' || fit.status === 'compact') reasons.push(brief.privacy === 'device' ? 'Small enough to keep your data on this laptop.' : 'Small enough to run on your laptop.');
   if (fit.status === 'slow') reasons.push('Should run on your laptop, though slowly.');
   if (apple) { score -= brief.gpu === 'apple' ? 0 : 12; cautions.push('It runs only on Apple computers.'); }
@@ -340,6 +342,9 @@ export function recommend(answers, models, tests = []) {
     if ([...chosen, ...others].some((c) => same(c, a))) continue;
     others.push(a);
   }
+  // Models of unknown size that would take a place if their files turned out to be small enough.
+  const last = Math.min(...chosen.map((a) => a.score));
+  const unsized = ranked.filter((a) => a.fit.status === 'unknown' && !chosen.includes(a) && a.score - FIT.unknown + FIT.yes > last).map((a) => a.id);
   const tested = brief.tests ? unique.filter((m) => findTest(m.id, brief.testField, tests)).length : null;
-  return { picks, others: others.map(({ id, url, fit, licence, facts, test }) => ({ id, url, fit, licence, facts, test })), considered: unique.length, tested, testField: brief.testField, removed, task: { id: brief.taskInfo.id, label: brief.taskInfo.label, sure: brief.sure, note: brief.taskInfo.note }, caution: brief.profile.caution };
+  return { picks, unsized, others: others.map(({ id, url, fit, licence, facts, test }) => ({ id, url, fit, licence, facts, test })), considered: unique.length, tested, testField: brief.testField, removed, task: { id: brief.taskInfo.id, label: brief.taskInfo.label, sure: brief.sure, note: brief.taskInfo.note }, caution: brief.profile.caution };
 }

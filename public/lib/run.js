@@ -2,7 +2,7 @@ import { CHAT } from './tasks.js';
 
 // Ways to run a model, from Hugging Face's own guides:
 // huggingface.co/docs/hub/ollama, /docs/hub/gguf-llamacpp, /docs/hub/lmstudio, /docs/transformers/main_classes/pipelines
-const PIPELINES = new Set(['any-to-any', 'audio-classification', 'automatic-speech-recognition', 'image-classification', 'image-segmentation', 'image-text-to-text',
+const PIPELINES = new Set(['any-to-any', 'audio-classification', 'automatic-speech-recognition', 'depth-estimation', 'image-classification', 'image-segmentation', 'image-text-to-text', 'mask-generation',
   'object-detection', 'text-classification', 'text-generation', 'text-to-audio', 'text-to-speech', 'token-classification', 'zero-shot-classification', 'zero-shot-image-classification', 'zero-shot-object-detection']);
 
 // What to write after loading a model with pipeline(), for each kind of task, and what else must be installed.
@@ -18,7 +18,9 @@ const EXAMPLES = {
   'token-classification': { code: 'print(model("Your text"))' },
   'zero-shot-classification': { code: `print(model("Your text", ${LABELS}))` },
   'image-classification': { ...WITH_PICTURES, code: 'print(model("photo.jpg"))' },
-  'image-segmentation': { ...WITH_PICTURES, code: 'print(model("photo.jpg"))' },
+  'image-segmentation': { ...WITH_PICTURES, needs: `${WITH_PICTURES.needs} Each part is saved as a black and white picture.`, code: 'for number, part in enumerate(model("photo.jpg")):\n    print(number, part["label"])\n    part["mask"].save(f"part-{number}.png")' },
+  'mask-generation': { ...WITH_PICTURES, needs: `${WITH_PICTURES.needs} Each part is saved as a black and white picture. It does not name them.`, first: 'from PIL import Image\n', code: 'for number, mask in enumerate(model("photo.jpg")["masks"]):\n    Image.fromarray(mask).save(f"part-{number}.png")' },
+  'depth-estimation': { ...WITH_PICTURES, needs: `${WITH_PICTURES.needs} It saves a picture where the shade shows how far away things are.`, code: 'model("photo.jpg")["depth"].save("depth.png")' },
   'object-detection': { ...WITH_PICTURES, code: 'print(model("photo.jpg"))' },
   'zero-shot-image-classification': { ...WITH_PICTURES, code: `print(model("photo.jpg", ${LABELS}))` },
   'zero-shot-object-detection': { ...WITH_PICTURES, code: 'print(model("photo.jpg", candidate_labels=["person", "car"]))' },
@@ -44,12 +46,14 @@ const TYPES = {
   gradium_phonon_tts: (id) => ({ setup: 'pip install ptts', about: 'Easton is one of its voices.',
     code: `import ptts\n\nmodel = ptts.TTS("hf://${id}", lang="en", quant="q8")\nmodel.save("speech.wav", "Your text", voice="Easton")` }),
 };
+TYPES.clipseg = (id) => ({ setup: 'pip install transformers torch torchvision pillow', about: `${WITH_PICTURES.needs} Say what to outline in your own words. White parts of the saved picture match best.`,
+  code: `from PIL import Image\nfrom transformers import CLIPSegForImageSegmentation, CLIPSegProcessor\n\nname = "${id}"\nprocessor = CLIPSegProcessor.from_pretrained(name)\nmodel = CLIPSegForImageSegmentation.from_pretrained(name)\nwords = processor(text=["a cup"], images=[Image.open("photo.jpg").convert("RGB")], return_tensors="pt")\nfound = model(**words).logits.sigmoid().squeeze()\nImage.fromarray((found * 255).byte().numpy()).save("outline.png")` });
 TYPES.clap = (id) => ({ setup: 'pip install transformers torch', about: `${WITH_SOUND.needs} The labels are the sounds to listen for. Use your own words.`,
   code: `from transformers import pipeline\n\nmodel = pipeline("zero-shot-audio-classification", model="${id}")\nprint(model("recording.mp3", candidate_labels=["a dog barking", "a person speaking"]))` });
 // These turn a photo into numbers. Close numbers mean similar photos.
 TYPES.vit = TYPES.dinov2 = TYPES.dinov3_vit = (id, m) => (m.pipeline_tag !== 'image-feature-extraction' ? null : { setup: 'pip install transformers torch torchvision pillow', about: 'Put two photos in that folder. It prints how alike they are: 1 means the same, near 0 means unrelated.',
   code: `from transformers import pipeline\nimport torch\n\nmodel = pipeline("image-feature-extraction", model="${id}")\nfirst, second = [torch.tensor(model(name)[0][0]) for name in ["first.jpg", "second.jpg"]]\nprint(torch.cosine_similarity(first, second, dim=0).item())` });
-TYPES['vision-encoder-decoder'] = (id) => (!/\/trocr-/.test(id) ? null : { setup: 'pip install transformers torch torchvision pillow', about: `${WITH_PICTURES.needs} It reads one line of text, so cut the photo to a single line first.`,
+TYPES['vision-encoder-decoder'] = (id) => (!/\/trocr-/.test(id) ? null : { setup: 'pip install transformers torch torchvision pillow sentencepiece protobuf', about: `${WITH_PICTURES.needs} It reads one line of text, so cut the photo to a single line first.`,
   code: `from PIL import Image\nfrom transformers import TrOCRProcessor, VisionEncoderDecoderModel\n\nname = "${id}"\nprocessor = TrOCRProcessor.from_pretrained(name)\nmodel = VisionEncoderDecoderModel.from_pretrained(name)\npicture = processor(Image.open("photo.jpg").convert("RGB"), return_tensors="pt").pixel_values\nprint(processor.batch_decode(model.generate(picture, max_new_tokens=100), skip_special_tokens=True)[0])` });
 // Models that sort things need a last layer that names the groups. Hugging Face lists the ones without it, or with their own, under another name, and pipeline() then fails or guesses.
 const LABELLERS = new Set(['text-classification', 'token-classification', 'audio-classification', 'image-classification', 'zero-shot-classification']);

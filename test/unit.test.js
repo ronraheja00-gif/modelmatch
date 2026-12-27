@@ -645,3 +645,24 @@ test('more goals in Hindi, Marathi and Hinglish', () => {
     'फोटोची पार्श्वभूमी काढा': 'background', 'लोकांची संख्या मोजा फोटोतून': 'image-detect', 'हिशोब करा': 'write', 'photo se text nikalna': 'image-read', 'reviews ko achhe bure me baantna': 'classify', 'saree ka design banana': 'image-create', 'fasal ki bimari pehchanna': 'image-classify' }))
     assert.deepEqual([detectTask(goal).task.id, detectTask(goal).sure], [id, true], goal);
 });
+test('outlining parts of an image and judging distance', () => {
+  const task = (goal) => { const d = detectTask(goal); return d.sure ? d.task.id : null; };
+  for (const goal of ['Outline organs in scans', 'Measure field areas from satellite images', 'Segment objects in photos', 'Outline roads in drone photos', 'Trace leaves in photos', 'Medical image segmentation']) assert.equal(task(goal), 'image-outline', goal);
+  for (const goal of ['Measure depth in a photo', 'Measure distance from a camera', 'Create a depth map', 'Tell how far cars are in a photo', 'photo se doori pata karna', 'फोटो में दूरी नापना']) assert.equal(task(goal), 'image-depth', goal);
+  for (const goal of ['Write an outline for an essay', 'Segment customers by spending', 'Study distance learning', 'Extract text from images', 'Write an in depth report', 'Remove the background from photos', 'Track players in video'])
+    assert.ok(!['image-outline', 'image-depth'].includes(task(goal)), goal);
+  const steps = (m) => waysToRun({ id: 'a/m', library_name: 'transformers', info: { auto_model: 'AutoModelForX' }, details: { siblings: [] }, ...m }, null, {})[0].code;
+  assert.match(steps({ pipeline_tag: 'mask-generation' }), /from PIL import Image\n.*\n\n.*mask-generation.*\n.*\["masks"\]/);
+  assert.match(steps({ pipeline_tag: 'depth-estimation' }), /\["depth"\]\.save/);
+  assert.match(steps({ pipeline_tag: 'image-segmentation', details: { type: 'clipseg', siblings: [] } }), /CLIPSegProcessor/);
+});
+test('a model of unknown size is read when it could take a place, however far down the list', async () => {
+  const seg = (id, o = {}) => model({ id, pipeline_tag: 'mask-generation', tags: ['license:apache-2.0'], downloads: 5000, ...o });
+  // Eight sized models push the unsized one past the six runners-up that people see.
+  const list = [...Array.from({ length: 9 }, (_, i) => seg(`author${i}/shape${i}`, { downloads: 900000 - i })), seg('lab/medsam-base', { safetensors: undefined })];
+  const hub = { search: async () => ({ models: list, partial: false }), copies: async () => [],
+    details: async (id) => ({ id, siblings: [{ rfilename: id.startsWith('lab/') ? 'pytorch_model.bin' : 'model.safetensors', size: 4e8 }] }) };
+  const r = await match(answers({ field: 'Healthcare', goal: 'Outline organs in scans' }), hub);
+  assert.equal(r.task.id, 'image-outline');
+  assert.equal(r.picks[0].id, 'lab/medsam-base');
+});
