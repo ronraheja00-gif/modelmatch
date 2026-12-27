@@ -250,6 +250,8 @@ function standouts(picks) {
     if (values.filter((v) => v === best).length === 1) out[values.indexOf(best)].push(label);
   };
   if (picks.length > 1) {
+    // Being listed for the very thing asked about says more than any number below.
+    if (picks.some((m) => !m.about)) picks.forEach((m, i) => { if (m.about) out[i].push(`Being listed for ${m.about}`); });
     award('Best score in our test', (m) => (m.test ? m.test.right : -1), (a, b) => a > b);
     award('Fastest in our test', (m) => effort(m.test?.speed), (a, b) => a < b);
     award('Most downloaded', (m) => m.facts.downloads, (a, b) => a > b);

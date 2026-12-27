@@ -71,7 +71,7 @@ GitHub Pages is not allowed for sites that mainly sell things or offer paid soft
 
 ## How it works
 
-1. Keywords turn the goal into one of 23 tasks. You can correct the task on the results page.
+1. Keywords turn the goal into one of 25 tasks. You can correct the task on the results page.
 2. Your browser searches Hugging Face for that task and field, and for a language or subject it recognises, such as “helmet”. Those words come from fixed lists in the code. The goal text itself is not sent.
 3. Models that break a hard limit are removed: a non-commercial licence for commercial use, or too large when it must run on your laptop.
 4. The rest are ordered by task, field, language, laptop fit, licence and popularity.

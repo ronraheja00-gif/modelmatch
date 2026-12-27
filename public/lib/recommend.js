@@ -279,7 +279,7 @@ function assess(m, brief) {
   if (tags.includes('custom_code')) { score -= 6; cautions.push('It runs code supplied by the author. Review that code first.'); }
 
   const rounded = (n) => (n === null ? null : Math.round(n * 10) / 10 || 0.1);
-  return { excluded, score, id: m.id, url: `https://huggingface.co/${m.id}`, licence, fit, reasons, cautions, test,
+  return { excluded, score, id: m.id, url: `https://huggingface.co/${m.id}`, licence, fit, reasons, cautions, test, about: subject?.name ?? null,
     needs: { params: needs.params, publishedGB: rounded(needs.publishedGB), compactGB: rounded(needs.compactGB) },
     // Null until the model's file list has been read.
     file: needs.file ?? null, run: m.details ? waysToRun({ ...m, info: m.details.info }, needs.file, { sees: brief.taskInfo.id === 'image-read', language: brief.language?.name, code: brief.language?.code, to: brief.pair?.to }) : null, gated: Boolean(m.gated),

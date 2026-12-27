@@ -665,4 +665,5 @@ test('a model of unknown size is read when it could take a place, however far do
   const r = await match(answers({ field: 'Healthcare', goal: 'Outline organs in scans' }), hub);
   assert.equal(r.task.id, 'image-outline');
   assert.equal(r.picks[0].id, 'lab/medsam-base');
+  assert.deepEqual(r.picks.map((p) => p.about), ['medical scans', null, null]);
 });
