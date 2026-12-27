@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SORTING } from '../public/evals/sorting.js';
+import { FORECAST, closeEnough, missedBy } from '../public/evals/forecast.js';
 import { NAMES, allFound, read as readNames, write as writeNames } from '../public/evals/names.js';
 import { TRANSLATION } from '../public/evals/translation.js';
 import { SPEECH } from '../public/evals/speech.js';
@@ -724,4 +725,23 @@ test('models that look for anything you name come before ones with a fixed list 
   assert.ok(r.picks[1].reasons.includes('You can tell it what to look for, in your own words.'));
   assert.deepEqual(readBrief(answers({ goal: 'Tell fake notes from real ones by photo' })).subjects, []);
   assert.equal(readBrief(answers({ goal: 'Check if a photo is fake' })).subjects[0].name, 'fake pictures');
+});
+test('forecast series can be continued, and repeating the last number is not enough to do well', () => {
+  const list = FORECAST.forecast;
+  assert.equal(list.length, 12);
+  for (const q of list) {
+    assert.ok(closeEnough(q, q.next), q.id);
+    assert.ok(!closeEnough(q, q.next.map((n) => n * 1.5 + 30)), q.id);
+    assert.equal(missedBy(q, [NaN]), Infinity);
+  }
+  assert.ok(list.filter((q) => closeEnough(q, q.next.map(() => q.past.at(-1)))).length <= 5);
+});
+test('a model of share prices is not suggested first for ordinary sales', () => {
+  const f = (id, downloads) => model({ id, downloads, pipeline_tag: 'time-series-forecasting', tags: ['license:mit'] });
+  const list = [f('a/Kronos-small', 9e6), f('b/chronos-2', 1e5), f('c/timesfm', 1e4)];
+  const first = (goal) => recommend(answers({ goal }), list).picks[0].id;
+  assert.equal(first('Forecast weekly sales'), 'b/chronos-2');
+  assert.equal(first('Forecast stock prices'), 'a/Kronos-small');
+  assert.equal(testField(readBrief(answers({ goal: 'Forecast stock demand' }))), 'forecast');
+  assert.equal(testField(readBrief(answers({ goal: 'Forecast share prices' }))), null);
 });

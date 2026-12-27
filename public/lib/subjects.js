@@ -30,6 +30,7 @@ export const SUBJECTS = [
   { name: 'telling speakers apart', goal: /./, search: 'diarization', model: /diari|speaker|pyannote.segmentation/, tasks: ['speakers'] },
   { name: 'medical scans', goal: /\b(organs?|tumou?rs?|x-?rays?|mri|ct|lesions?|wounds?|patients?|ultrasound)\b/, search: 'medsam', model: /med-?sam|medical|tumou?r|organ|lesion|polyp|ultrasound|[-_](ct|mri)\b/, tasks: ['image-outline'] },
   { name: 'photos from above', goal: /satellite|aerial|drone|\broofs?\b|\bfields? (area|bound)/, search: 'satellite', model: /satellite|aerial|building|land-?cover|roof/, tasks: ['image-outline'] },
+  { name: 'share prices', goal: /\b(stocks?|shares?|crypto|bitcoin|forex|currency|gold|market) ?(price|market|rate|chart|value)s?\b|\b(nifty|sensex|bitcoin|crypto|forex|trading|candlesticks?)\b/, search: 'kronos', model: /kronos|candlestick|k-line|stock|crypto/, tasks: ['forecast'] },
   { name: 'streets', goal: /\b(streets?|roads?|traffic|driving|lanes?)\b/, search: 'cityscapes', model: /cityscapes|mapillary|\broad/, tasks: ['image-outline'] },
   { name: 'distances in metres', goal: /distance|how far|met(re|er)s?\b|\bfeet\b|measur|दूरी|अंतर/, search: 'metric', model: /metric|depth-?pro|zoedepth/, tasks: ['image-depth'] },
   { name: 'making 3D shapes', goal: /./, search: '3d', model: /(?<!to-)3d(?!-(recon|vision|scene))|trellis|triposr|mesh/, tasks: ['make-3d'] },
@@ -56,7 +57,7 @@ export const SUBJECTS = [
 // Narrow purposes that a model's name gives away. They count against a model unless the goal asks for them.
 const NARROW = [/smart-turn|silero|[-_]vad\b/, /depth|vggt|\/da3|\/pi3|map-anything|[dm][ua]st3r/, /sentiment|sst-?2|emotion/, /spam|phish/, /deid|de-identif|[-_]pii/, /usernames?/, /toxic|hate-?speech/, /prompt-injection|jailbreak/, /punctuat|\bsat-/, /table-transformer/, /language-(detection|id)|langdetect|lang-?id|voxlingua/,
   /bird/, /\bfish/, /food/, /skin|xray|x-ray|medical|clinical|tumou?r|disease/, /helmet|license-plate/, /ai-(generated-)?(text|image).*detect|deepfake/, /age-gender|gender|\bage\b/, /resume/, /finan|fin(bert|twit)|stock/, /clothes|fashion/,
-  /crypto/, /aesthetic/, /genomic|pharma|protein|oncolog|cancer|chemical/, /llmlingua/, /openmed-ner|anatomy|species|organism/, /key-?phrase/, /[/-](wtp|sat|sbd|lid)-|pos-?p?-tag|cadence/, /rmbg|birefnet|matting|modnet|\bben2\b/, /face-?pars|human-?pars/, /cityscapes|mapillary/, /voicemail|[-_]vm[-_]|accent|adult-child|[-_]amd$/, /face-?mask/];
+  /crypto/, /aesthetic/, /genomic|pharma|protein|oncolog|cancer|chemical/, /llmlingua/, /kronos|candlestick/, /openmed-ner|anatomy|species|organism/, /key-?phrase/, /[/-](wtp|sat|sbd|lid)-|pos-?p?-tag|cadence/, /rmbg|birefnet|matting|modnet|\bben2\b/, /face-?pars|human-?pars/, /cityscapes|mapillary/, /voicemail|[-_]vm[-_]|accent|adult-child|[-_]amd$/, /face-?mask/];
 
 export function findSubjects(goal, taskId) {
   const text = String(goal ?? '').normalize('NFC').toLowerCase();

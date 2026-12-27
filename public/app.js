@@ -191,7 +191,7 @@ function loadResults(name) {
   }
   return resultFiles.get(name);
 }
-const loadTests = async () => (await Promise.all(['results', 'search', 'sorting', 'translation', 'speech', 'pictures', 'names'].map(loadResults))).flat();
+const loadTests = async () => (await Promise.all(['results', 'search', 'sorting', 'translation', 'speech', 'pictures', 'names', 'forecast'].map(loadResults))).flat();
 
 async function search() {
   const id = ++lastSearch;
@@ -302,13 +302,14 @@ function recording(id) {
 }
 async function showAnswers(name, test, field) {
   // Questions are only needed here, so they load on the first look.
-  const [{ SEARCH }, { SORTING }, { TRANSLATION }, { SPEECH }, { PICTURES }, { NAMES }] = await Promise.all([import('./evals/search.js'), import('./evals/sorting.js'), import('./evals/translation.js'), import('./evals/speech.js'), import('./evals/pictures.js'), import('./evals/names.js')]);
-  const questions = new Map([...Object.values(QUESTIONS), ...Object.values(SEARCH), ...Object.values(SORTING).map((s) => s.questions), ...Object.values(TRANSLATION), ...Object.values(SPEECH), ...Object.values(PICTURES), ...Object.values(NAMES)].flat().map((q) => [q.id, q]));
+  const [{ SEARCH }, { SORTING }, { TRANSLATION }, { SPEECH }, { PICTURES }, { NAMES }, { FORECAST }] = await Promise.all([import('./evals/search.js'), import('./evals/sorting.js'), import('./evals/translation.js'), import('./evals/speech.js'), import('./evals/pictures.js'), import('./evals/names.js'), import('./evals/forecast.js')]);
+  const questions = new Map([...Object.values(QUESTIONS), ...Object.values(SEARCH), ...Object.values(SORTING).map((s) => s.questions), ...Object.values(TRANSLATION), ...Object.values(SPEECH), ...Object.values(PICTURES), ...Object.values(NAMES), ...Object.values(FORECAST)].flat().map((q) => [q.id, q]));
   $('answers-title').textContent = `${name}: ${test.right} of ${test.total} correct`;
   const ran = `We ran ${test.repo} on ${dateText(test.date)}.`;
   $('answers-about').textContent = field.endsWith('search') ? `${ran} For each question it put 24 passages in order. It is correct when the right one is among the first three. Half of the passages are near misses that share words with a question. This is a small test, so try it on your own documents too.`
     : PICTURES[field] ? `${ran} It looked at each picture and answered one question about it. We drew the pictures, and they are clean and simple, so real photos and scans are harder.`
     : SPEECH[field] ? `${ran} It listened to these recordings and wrote down what it heard. A line is correct when it keeps the facts: times, amounts, names, yes or no. Small spelling slips are allowed, but Hindi and Marathi must be in Devanagari letters. A computer voice reads them clearly, four of them over noise, so real recordings are harder.`
+    : FORECAST[field] ? `${ran} It read the start of each series and said what comes next. A line is correct when the numbers are off by no more than 10% of a usual value, on average. We made the series, and each follows a clear pattern, so real sales are harder.`
     : NAMES[field] ? `${ran} It had to find the people, places and organisations in each sentence. A line is correct only when every name is found under the right heading, and nothing else is. The sentences are short and made up, so try it on your own documents too.`
     : TRANSLATION[field] ? `${ran} A translation is correct when it keeps the facts of the sentence: who, when, how many, yes or no. Wording and style are not judged, so read a few yourself.`
     : SORTING[field] ? `${ran} It sorted each text into one of these groups: ${SORTING[field].labels.join(', ')}. This is a small test, so try it on your own texts too.`

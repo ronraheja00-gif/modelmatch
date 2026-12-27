@@ -1,0 +1,18 @@
+[
+  {"repo": "autogluon/chronos-2"},
+  {"repo": "amazon/chronos-2"},
+  {"repo": "autogluon/chronos-2-small"},
+  {"repo": "autogluon/chronos-2-synth"},
+  {"repo": "amazon/chronos-bolt-tiny"},
+  {"repo": "amazon/chronos-bolt-mini"},
+  {"repo": "amazon/chronos-bolt-small"},
+  {"repo": "amazon/chronos-bolt-base"},
+  {"repo": "autogluon/chronos-bolt-tiny"},
+  {"repo": "autogluon/chronos-bolt-mini"},
+  {"repo": "autogluon/chronos-bolt-small"},
+  {"repo": "autogluon/chronos-bolt-base"},
+  {"repo": "amazon/chronos-t5-tiny"},
+  {"repo": "amazon/chronos-t5-small"},
+  {"repo": "amazon/chronos-t5-base"},
+  {"repo": "google/timesfm-2.5-200m-pytorch", "kind": "timesfm"}
+]

@@ -1,0 +1,31 @@
+name: Test forecasting models
+
+# Asks forecasting models to continue our own number series, on GitHub's computers. Free on public repositories.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Repositories to test, separated by spaces. Leave empty for all.
+  push:
+    # After changing the questions or the scripts, start this by hand.
+    paths: [evals/forecast-models.json]
+
+permissions:
+  contents: read
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -q chronos-forecasting "timesfm[torch] @ git+https://github.com/google-research/timesfm" torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: node evals/questions-json.mjs forecast > questions.json
+      - run: python evals/forecast.py questions.json evals/forecast-models.json
+        env:
+          ONLY: ${{ inputs.only }}

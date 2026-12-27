@@ -87,6 +87,8 @@ export function testField(brief, tests = []) {
     const field = language ? { hi: 'hindi names', mr: 'marathi names' }[language] : 'names';
     return field && !brief.subjects.length && ready(field) ? field : null;
   }
+  // Our series are sales, calls and visitors. Share prices do not follow such patterns.
+  if (brief.taskInfo.id === 'forecast') return !brief.subjects.length && ready('forecast') ? 'forecast' : null;
   if (!WRITING_TASKS.has(brief.taskInfo.id)) return null;
   const own = { hi: 'hindi', mr: 'marathi' }[brief.language?.code];
   if (own && ready(own)) return own;
@@ -114,7 +116,7 @@ export function testLeaders(answers, tests, limit) {
     .sort((a, b) => b.test.right / b.test.total - a.test.right / a.test.total).slice(0, limit);
 }
 
-const FIXED_LABELS = new Set(['classify', 'extract', 'image-classify', 'image-detect', 'image-outline', 'sound-classify', 'audio-clean', 'background', 'speakers', 'make-3d']);
+const FIXED_LABELS = new Set(['classify', 'extract', 'image-classify', 'image-detect', 'image-outline', 'sound-classify', 'audio-clean', 'background', 'speakers', 'make-3d', 'forecast']);
 // Rerankers are listed as text classifiers, but they score search results.
 const RERANKER = /rerank|ms-marco/i;
 
@@ -255,6 +257,7 @@ function assess(m, brief) {
     score += (test.right / test.total - 0.5) * 40 + (test.first ? (test.first / test.total) * 6 : 0);
     const line = brief.taskInfo.id === 'translation' ? `Kept the facts in ${test.right} of our ${test.total} ${fieldName(brief.testField)} sentences.`
       : brief.taskInfo.id === 'extract' ? `Found the right names, and nothing else, in ${test.right} of our ${test.total}${brief.language ? ` ${brief.language.name}` : ''} sentences.`
+      : brief.taskInfo.id === 'forecast' ? `Came close to what happened next in ${test.right} of our ${test.total} number series.`
       : brief.taskInfo.id === 'image-read' ? `Answered ${test.right} of ${test.total} questions about our pictures correctly.`
       : brief.taskInfo.id === 'speech-to-text' ? `Kept the facts in ${test.right} of our ${test.total} ${fieldName(brief.testField)} recordings.`
       : `Answered ${test.right} of ${test.total} of our ${fieldName(brief.testField)} questions correctly.`;
