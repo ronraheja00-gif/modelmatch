@@ -623,11 +623,13 @@ test('GLiNER-X has no steps, because it needs more than these lines', () => {
   assert.deepEqual([ways('a/gliner-x-base'), ways('a/gliner_medium')], [0, 1]);
 });
 test('steps for sounds, similar photos and handwriting follow the kind of model', () => {
-  const steps = (type, pipeline_tag, id = 'a/m') => waysToRun({ id, library_name: 'transformers', pipeline_tag, info: { auto_model: 'AutoModel' }, details: { type, siblings: [] } }, null, {});
+  // Real ones keep this file, which says how to prepare a picture or a sound.
+  const steps = (type, pipeline_tag, id = 'a/m', files = ['preprocessor_config.json']) => waysToRun({ id, library_name: 'transformers', pipeline_tag, info: { auto_model: 'AutoModel' }, details: { type, siblings: files.map((rfilename) => ({ rfilename })) } }, null, {});
   assert.match(steps('clap', 'audio-classification')[0].code, /zero-shot-audio-classification.*\n.*candidate_labels/);
   assert.match(steps('dinov2', 'image-feature-extraction')[0].code, /cosine_similarity/);
   assert.match(steps('vision-encoder-decoder', 'image-to-text', 'microsoft/trocr-base')[0].code, /TrOCRProcessor/);
   assert.deepEqual(steps('vision-encoder-decoder', 'image-to-text', 'a/donut'), []);
+  assert.deepEqual(steps('vision-encoder-decoder', 'image-to-text', 'b/trocr-base', ['model.safetensors']), []);
   assert.deepEqual(steps('deberta-v2', 'text-classification'), [], 'no last layer that names the groups');
 });
 test('a fault we saw ourselves is said and counts against the model', () => {
