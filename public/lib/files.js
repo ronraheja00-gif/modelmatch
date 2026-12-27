@@ -75,7 +75,7 @@ export function weightsGB(siblings) {
   if (mains.length === 1) return sum(/(^|\/)diffusion_models\/[^/]+\.safetensors$/);
   // One file in PyTorch's own format, with nothing else beside it, is the whole model.
   const only = (re) => (names.filter((n) => re.test(n)).length === 1 && !names.some((n) => /\.(safetensors|bin|pt|onnx|gguf)$/.test(n) && !/^voices\//.test(n)) ? sum(re) : 0);
-  return sum(/^(model|diffusion_pytorch_model)(-\d+-of-\d+)?\.safetensors$/) || sum(/^(pytorch_model|diffusion_pytorch_model)(-\d+-of-\d+)?\.bin$/) || sum(/^model\.bin$/) || sum(/^(segmentation|embedding)\/pytorch_model\.bin$/) || only(/^[^/]+\.(pth|ckpt)$/) || (names.filter((n) => /\.(safetensors|bin|ckpt|pth?|onnx|gguf)$/.test(n)).length === 1 && sum(/^[^/]+\.safetensors$/)) || null;
+  return sum(/^(model|diffusion_pytorch_model)(-\d+-of-\d+)?\.safetensors$/) || sum(/^(pytorch_model|diffusion_pytorch_model)(-\d+-of-\d+)?\.bin$/) || sum(/^model\.bin$/) || sum(/^(segmentation|embedding)\/pytorch_model\.bin$/) || sum(/^open_clip_model\.safetensors$/) || only(/^[^/]+\.(pth|ckpt)$/) || (names.filter((n) => /\.(safetensors|bin|ckpt|pth?|onnx|gguf)$/.test(n)).length === 1 && sum(/^[^/]+\.safetensors$/)) || null;
 }
 
 // Compressed picture and video models hold only the main part. These are the other files each family needs, as listed in the

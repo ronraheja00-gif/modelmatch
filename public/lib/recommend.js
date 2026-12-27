@@ -213,8 +213,9 @@ function assess(m, brief) {
     if (from === wants || from === 'both') { score += 6; if (wants === 'picture') reasons.push('It can start from a picture, as your goal needs.'); }
     else if (from) { score -= 24; cautions.push(wants === 'picture' ? 'It is listed as starting from words, not from your picture.' : 'It is listed as starting from a picture, which you would need to supply.'); }
   }
-  if (brief.taskInfo.id === 'image-edit' && /super-?res|upscal|esrgan|imagesr|[-_]sr([-_.]|$)/i.test(words) && !/upscal|enhanc|sharp|resol|clear|restor|improv|blur|quality|old|bigger|larger/i.test(brief.goal)) { score -= 20; cautions.push('It is listed for making pictures sharper or larger, not for changing what is in them.'); }
+  if (brief.taskInfo.id === 'image-edit' && (/super-?res|upscal|esrgan|imagesr|[-_]sr([-_.]|$)/i.test(words) || (m.details?.siblings ?? []).filter((f) => /(^|[/_-])[1-8]x[-_]|_x[234][_.]|esrgan/i.test(f.rfilename)).length > 4) && (/colou?r/i.test(brief.goal) || !/upscal|enhanc|sharp|resol|clear|restor|improv|blur|quality|old|bigger|larger/i.test(brief.goal))) { score -= 20; cautions.push('Its name, tags or files suggest it is for making pictures sharper or larger, not for changing what is in them.'); }
   if (brief.taskInfo.id === 'image-edit' && /refiner|tatami|marigold|normal[-_]?map|pbr/i.test(m.id)) { score -= 24; cautions.push('Its name suggests it is made for a narrower job.'); }
+  if (brief.taskInfo.id === 'image-read' && /grandstaff|sheet[-_]?music/i.test(m.id) && !/music|notation|score/i.test(brief.goal)) { score -= 40; cautions.push('Its name suggests that it reads sheet music.'); }
   if (brief.taskInfo.id === 'music' && /tts|speech|voice/i.test(m.id.split('/').pop())) { score -= 24; cautions.push('Its name suggests that it reads text aloud, not that it makes music.'); }
   if (PROBLEMS[m.id]) { score -= 40; cautions.push(PROBLEMS[m.id]); }
   // A test of the compressed copy we suggest counts, since that is the file people would run.

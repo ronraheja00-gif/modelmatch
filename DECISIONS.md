@@ -69,3 +69,4 @@
 67. **Models that read aloud are marked by a listening model.** whisper-large-v3 writes down what it hears and the facts must be there. This checks clarity, not how pleasant a voice is, so the page says so and offers the recordings.
 68. **Picture models: other files count.** Compressed picture and video files hold only the main part, so the sizes of the text and picture parts are added from a short list of families we know. For others the page says that more memory may be needed.
 69. **Photos for the sorting test come from scikit-image.** Its source names the maker of each and says that nobody holds the rights. No photo of a recognisable portrait is used.
+70. **The photo test is easy.** Most models get 12 of 12, so it mainly shows that a model works. The page and README say that the photos are clear and simple.

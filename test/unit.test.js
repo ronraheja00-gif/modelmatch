@@ -722,6 +722,7 @@ test('tools that tell speakers apart are found under speech recognition, and cop
 });
 test('a goal about pictures that no rule covers is guessed to need a model that sees', () => {
   assert.deepEqual([detectTask('Something with my photos').task.id, detectTask('Something with my photos').sure], ['image-read', false]);
+  for (const [goal, id] of Object.entries({ "Read a doctor's prescription": 'image-read', 'Translate menus from a photo': 'image-read', 'Translate a letter into Hindi': 'translation', 'Announce the aarti timings in Marathi': 'text-to-speech', 'Write an announcement in Hindi': 'write', 'Find books by describing the story': 'search', 'Predict rainfall from past data': 'forecast', 'Predict which customers will leave': 'table-predict', 'Remove people from the background of a photo': 'image-edit', 'Remove the background from a photo': 'background', 'Show how a room looks with new paint': 'image-edit', 'Count cars in a video': 'image-detect', 'Check whether two headlines are about the same event': 'search', 'Bill ki photo se saman ki list banana': 'image-read', 'Solve maths problems from a photo': 'image-read', 'Change my voice to another voice': 'audio-clean', 'Find unusual spending in my transactions': 'table-predict', 'Speak the guide text in Hindi': 'text-to-speech', 'Practise speaking English': 'write', 'Photo se poster banana': 'image-create' })) assert.equal(detectTask(goal).task.id, id, goal);
   assert.deepEqual([detectTask('Something else').task.id, detectTask('Something else').sure], ['write', false]);
   for (const [goal, id] of Object.entries({ 'Analyse a cricket match video': 'image-read', 'Assess car damage from photos': 'image-classify', 'Read old Sanskrit manuscripts': 'image-read', 'Name chemical compounds in papers': 'extract', 'Turn dictated orders into text': 'speech-to-text', 'voice note ko text banana': 'speech-to-text', 'text ko awaaz me badalna': 'text-to-speech', 'bikri ka andaza lagana': 'forecast', 'CCTV me gaadi ginna': 'image-detect', 'Turn a selfie into a cartoon': 'image-edit', 'Suggest a price for used cars': 'table-predict', 'Turn meeting notes into a summary': 'summarise', 'Hindi voice for my reel': 'text-to-speech', 'Turn recordings into meeting notes': 'speech-to-text', 'Write a price list for my shop': 'write', 'Write listings from house photos': 'image-read', 'Read addresses from envelopes': 'image-read', 'Remove hum from old tapes': 'audio-clean', 'Hear sick chickens by sound': 'sound-classify', 'Make images from text': 'image-create', 'Make a character talk': 'video-create', 'Tell fake notes from real ones by photo': 'image-classify', 'Turn a photo into a cartoon': 'image-edit', 'Make a cartoon character': 'image-create', "Show a dress on a person's photo": 'image-edit' })) assert.equal(detectTask(goal).task.id, id, goal);
 });
@@ -794,6 +795,7 @@ test('sizes of models kept in several parts or in one .pth file are read', () =>
   assert.equal(size({ 'model_index.json': 1e-6, 'flux.safetensors': 8, 'transformer/diffusion_pytorch_model.safetensors': 8, 'text_encoder/model-00001-of-00002.safetensors': 5, 'text_encoder/model-00002-of-00002.safetensors': 3, 'vae/diffusion_pytorch_model.safetensors': 0.2, 'vae/diffusion_pytorch_model.fp16.safetensors': 0.1 }), 16.2);
   assert.equal(size({ 'a/diffusion_models/x.safetensors': 20, 'a/loras/y.safetensors': 1 }), 20);
   assert.equal(size({ 'flux-fp8.safetensors': 4 }), 4);
+  assert.equal(size({ 'open_clip_model.safetensors': 1.5, 'open_clip_pytorch_model.bin': 1.5 }), 1.5);
   assert.equal(size({ 'one.safetensors': 4, 'two.safetensors': 4 }), 0);
   assert.equal(size({ 'onnx/vector_estimator.onnx': 0.3, 'onnx/vocoder.onnx': 0.1 }), 0.4);
   assert.equal(size({ 't3_cfg.safetensors': 2, 't3_23lang.safetensors': 2, 's3gen.safetensors': 1, 's3gen.pt': 1, 've.safetensors': 0.1 }), 3.1);
@@ -817,4 +819,18 @@ test('compressed models that draw count the other files they need, and say so', 
   assert.ok(pick(draw('a/MiniMax-Music3-GGUF', 'text-to-audio'), 'Make music').needs.compactGB > 14);
   assert.doesNotMatch(pick(model({ id: 'a/musicgen', pipeline_tag: 'text-to-audio', details: { siblings: [{ rfilename: 'model.safetensors', size: 2e9 }], info: null, type: null, copy: null } }), 'Make music').cautions.join(), /main part/);
   assert.doesNotMatch(pick(model({ id: 'a/write-GGUF', tags: ['gguf', 'license:mit'] }), 'Write emails').cautions.join(), /main part|other files/);
+});
+test('goals about changing a voice look for models that change voices', () => {
+  const sound = (id, downloads) => model({ id, downloads, pipeline_tag: 'audio-to-audio' });
+  const list = [sound('a/noise-remover', 9e5), sound('b/freevc24-vctk', 500), sound('c/speecht5_vc', 700)];
+  const r = recommend(answers({ goal: 'Change my voice to another voice' }), list);
+  assert.deepEqual(r.picks.map((p) => p.id), ['c/speecht5_vc', 'b/freevc24-vctk', 'a/noise-remover']);
+  assert.equal(recommend(answers({ goal: 'Remove noise from recordings' }), list).picks[0].id, 'a/noise-remover');
+});
+test('a copy made for Transformers shares the test of its original, and upscalers are not for recolouring', () => {
+  assert.equal(family('Zyphra/ZONOS3-Mini-hf'), family('Zyphra/ZONOS3-Mini'));
+  const many = model({ id: 'a/onnx-image-models', pipeline_tag: 'image-to-image', details: { siblings: [1, 2, 3, 4, 5].map((n) => ({ rfilename: `4x-Sharp${n}.onnx`, size: 6e7 })), info: null, type: null, copy: null } });
+  const said = (goal) => recommend(answers({ goal }), [many]).picks[0].cautions.join();
+  assert.match(said('Colourise old black and white photos'), /sharper or larger/);
+  assert.doesNotMatch(said('Make old photos sharper'), /sharper or larger/);
 });

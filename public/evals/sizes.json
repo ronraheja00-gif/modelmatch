@@ -186,5 +186,18 @@
   "autogluon/chronos-bolt-tiny": 0.1,
   "google/timesfm-2.5-200m-pytorch": 1.1
  },
- "photos": {}
+ "photos": {
+  "google/siglip-base-patch16-224": 1,
+  "google/siglip2-base-patch16-224": 1.8,
+  "google/siglip2-base-patch16-256": 1.8,
+  "google/siglip2-base-patch32-256": 1.8,
+  "laion/CLIP-ViT-B-32-laion2B-s34B-b79K": 0.7,
+  "Marqo/marqo-fashionSigLIP": 1,
+  "openai/clip-vit-base-patch16": 0.7,
+  "openai/clip-vit-base-patch32": 0.7,
+  "patrickjohncyh/fashion-clip": 0.7,
+  "timm/resnet50_clip.openai": 0.2,
+  "timm/ViT-B-16-SigLIP2": 1.8,
+  "timm/ViT-B-16-SigLIP2-256": 1.8
+ }
 }

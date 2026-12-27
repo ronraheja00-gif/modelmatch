@@ -25,6 +25,7 @@ export const SUBJECTS = [
   { name: 'reading text in images', goal: /\bocr\b|scan|invoice|receipt|digiti[sz]|\bforms?\b|(^|\s)बिल(ों|े|ा\S*)?(\s|$)|पावत|रसीद|स्कैन|स्कॅन/, search: 'ocr', model: /ocr|surya/, tasks: ['image-read'] },
   { name: 'handwriting', goal: /handwrit|हस्तलिखित|हस्ताक्षर|हस्तलेख|लिखावट/, search: 'handwritten', model: /handwrit/, tasks: ['image-read'] },
   { name: 'removing noise', goal: /noise|clean|hiss|echo/, search: 'enhancement', model: /enhanc|denois|noise|speech-?restor|[-_]dns/, tasks: ['audio-clean'] },
+  { name: 'changing voices', goal: /\b(chang|convert|swap|turn)\w*\b.*\bvoices?\b.*\b(to|into|like)\b|voice (changer|conversion|swap)|\bvoices?\b.*\bsounds? (younger|older|deeper|higher|like)\b/, search: 'vc', model: /vc(\b|[-_\d])|voice-?(conversion|changer)/, tasks: ['audio-clean'] },
   { name: 'separating voices or instruments', goal: /separat|isolat|vocals?|instrument/, search: 'separation', model: /separat|isolat|demix|demucs/, tasks: ['audio-clean'] },
   { name: 'removing backgrounds', goal: /./, search: 'rmbg', model: /rmbg|birefnet|background|matting|u-?2-?net/, tasks: ['background'] },
   { name: 'telling speakers apart', goal: /./, search: 'diarization', model: /diari|speaker|pyannote.segmentation/, tasks: ['speakers'] },
