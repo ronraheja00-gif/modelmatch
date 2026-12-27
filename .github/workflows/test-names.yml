@@ -1,0 +1,33 @@
+name: Test models that find names
+
+# Asks models that pull out names our own questions, on GitHub's computers. Free on public repositories.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Repositories to test, separated by spaces. Leave empty for all.
+  push:
+    # After changing the questions or the scripts, start this by hand.
+    paths: [evals/names-models.json]
+
+permissions:
+  contents: read
+
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -q gliner "gliner2[local]" transformers sentencepiece protobuf tiktoken torch --extra-index-url https://download.pytorch.org/whl/cpu
+      # The copy that comes with the computer is too old for some tokenizers.
+      - run: pip install -q -U --ignore-installed protobuf
+      - run: node evals/questions-json.mjs names > questions.json
+      - run: python evals/names.py questions.json evals/names-models.json results.json
+        env:
+          ONLY: ${{ inputs.only }}

@@ -92,7 +92,9 @@ export function waysToRun(m, file, goal = {}) {
     ways.push({ name: 'Python', setup: 'pip install sentence-transformers', code: `from sentence_transformers import SentenceTransformer\n\nmodel = SentenceTransformer("${m.id}")\nprint(model.encode(["Your text"]))` });
   } else if (m.info?.auto_model && !custom && PIPELINES.has(m.pipeline_tag) && !(LABELLERS.has(m.pipeline_tag) && !/^AutoModelFor/.test(m.info.auto_model)) && !(['text-to-speech', 'text-to-audio'].includes(m.pipeline_tag) && !SPEAKS.has(m.details?.type))
     && (m.library_name === 'transformers' || (m.library_name === 'sentence-transformers' && m.pipeline_tag === 'zero-shot-classification'))) {
-    const example = EXAMPLES[m.pipeline_tag] ?? {};
+    // Models of the SAM family are sometimes listed for segmentation, but run only as mask generators.
+    const kind = m.info.pipeline_tag === 'mask-generation' && m.pipeline_tag === 'image-segmentation' ? 'mask-generation' : m.pipeline_tag;
+    const example = EXAMPLES[kind] ?? {};
     // Whisper guesses the language from the first seconds, so it is better told. Versions trained on one language know it, and some stop with an error if told.
     const spoken = m.details?.type === 'whisper' && m.cardData?.language?.length !== 1 && typeof m.cardData?.language !== 'string' && !/\.en$/.test(m.id) && goal.language ? `, generate_kwargs={"language": "${goal.language.toLowerCase()}"}` : '';
     // These hear 30 seconds at a time. Without this, Whisper stops with an error on anything longer and the others run out of memory.
@@ -102,7 +104,7 @@ export function waysToRun(m, file, goal = {}) {
     // MusicGen makes 30 seconds unless told otherwise, which takes minutes without a graphics card. 256 steps are about five seconds.
     const short = m.details?.type === 'musicgen' ? ', generate_kwargs={"max_new_tokens": 256}' : '';
     ways.push({ name: 'Python', setup: `pip install ${['transformers torch', example.packages].filter(Boolean).join(' ')}`, about: [example.needs, slow].filter(Boolean).join(' '),
-      code: `${example.first ?? ''}from transformers import pipeline\n\nmodel = pipeline("${m.pipeline_tag}", model="${m.id}")${example.code ? `\n${example.code.replace('mp3")', `mp3"${long}${spoken})`).replace('text")\nsound', `text"${short})\nsound`)}` : ''}` });
+      code: `${example.first ?? ''}from transformers import pipeline\n\nmodel = pipeline("${kind}", model="${m.id}")${example.code ? `\n${example.code.replace('mp3")', `mp3"${long}${spoken})`).replace('text")\nsound', `text"${short})\nsound`)}` : ''}` });
   }
   if (!custom && FAMILY_TASKS[m.library_name] && FAMILY_TASKS[m.library_name] === m.pipeline_tag) ways.push({ name: 'Python', ...FAMILIES[m.library_name](m.id) });
   // MADLAD models are told the language to translate to with a code before the text.
