@@ -32,8 +32,9 @@ const EXAMPLES = {
 
 // Small libraries made for one family of models. The steps follow the examples on the models' own pages.
 const FAMILIES = {
-  'pyannote-audio': (id, m) => ({ setup: 'pip install pyannote.audio', about: `${WITH_SOUND.needs} It prints who speaks when, in seconds.${m.gated ? ' After you accept the terms on its page, type hf auth login in the terminal and paste an access token from your Hugging Face settings.' : ''}`,
-    code: `from pyannote.audio import Pipeline\n\nmodel = Pipeline.from_pretrained("${id}")\nfor turn, speaker in model("recording.mp3").speaker_diarization:\n    print(round(turn.start, 1), round(turn.end, 1), speaker)` }),
+  'pyannote-audio': (id, m) => ({ // The length of an MP3 is often stated wrongly, and then this tool stops with an error.
+    setup: 'pip install pyannote.audio', about: `Your recording goes in that folder too, as a WAV file. You also need the free program ffmpeg. To turn an MP3 into a WAV file, type ffmpeg -i recording.mp3 recording.wav in the terminal. It prints who speaks when, in seconds.${m.gated ? ' After you accept the terms on its page, type hf auth login in the terminal and paste an access token from your Hugging Face settings.' : ''}`,
+    code: `from pyannote.audio import Pipeline\n\nmodel = Pipeline.from_pretrained("${id}")\nfor turn, speaker in model("recording.wav").speaker_diarization:\n    print(round(turn.start, 1), round(turn.end, 1), speaker)` }),
   'chronos-forecasting': (id) => ({ setup: 'pip install chronos-forecasting', about: 'Replace the numbers with your own, oldest first. It prints the next three.',
     code: `from chronos import BaseChronosPipeline\nimport torch\n\nmodel = BaseChronosPipeline.from_pretrained("${id}")\npast = [torch.tensor([12.0, 15.0, 14.0, 18.0, 17.0, 21.0, 20.0, 24.0])]\nranges, likely = model.predict_quantiles(past, prediction_length=3)\nprint(likely[0])` }),
   // The GLiNER-X models also need language files fetched by hand, so their own page is the guide.
