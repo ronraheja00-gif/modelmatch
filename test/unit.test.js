@@ -614,6 +614,10 @@ test('steps that failed on real models are not shown', () => {
   assert.match(steps({ pipeline_tag: 'text-ranking', library_name: 'sentence-transformers' })[0].code, /CrossEncoder/);
   assert.match(steps({ pipeline_tag: 'image-text-to-text', details: { type: 'got_ocr2', siblings: [] } })[0].code, /stop_strings/);
 });
+test('TimesFM steps are shown only for the version they work with', () => {
+  const ways = (id) => waysToRun({ id, library_name: 'timesfm', pipeline_tag: 'time-series-forecasting', details: { siblings: [] } }, null, {}).length;
+  assert.deepEqual([ways('google/timesfm-2.5-200m-pytorch'), ways('google/timesfm-1.0-200m')], [1, 0]);
+});
 test('GLiNER-X has no steps, because it needs more than these lines', () => {
   const ways = (id) => waysToRun({ id, library_name: 'gliner', pipeline_tag: 'token-classification', details: { siblings: [] } }, null, {}).length;
   assert.deepEqual([ways('a/gliner-x-base'), ways('a/gliner_medium')], [0, 1]);

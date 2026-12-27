@@ -80,3 +80,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Models that look for anything you name now come before models with a fixed list for another subject. Goals about talking characters, chemical names, floor plans and fake notes are read correctly.
 - The first steps for telling speakers apart stopped with an error on an MP3, so they now ask for a WAV file. GLiNER-X shows no steps, because it needs language files fetched by hand.
 - Results on the long recording were added for whisper-large-v3 and whisper-small-marathi. On Hindi, whisper-large-v3 kept 11 of 12 sentences as short clips but only 7 in one long recording.
+- 16 forecasting models continue 12 number series of ours, and the results help to rank them. Steps for TimesFM were added. The score table shows the maker when two models share a name. Share price models such as Kronos are suggested first only for share prices.

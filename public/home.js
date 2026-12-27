@@ -129,11 +129,13 @@ function drawScores({ writing, marks, gauge, el, check, load }) {
     const rows = tests.filter((t) => (!field || t.fields[field]) && fits(t)).map((t) => ({ repo: t.repo, answers: answersOf(t), long: t.long?.[field], work: effort(t.speed) ?? Infinity }))
       // Equal scores: the one that keeps up with a long recording first, then the faster one.
       .sort((a, b) => right(b.answers) - right(a.answers) || (b.long?.right ?? 0) - (a.long?.right ?? 0) || (a.work === b.work ? 0 : a.work - b.work) || a.repo.localeCompare(b.repo));
+    // Two makers can use one name, so then the maker is shown too.
+    const makerOf = (repo) => (rows.filter((r) => nameOf(r.repo) === nameOf(repo)).length > 1 ? `by ${repo.split('/')[0]}` : '');
     $('score-list').replaceChildren(...rows.slice(0, all ? rows.length : FIRST).map(({ repo, answers, long }) => {
-      const name = el('button', { type: 'button', className: 'who', textContent: nameOf(repo), ariaLabel: `Check ${nameOf(repo)}` });
+      const name = el('button', { type: 'button', className: 'who', textContent: nameOf(repo), ariaLabel: `Check ${nameOf(repo)} ${makerOf(repo)}`.trim() });
       name.onclick = () => check(repo, ram ? { ram, gpu: 'none' } : {}, field);
       const bar = field ? marks(answers) : gauge(right(answers), answers.length);
-      const named = el('div', { className: 'named' }, name, long ? el('span', { className: 'need', textContent: `${long.right} of ${long.total} in one long recording` }) : null, ram ? el('span', { className: 'need', textContent: `Needs about ${needs[repo]} GB of memory` }) : null);
+      const named = el('div', { className: 'named' }, name, makerOf(repo) ? el('span', { className: 'need', textContent: makerOf(repo) }) : null, long ? el('span', { className: 'need', textContent: `${long.right} of ${long.total} in one long recording` }) : null, ram ? el('span', { className: 'need', textContent: `Needs about ${needs[repo]} GB of memory` }) : null);
       return el('li', {}, named, bar, el('span', { className: 'score', textContent: `${right(answers)} of ${answers.length}` }));
     }));
     if (!rows.length) $('score-list').replaceChildren(el('li', { className: 'none', textContent: 'None of the models in this test fit that laptop.' }));

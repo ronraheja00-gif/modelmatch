@@ -65,3 +65,4 @@
 63. **Models of unknown size are read whenever knowing it could earn them a place.** Before, only those among the six runners-up were read, so MedSAM never appeared for medical scans. The limit of six extra reads stays.
 64. **A sentence in the names test is correct only when every person, place and organisation is found and nothing else is.** Titles such as Justice, Marathi endings and a hospital listed as a place are accepted, because they are not mistakes.
 65. **A goal about pictures that no rule covers is guessed to need a model that sees.** It was a writing model before, which cannot open a picture. The page still says it is a guess.
+66. **A forecast counts as correct when it is off by no more than 10% of a usual value, on average.** Repeating the last number passes at most 5 of the 12 series, so a pass shows that the model saw the pattern.

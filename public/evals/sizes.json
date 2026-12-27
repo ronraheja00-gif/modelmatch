@@ -155,5 +155,23 @@
   "urchade/gliner_multi_pii-v1": 1.4,
   "urchade/gliner_multi-v2.1": 1.4,
   "urchade/gliner_small-v2.1": 0.7
+ },
+ "forecast": {
+  "amazon/chronos-2": 0.6,
+  "amazon/chronos-bolt-base": 1,
+  "amazon/chronos-bolt-mini": 0.1,
+  "amazon/chronos-bolt-small": 0.2,
+  "amazon/chronos-bolt-tiny": 0.1,
+  "amazon/chronos-t5-base": 1,
+  "amazon/chronos-t5-small": 0.2,
+  "amazon/chronos-t5-tiny": 0.1,
+  "autogluon/chronos-2": 0.6,
+  "autogluon/chronos-2-small": 0.1,
+  "autogluon/chronos-2-synth": 0.6,
+  "autogluon/chronos-bolt-base": 1,
+  "autogluon/chronos-bolt-mini": 0.1,
+  "autogluon/chronos-bolt-small": 0.2,
+  "autogluon/chronos-bolt-tiny": 0.1,
+  "google/timesfm-2.5-200m-pytorch": 1.1
  }
 }

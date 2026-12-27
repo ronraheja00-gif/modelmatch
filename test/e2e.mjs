@@ -49,6 +49,8 @@ try {
     await page.waitForSelector('#score-fields >> text=Hindi');
     await page.click('#score-fields >> text=Hindi');
     assert.match(await page.textContent('#score-list'), /multilingual/);
+    await page.click('#score-kinds >> text=Forecasting');
+    await page.waitForSelector('#score-list >> text=by amazon');
     await page.click('#score-kinds >> text=Writing');
     await page.waitForSelector('#score-fields >> text=Marathi');
     const everyone = await page.textContent('#score-all');

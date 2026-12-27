@@ -48,6 +48,7 @@ jobs:
           - { name: Python, model: depth-anything/Depth-Anything-V2-Small-hf }
           - { name: Python, model: CIDAS/clipseg-rd64-refined }
           - { name: Python, model: pyannote-community/speaker-diarization-community-1 }
+          - { name: Python, model: google/timesfm-2.5-200m-pytorch }
           - { name: Python, model: hustvl/yolos-tiny }
           - { name: Python, model: openai/clip-vit-base-patch32 }
           - { name: Python, model: google/owlvit-base-patch32 }

@@ -84,7 +84,7 @@ Laptop estimates are rules of thumb, and licence summaries are not legal advice.
 
 - The design does not follow the reference screenshots, because both files were completely blank. It follows a later written brief: mostly black, high contrast, technical.
 - Testing is small: 12 short questions a field, asked once, for a handful of models. It covers basic skills, not professional judgement, and a difference of one or two answers means little.
-- Tests cover writing, search by meaning, sorting text and finding names. Translation is tested only between English and Hindi or Marathi. Speech to text is tested on clear computer voices, not real recordings. Pictures are tested on clean drawings, not photos or handwriting. Other tasks are not tested.
+- Tests cover writing, search by meaning, sorting text, finding names and forecasting. The number series follow clear patterns we made, so real sales are harder to forecast. Translation is tested only between English and Hindi or Marathi. Speech to text is tested on clear computer voices, not real recordings. Pictures are tested on clean drawings, not photos or handwriting. Other tasks are not tested.
 - Your own question is not tested live. That would need a paid server, or running the model on your computer.
 - The questions are public, so future models could have seen them.
 - Copying new test results into the site is a manual step.

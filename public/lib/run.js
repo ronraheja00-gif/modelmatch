@@ -32,6 +32,9 @@ const EXAMPLES = {
 
 // Small libraries made for one family of models. The steps follow the examples on the models' own pages.
 const FAMILIES = {
+  // Only the version 2.5 weights work with this code. The settings are the ones on its page.
+  timesfm: (id) => (/timesfm-2\.5\S*pytorch$/.test(id) ? { setup: 'pip install "timesfm[torch]"', about: 'Replace the numbers with your own, oldest first. It prints the next three.',
+    code: `import numpy, timesfm\n\nmodel = timesfm.TimesFM_2p5_200M_torch.from_pretrained("${id}", torch_compile=False)\nmodel.compile(timesfm.ForecastConfig(max_context=1024, max_horizon=256, normalize_inputs=True, use_continuous_quantile_head=True, force_flip_invariance=True, infer_is_positive=True, fix_quantile_crossing=True))\npast = numpy.array([12.0, 15.0, 14.0, 18.0, 17.0, 21.0, 20.0, 24.0])\nlikely, ranges = model.forecast(horizon=3, inputs=[past])\nprint(likely[0])` } : null),
   'pyannote-audio': (id, m) => ({ // The length of an MP3 is often stated wrongly, and then this tool stops with an error.
     setup: 'pip install pyannote.audio', about: `Your recording goes in that folder too, as a WAV file. You also need the free program ffmpeg. To turn an MP3 into a WAV file, type ffmpeg -i recording.mp3 recording.wav in the terminal. It prints who speaks when, in seconds.${m.gated ? ' After you accept the terms on its page, type hf auth login in the terminal and paste an access token from your Hugging Face settings.' : ''}`,
     code: `from pyannote.audio import Pipeline\n\nmodel = Pipeline.from_pretrained("${id}")\nfor turn, speaker in model("recording.wav").speaker_diarization:\n    print(round(turn.start, 1), round(turn.end, 1), speaker)` }),
@@ -65,7 +68,7 @@ const LABELLERS = new Set(['text-classification', 'token-classification', 'audio
 const prepared = (m) => !/image|object|mask|depth|audio-c|speech-r/.test(m.pipeline_tag) || !m.details?.siblings?.length || m.details.siblings.some((f) => /^(pre)?processor_config\.json$/.test(f.rfilename));
 // Speech makers that work with pipeline(). The rest need a voice or settings of their own.
 const SPEAKS = new Set(['vits', 'bark', 'musicgen']);
-const FAMILY_TASKS = { 'pyannote-audio': 'automatic-speech-recognition', 'chronos-forecasting': 'time-series-forecasting', gliner: 'token-classification', gliner2: 'token-classification' };
+const FAMILY_TASKS = { timesfm: 'time-series-forecasting', 'pyannote-audio': 'automatic-speech-recognition', 'chronos-forecasting': 'time-series-forecasting', gliner: 'token-classification', gliner2: 'token-classification' };
 
 /** Commands for one model. An empty list means its own page is the only reliable guide. `goal` says if it must see pictures, the language it will hear, and the language code to translate to. */
 export function waysToRun(m, file, goal = {}) {
