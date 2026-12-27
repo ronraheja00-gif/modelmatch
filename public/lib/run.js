@@ -33,14 +33,14 @@ const EXAMPLES = {
 // Small libraries made for one family of models. The steps follow the examples on the models' own pages.
 const READS = 'It saves a sound file called speech.wav.';
 const FAMILIES = {
-  kokoro: (id, m, { code }) => { const hindi = code === 'hi'; return { setup: 'pip install kokoro soundfile', about: `${READS} Its library needs Python 3.10, 3.11 or 3.12, not a newer one. Its page lists more voices.`,
+  kokoro: (id, m, { code }) => { const hindi = code === 'hi'; return { setup: 'pip install kokoro soundfile "torch<2.16"', about: `${READS} Its library needs Python 3.10, 3.11 or 3.12, not a newer one. Its page lists more voices.`,
     code: `import numpy, soundfile\nfrom kokoro import KPipeline\n\nmodel = KPipeline(lang_code="${hindi ? 'h' : 'a'}", repo_id="${id}")\nparts = [sound for _, _, sound in model("Your text", voice="${hindi ? 'hf_alpha' : 'af_heart'}")]\nsoundfile.write("speech.wav", numpy.concatenate(parts), 24000)` }; },
   // Measured on 27 December 2026: faster-whisper 1.2.1 stops with an error beside av 19, which pip installs by default.
   'faster-whisper': (id, m, { code }) => ({ setup: 'pip install faster-whisper "av<19"', about: 'Your recording goes in that folder too.',
     code: `from faster_whisper import WhisperModel\n\nmodel = WhisperModel("${id}", device="cpu", compute_type="int8")\nparts, about = model.transcribe("recording.mp3"${code ? `, language="${code}"` : ''})\nfor part in parts:\n    print(part.text)` }),
-  chatterbox: (id, m, { code }) => (id === 'ResembleAI/chatterbox' ? { setup: 'pip install chatterbox-tts soundfile', about: READS,
+  chatterbox: (id, m, { code }) => (id === 'ResembleAI/chatterbox' ? { setup: 'pip install chatterbox-tts soundfile "setuptools<81"', about: READS,
     code: `import soundfile\nfrom chatterbox.mtl_tts import ChatterboxMultilingualTTS\n\nmodel = ChatterboxMultilingualTTS.from_pretrained(device="cpu")\nsound = model.generate("Your text", language_id="${code ?? 'en'}")\nsoundfile.write("speech.wav", sound.squeeze().numpy(), model.sr)` } : null),
-  voxcpm: (id) => ({ // Measured on 27 December 2026: voxcpm 2.0.3 stops with an error beside PyTorch 2.16.
+  voxcpm: (id) => ({ // Tried on 27 December 2026: voxcpm 2.0.3 and kokoro 0.9.4 stop with an error beside PyTorch 2.16, and chatterbox-tts 0.1.7 without an older setuptools.
     setup: 'pip install voxcpm soundfile "torch<2.16" "torchaudio<2.16"', about: `${READS} It is slow without a graphics card.`,
     code: `import soundfile\nfrom voxcpm import VoxCPM\n\nmodel = VoxCPM.from_pretrained("${id}", load_denoiser=False)\nsound = model.generate(text="Your text")\nsoundfile.write("speech.wav", sound, model.tts_model.sample_rate)` }),
   zonos3: (id, m, { code }) => (id === 'Zyphra/ZONOS3-Mini' ? { setup: 'pip install git+https://github.com/huggingface/transformers torch torchaudio soundfile', about: `${READS} You also need the free program git. Write numbers and dates out in words.`,

@@ -1,6 +1,6 @@
 [
   {"repo": "hexgrad/Kokoro-82M", "kind": "kokoro", "languages": ["en", "hi"], "install": "kokoro"},
-  {"repo": "ResembleAI/chatterbox", "kind": "chatterbox", "languages": ["en", "hi"], "install": "chatterbox-tts"},
+  {"repo": "ResembleAI/chatterbox", "kind": "chatterbox", "languages": ["en", "hi"], "install": "chatterbox-tts setuptools<81"},
   {"repo": "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice", "kind": "qwen", "languages": ["en"], "install": "qwen-tts"},
   {"repo": "openbmb/VoxCPM2", "kind": "voxcpm", "languages": ["en", "hi"], "install": "voxcpm"},
   {"repo": "Zyphra/ZONOS3-Mini", "kind": "zonos", "languages": ["en", "hi", "mr"], "install": "git+https://github.com/huggingface/transformers torchaudio"},
