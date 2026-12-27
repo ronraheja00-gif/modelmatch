@@ -4,7 +4,7 @@
   {"repo": "openai/clip-vit-large-patch14"},
   {"repo": "openai/clip-vit-large-patch14-336"},
   {"repo": "laion/CLIP-ViT-B-32-laion2B-s34B-b79K"},
-  {"repo": "laion/CLIP-ViT-B-16-laion2B-s34B-b88K"},
+  {"repo": "laion/CLIP-ViT-B-16-laion2B-s34B-b88K", "kind": "open_clip"},
   {"repo": "laion/CLIP-ViT-L-14-laion2B-s32B-b82K"},
   {"repo": "google/siglip-base-patch16-224"},
   {"repo": "google/siglip-base-patch16-256-multilingual"},

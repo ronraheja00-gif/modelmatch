@@ -101,7 +101,7 @@ export function testField(brief, tests = []) {
   return TESTED_FIELDS.includes(brief.profile.id) && ready(brief.profile.id) ? brief.profile.id : 'general';
 }
 /** A test's name inside a sentence, such as "our Hindi questions". */
-export const fieldName = (field) => (field === 'general' ? 'test' : field === 'pictures' ? 'picture' : field.replace(/hindi|marathi|english/g, (w) => w[0].toUpperCase() + w.slice(1)));
+export const fieldName = (field) => (field === 'general' ? 'test' : field === 'pictures' ? 'picture' : field === 'photos' ? 'photo sorting' : field.replace(/hindi|marathi|english/g, (w) => w[0].toUpperCase() + w.slice(1)));
 /** Our own test of a model for one field, or null. */
 export function findTest(id, field, tests) {
   const author = (x) => x.split('/')[0].toLowerCase();

@@ -188,16 +188,29 @@
  },
  "photos": {
   "google/siglip-base-patch16-224": 1,
+  "google/siglip-base-patch16-256-multilingual": 1.8,
+  "google/siglip-so400m-patch14-384": 4.2,
   "google/siglip2-base-patch16-224": 1.8,
   "google/siglip2-base-patch16-256": 1.8,
+  "google/siglip2-base-patch16-384": 1.8,
+  "google/siglip2-base-patch16-512": 1.8,
   "google/siglip2-base-patch32-256": 1.8,
+  "google/siglip2-large-patch16-256": 4.2,
+  "google/siglip2-so400m-patch14-384": 5.5,
+  "google/siglip2-so400m-patch16-256": 5.5,
+  "google/siglip2-so400m-patch16-384": 5.5,
   "laion/CLIP-ViT-B-32-laion2B-s34B-b79K": 0.7,
+  "laion/CLIP-ViT-L-14-laion2B-s32B-b82K": 2.1,
   "Marqo/marqo-fashionSigLIP": 1,
   "openai/clip-vit-base-patch16": 0.7,
   "openai/clip-vit-base-patch32": 0.7,
+  "openai/clip-vit-large-patch14": 2.1,
+  "openai/clip-vit-large-patch14-336": 2.1,
   "patrickjohncyh/fashion-clip": 0.7,
   "timm/resnet50_clip.openai": 0.2,
+  "timm/ViT-B-16-SigLIP": 1,
   "timm/ViT-B-16-SigLIP2": 1.8,
-  "timm/ViT-B-16-SigLIP2-256": 1.8
+  "timm/ViT-B-16-SigLIP2-256": 1.8,
+  "timm/ViT-SO400M-14-SigLIP-384": 4.2
  }
 }
