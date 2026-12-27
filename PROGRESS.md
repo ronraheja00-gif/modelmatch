@@ -93,3 +93,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - 27 more everyday goals in Hindi, Marathi and Hinglish find the right kind of model, such as reading a prescription, counting customers with a camera and removing people from a photo.
 - Repositories for ComfyUI show the least memory that one of each part needs. Add-ons such as ControlNet, which need another model, are no longer suggested alone.
 - Goals such as Turn doctor notes into Marathi count as translation. The stable-diffusion.cpp steps ran a second time without a fault.
+- The steps for Whisper models trained by others turn the short-term memory on. vasista22/whisper-hindi-small was saved with it off and did not finish in ten minutes. Now the whole check takes under three.

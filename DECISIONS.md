@@ -72,3 +72,4 @@
 70. **The photo test is easy.** Most models get 12 of 12, so it mainly shows that a model works. The page and README say that the photos are clear and simple.
 71. **Medical pictures.** A general model that takes any label loses points for X-rays and skin, and the page says why. The warning to have a professional check the result stays.
 72. **Speech into English.** Whisper's own page says that all sizes but turbo translate into English. For copies trained by others the page says that we cannot confirm it.
+73. **Whisper copies get use_cache on.** The setting is in a file we do not read, and turning it on does no harm where it is on already.
