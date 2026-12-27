@@ -35,9 +35,9 @@ const EXAMPLES = {
 const TABLES = 'Put two tables in that folder: past.csv, with a column called answer, and new.csv, with the same columns but no answer.';
 const READS = 'It saves a sound file called speech.wav.';
 const FAMILIES = {
-  ben2: (id) => ({ setup: 'pip install "git+https://github.com/PramaLLC/BEN2.git" pillow', about: `${WITH_PICTURES.needs} It saves the subject without its background. You also need the free program git.`,
+  ben2: (id) => ({ setup: 'pip install "git+https://github.com/PramaLLC/BEN2.git" pillow opencv-python einops', about: `${WITH_PICTURES.needs} It saves the subject without its background. You also need the free program git.`,
     code: `from ben2 import BEN_Base\nfrom PIL import Image\n\nmodel = BEN_Base.from_pretrained("${id}").eval()\nmodel.inference(Image.open("photo.jpg")).save("cut-out.png")` }),
-  tabstar: () => ({ setup: 'pip install tabstar pandas', about: `${TABLES} It learns from the first and prints an answer for each line of the second.`,
+  tabstar: () => ({ setup: 'pip install tabstar "pandas<3"', about: `${TABLES} It learns from the first and prints an answer for each line of the second.`,
     code: 'import pandas\nfrom tabstar.tabstar_model import TabSTARClassifier\n\npast = pandas.read_csv("past.csv")\nanswer = past.pop("answer")\nmodel = TabSTARClassifier()\nmodel.fit(past, answer)\nprint(model.predict(pandas.read_csv("new.csv")))' }),
   kokoro: (id, m, { code }) => { const hindi = code === 'hi'; return { setup: 'pip install kokoro soundfile "torch<2.16"', about: `${READS} Its library needs Python 3.10, 3.11 or 3.12, not a newer one. Its page lists more voices.`,
     code: `import numpy, soundfile\nfrom kokoro import KPipeline\n\nmodel = KPipeline(lang_code="${hindi ? 'h' : 'a'}", repo_id="${id}")\nparts = [sound for _, _, sound in model("Your text", voice="${hindi ? 'hf_alpha' : 'af_heart'}")]\nsoundfile.write("speech.wav", numpy.concatenate(parts), 24000)` }; },
