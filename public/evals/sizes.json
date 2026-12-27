@@ -118,7 +118,9 @@
   "facebook/mms-tts-hin": 0.2,
   "facebook/mms-tts-mar": 0.2,
   "hexgrad/Kokoro-82M": 0.4,
+  "openbmb/VoxCPM2": 5.5,
   "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice": 2.2,
+  "ResembleAI/chatterbox": 3.8,
   "Supertone/supertonic-3": 0.5
  },
  "pictures": {
