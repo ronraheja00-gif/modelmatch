@@ -1,0 +1,65 @@
+name: Test models that read aloud
+
+# Has each model read our sentences, and writes down what a strong speech to text model hears. The recordings are printed in the log as text, to be saved by evals/save-reading.mjs. Free on public repositories.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Repositories to test, separated by spaces. Leave empty for all.
+      ours:
+        description: Check the listener on our own recordings instead (yes).
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      models: ${{ steps.pick.outputs.models }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: pick
+        env:
+          ONLY: ${{ inputs.only }}
+        run: echo "models=$(jq -c --arg only "$ONLY" '[.[] | select($only == "" or (.repo as $r | $only | split(" ") | index($r)))]' evals/reading-models.json)" >> "$GITHUB_OUTPUT"
+  ours:
+    if: inputs.ours == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install -q faster-whisper && node evals/questions-json.mjs speech > questions.json
+      - run: python evals/reading-judge.py questions.json public/evals/speech
+  read:
+    needs: list
+    if: inputs.ours != 'yes'
+    name: ${{ matrix.model.repo }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(needs.list.outputs.models) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get install -yq ffmpeg espeak-ng > /dev/null
+      - run: pip install -q torch torchaudio soundfile huggingface_hub $INSTALL --extra-index-url https://download.pytorch.org/whl/cpu
+        env:
+          INSTALL: ${{ matrix.model.install }}
+      - run: node evals/questions-json.mjs speech > questions.json
+      - run: python evals/reading.py questions.json evals/reading-models.json said
+        env:
+          REPO: ${{ matrix.model.repo }}
+      # The listener has its own folder, because its parts can clash with the model's.
+      - run: python -m venv listen && listen/bin/pip install -q faster-whisper && listen/bin/python evals/reading-judge.py questions.json said
+      - run: for f in said/*.wav; do ffmpeg -loglevel error -i "$f" -ac 1 -b:a 40k "${f%.wav}.mp3"; echo "FILE $(basename "${f%.wav}").mp3 $(base64 -w0 "${f%.wav}.mp3")"; done

@@ -1,0 +1,12 @@
+[
+  {"repo": "hexgrad/Kokoro-82M", "kind": "kokoro", "languages": ["en", "hi"], "install": "kokoro"},
+  {"repo": "ResembleAI/chatterbox", "kind": "chatterbox", "languages": ["en", "hi"], "install": "chatterbox-tts"},
+  {"repo": "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice", "kind": "qwen", "languages": ["en"], "install": "qwen-tts"},
+  {"repo": "openbmb/VoxCPM2", "kind": "voxcpm", "languages": ["en", "hi"], "install": "voxcpm"},
+  {"repo": "Zyphra/ZONOS3-Mini", "kind": "zonos", "languages": ["en", "hi", "mr"], "install": "git+https://github.com/huggingface/transformers torchaudio"},
+  {"repo": "Supertone/supertonic-3", "kind": "supertonic", "languages": ["en", "hi"], "install": "supertonic"},
+  {"repo": "RXD03/indic-parler-tts", "kind": "parler", "languages": ["en", "hi", "mr"], "install": "git+https://github.com/huggingface/parler-tts.git"},
+  {"repo": "facebook/mms-tts-eng", "kind": "pipeline", "languages": ["en"], "install": "transformers"},
+  {"repo": "facebook/mms-tts-hin", "kind": "pipeline", "languages": ["hi"], "install": "transformers"},
+  {"repo": "facebook/mms-tts-mar", "kind": "pipeline", "languages": ["mr"], "install": "transformers"}
+]
