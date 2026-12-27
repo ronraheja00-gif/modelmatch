@@ -3,7 +3,7 @@
   {"repo": "ResembleAI/chatterbox", "kind": "chatterbox", "languages": ["en", "hi"], "install": "chatterbox-tts setuptools<81"},
   {"repo": "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice", "kind": "qwen", "languages": ["en"], "install": "qwen-tts"},
   {"repo": "openbmb/VoxCPM2", "kind": "voxcpm", "languages": ["en", "hi"], "install": "voxcpm"},
-  {"repo": "Zyphra/ZONOS3-Mini", "kind": "zonos", "languages": ["en", "hi", "mr"], "install": "git+https://github.com/huggingface/transformers torchaudio"},
+  {"repo": "Zyphra/ZONOS3-Mini", "kind": "zonos", "languages": ["en", "hi", "mr"], "install": "git+https://github.com/huggingface/transformers torchaudio zyphra-textnorm"},
   {"repo": "Supertone/supertonic-3", "kind": "supertonic", "languages": ["en", "hi"], "install": "supertonic"},
   {"repo": "RXD03/indic-parler-tts", "kind": "parler", "languages": ["en", "hi", "mr"], "install": "git+https://github.com/huggingface/parler-tts.git"},
   {"repo": "facebook/mms-tts-eng", "kind": "pipeline", "languages": ["en"], "install": "transformers"},
