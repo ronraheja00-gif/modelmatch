@@ -89,3 +89,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Models that sort photos are tested on 12 photos, with a Sorting photos tab, and the answers show each photo. Goals about prescriptions, menus in photos, rainfall, announcements, changing a voice and unusual spending now find the right kind of model. Hugging Face copies ending in -hf share the test of their original.
 - For X-rays and skin, models made for them now come before popular models of everyday photos. A film script is no longer taken for code.
 - Goals such as Convert Marathi speech to English text now prefer the Whisper models that translate, and the steps ask for a translation. The turbo model is marked as one that does not.
+- More kinds of goal are understood: voice typing, gold rates, a quiz from a photo, numbers on a screen, fake cheques, coughs in a recording and strangers at a gate.

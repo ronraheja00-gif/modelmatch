@@ -227,6 +227,7 @@ function assess(m, brief) {
     if (/^(openai\/whisper|systran\/faster-whisper)-(tiny|base|small|medium|large)(-v[23])?$/i.test(m.id)) { score += 14; reasons.push('It can write speech in another language down in English.'); }
     else { score -= 14; cautions.push(/turbo/i.test(m.id) ? 'It was not trained to translate. It writes down the language it hears.' : 'We cannot confirm that it translates. It may write down the language it hears.'); }
   }
+  if (brief.taskInfo.id === 'music' && /\bsongs?\b|गाना|गाणे/i.test(brief.goal) && /sound-?effect|\bsfx/i.test(m.id)) { score -= 24; cautions.push('Its name suggests that it makes sound effects, not songs.'); }
   if (brief.taskInfo.id === 'music' && /tts|speech|voice/i.test(m.id.split('/').pop())) { score -= 24; cautions.push('Its name suggests that it reads text aloud, not that it makes music.'); }
   if (PROBLEMS[m.id]) { score -= 40; cautions.push(PROBLEMS[m.id]); }
   // A test of the compressed copy we suggest counts, since that is the file people would run.
