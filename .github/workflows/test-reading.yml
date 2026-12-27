@@ -53,7 +53,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: sudo apt-get install -yq ffmpeg espeak-ng > /dev/null
-      - run: pip install -q torch torchaudio soundfile huggingface_hub $INSTALL --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -q 'torch<2.16' 'torchaudio<2.16' soundfile huggingface_hub $INSTALL --extra-index-url https://download.pytorch.org/whl/cpu
         env:
           INSTALL: ${{ matrix.model.install }}
       - run: node evals/questions-json.mjs speech > questions.json

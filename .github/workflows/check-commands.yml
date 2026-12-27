@@ -89,6 +89,11 @@ jobs:
       - name: Install
         if: matrix.install && env.SKIP != 'true'
         run: ${{ matrix.install }}
+      # The step says that it needs an older Python.
+      - if: contains(matrix.model, 'Kokoro') && env.SKIP != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Install what the step says
         if: matrix.name == 'Python' && env.SKIP != 'true'
         env:

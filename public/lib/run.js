@@ -33,14 +33,15 @@ const EXAMPLES = {
 // Small libraries made for one family of models. The steps follow the examples on the models' own pages.
 const READS = 'It saves a sound file called speech.wav.';
 const FAMILIES = {
-  kokoro: (id, m, { code }) => { const hindi = code === 'hi'; return { setup: 'pip install kokoro soundfile', about: `${READS} Its page lists more voices.`,
+  kokoro: (id, m, { code }) => { const hindi = code === 'hi'; return { setup: 'pip install kokoro soundfile', about: `${READS} Its library needs Python 3.10, 3.11 or 3.12, not a newer one. Its page lists more voices.`,
     code: `import numpy, soundfile\nfrom kokoro import KPipeline\n\nmodel = KPipeline(lang_code="${hindi ? 'h' : 'a'}", repo_id="${id}")\nparts = [sound for _, _, sound in model("Your text", voice="${hindi ? 'hf_alpha' : 'af_heart'}")]\nsoundfile.write("speech.wav", numpy.concatenate(parts), 24000)` }; },
   // Measured on 27 December 2026: faster-whisper 1.2.1 stops with an error beside av 19, which pip installs by default.
   'faster-whisper': (id, m, { code }) => ({ setup: 'pip install faster-whisper "av<19"', about: 'Your recording goes in that folder too.',
     code: `from faster_whisper import WhisperModel\n\nmodel = WhisperModel("${id}", device="cpu", compute_type="int8")\nparts, about = model.transcribe("recording.mp3"${code ? `, language="${code}"` : ''})\nfor part in parts:\n    print(part.text)` }),
   chatterbox: (id, m, { code }) => (id === 'ResembleAI/chatterbox' ? { setup: 'pip install chatterbox-tts soundfile', about: READS,
     code: `import soundfile\nfrom chatterbox.mtl_tts import ChatterboxMultilingualTTS\n\nmodel = ChatterboxMultilingualTTS.from_pretrained(device="cpu")\nsound = model.generate("Your text", language_id="${code ?? 'en'}")\nsoundfile.write("speech.wav", sound.squeeze().numpy(), model.sr)` } : null),
-  voxcpm: (id) => ({ setup: 'pip install voxcpm soundfile', about: `${READS} It is slow without a graphics card.`,
+  voxcpm: (id) => ({ // Measured on 27 December 2026: voxcpm 2.0.3 stops with an error beside PyTorch 2.16.
+    setup: 'pip install voxcpm soundfile "torch<2.16" "torchaudio<2.16"', about: `${READS} It is slow without a graphics card.`,
     code: `import soundfile\nfrom voxcpm import VoxCPM\n\nmodel = VoxCPM.from_pretrained("${id}", load_denoiser=False)\nsound = model.generate(text="Your text")\nsoundfile.write("speech.wav", sound, model.tts_model.sample_rate)` }),
   zonos3: (id, m, { code }) => (id === 'Zyphra/ZONOS3-Mini' ? { setup: 'pip install git+https://github.com/huggingface/transformers torch torchaudio soundfile', about: `${READS} You also need the free program git. Write numbers and dates out in words.`,
     code: `from transformers import AutoProcessor, Zonos3MiniForConditionalGeneration\n\nname = "${id}"\nprocessor = AutoProcessor.from_pretrained(name)\nmodel = Zonos3MiniForConditionalGeneration.from_pretrained(name)\ntext = [{"role": "user", "content": [{"type": "text", "text": "Your text"}]}]\nready = processor.apply_chat_template(text, tokenize=True, return_dict=True, processor_kwargs={"language": "${code ?? 'en'}"})\nmade = model.generate(**ready, return_dict_in_generate=True)\nprocessor.save_audio(processor.decode(made.audio_sequences, made.sequences), "speech.wav")` } : null),
