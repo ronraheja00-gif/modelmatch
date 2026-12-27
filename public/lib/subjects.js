@@ -56,7 +56,7 @@ export const SUBJECTS = [
 // Narrow purposes that a model's name gives away. They count against a model unless the goal asks for them.
 const NARROW = [/smart-turn|silero|[-_]vad\b/, /depth|vggt|\/da3|\/pi3|map-anything|[dm][ua]st3r/, /sentiment|sst-?2|emotion/, /spam|phish/, /deid|de-identif|[-_]pii/, /usernames?/, /toxic|hate-?speech/, /prompt-injection|jailbreak/, /punctuat|\bsat-/, /table-transformer/, /language-(detection|id)|langdetect|lang-?id|voxlingua/,
   /bird/, /\bfish/, /food/, /skin|xray|x-ray|medical|clinical|tumou?r|disease/, /helmet|license-plate/, /ai-(generated-)?(text|image).*detect|deepfake/, /age-gender|gender|\bage\b/, /resume/, /finan|fin(bert|twit)|stock/, /clothes|fashion/,
-  /crypto/, /aesthetic/, /genomic|pharma|protein|oncolog|cancer|chemical/, /llmlingua/, /rmbg|birefnet|matting|modnet|\bben2\b/, /face-?pars|human-?pars/, /cityscapes|mapillary/, /voicemail|[-_]vm[-_]|accent|adult-child/, /face-?mask/];
+  /crypto/, /aesthetic/, /genomic|pharma|protein|oncolog|cancer|chemical/, /llmlingua/, /openmed-ner|anatomy|species|organism/, /key-?phrase/, /[/-](wtp|sat|sbd|lid)-|pos-?p?-tag|cadence/, /rmbg|birefnet|matting|modnet|\bben2\b/, /face-?pars|human-?pars/, /cityscapes|mapillary/, /voicemail|[-_]vm[-_]|accent|adult-child/, /face-?mask/];
 
 export function findSubjects(goal, taskId) {
   const text = String(goal ?? '').normalize('NFC').toLowerCase();

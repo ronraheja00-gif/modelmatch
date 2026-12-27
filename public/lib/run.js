@@ -15,10 +15,10 @@ const EXAMPLES = {
   'automatic-speech-recognition': { ...WITH_SOUND, code: 'print(model("recording.mp3")["text"])' },
   'audio-classification': { ...WITH_SOUND, code: 'print(model("recording.mp3"))' },
   'text-classification': { code: 'print(model("Your text"))' },
-  'token-classification': { code: 'print(model("Your text"))' },
+  'token-classification': { code: 'for found in model("Your text", aggregation_strategy="first"):\n    print(found["entity_group"], found["word"])' },
   'zero-shot-classification': { code: `print(model("Your text", ${LABELS}))` },
   'image-classification': { ...WITH_PICTURES, code: 'print(model("photo.jpg"))' },
-  'image-segmentation': { ...WITH_PICTURES, needs: `${WITH_PICTURES.needs} Each part is saved as a black and white picture.`, code: 'for number, part in enumerate(model("photo.jpg")):\n    print(number, part["label"])\n    part["mask"].save(f"part-{number}.png")' },
+  'image-segmentation': { needs: `${WITH_PICTURES.needs} Each part is saved as a black and white picture.`, packages: `${WITH_PICTURES.packages} scipy`, code: 'for number, part in enumerate(model("photo.jpg")):\n    print(number, part["label"])\n    part["mask"].save(f"part-{number}.png")' },
   'mask-generation': { ...WITH_PICTURES, needs: `${WITH_PICTURES.needs} Each part is saved as a black and white picture. It does not name them.`, first: 'import numpy\nfrom PIL import Image\n', code: 'for number, mask in enumerate(model("photo.jpg")["masks"]):\n    Image.fromarray(numpy.asarray(mask)).save(f"part-{number}.png")' },
   'depth-estimation': { ...WITH_PICTURES, needs: `${WITH_PICTURES.needs} It saves a picture where the shade shows how far away things are.`, code: 'model("photo.jpg")["depth"].save("depth.png")' },
   'object-detection': { ...WITH_PICTURES, code: 'print(model("photo.jpg"))' },
@@ -34,7 +34,7 @@ const EXAMPLES = {
 const FAMILIES = {
   'chronos-forecasting': (id) => ({ setup: 'pip install chronos-forecasting', about: 'Replace the numbers with your own, oldest first. It prints the next three.',
     code: `from chronos import BaseChronosPipeline\nimport torch\n\nmodel = BaseChronosPipeline.from_pretrained("${id}")\npast = [torch.tensor([12.0, 15.0, 14.0, 18.0, 17.0, 21.0, 20.0, 24.0])]\nranges, likely = model.predict_quantiles(past, prediction_length=3)\nprint(likely[0])` }),
-  gliner: (id) => ({ setup: 'pip install gliner protobuf', about: 'The labels are what to look for. Use your own words.',
+  gliner: (id) => ({ setup: `pip install gliner protobuf${/gliner-x-/.test(id) ? ' stanza' : ''}`, about: 'The labels are what to look for. Use your own words.',
     code: `from gliner import GLiNER\n\nmodel = GLiNER.from_pretrained("${id}")\nfound = model.predict_entities("Priya paid 500 rupees in Pune", ["person", "price", "city"])\nfor item in found:\n    print(item["label"], item["text"])` }),
   gliner2: (id) => ({ setup: 'pip install "gliner2[local]" protobuf sentencepiece', about: 'The labels are what to look for. Use your own words.',
     code: `from gliner2 import GLiNER2\n\nmodel = GLiNER2.from_pretrained("${id}")\nprint(model.extract_entities("Priya paid 500 rupees in Pune", ["person", "price", "city"]))` }),
@@ -57,6 +57,8 @@ TYPES['vision-encoder-decoder'] = (id) => (!/\/trocr-/.test(id) ? null : { setup
   code: `from PIL import Image\nfrom transformers import TrOCRProcessor, VisionEncoderDecoderModel\n\nname = "${id}"\nprocessor = TrOCRProcessor.from_pretrained(name)\nmodel = VisionEncoderDecoderModel.from_pretrained(name)\npicture = processor(Image.open("photo.jpg").convert("RGB"), return_tensors="pt").pixel_values\nprint(processor.batch_decode(model.generate(picture, max_new_tokens=100), skip_special_tokens=True)[0])` });
 // Models that sort things need a last layer that names the groups. Hugging Face lists the ones without it, or with their own, under another name, and pipeline() then fails or guesses.
 const LABELLERS = new Set(['text-classification', 'token-classification', 'audio-classification', 'image-classification', 'zero-shot-classification']);
+// Models for pictures and sound need a file that says how to prepare them. Without it, pipeline() stops with an error.
+const prepared = (m) => !/image|object|mask|depth|audio-c|speech-r/.test(m.pipeline_tag) || !m.details?.siblings?.length || m.details.siblings.some((f) => /^(pre)?processor_config\.json$/.test(f.rfilename));
 // Speech makers that work with pipeline(). The rest need a voice or settings of their own.
 const SPEAKS = new Set(['vits', 'bark', 'musicgen']);
 const FAMILY_TASKS = { 'chronos-forecasting': 'time-series-forecasting', gliner: 'token-classification', gliner2: 'token-classification' };
@@ -90,7 +92,7 @@ export function waysToRun(m, file, goal = {}) {
     ways.push({ name: 'Python', setup: 'pip install sentence-transformers', code: `from sentence_transformers import CrossEncoder\n\nmodel = CrossEncoder("${m.id}")\nprint(model.rank("Your question", ["First passage", "Second passage"], return_documents=True))` });
   } else if (m.library_name === 'sentence-transformers' && !custom && m.info?.auto_model !== 'AutoModelForSequenceClassification') {
     ways.push({ name: 'Python', setup: 'pip install sentence-transformers', code: `from sentence_transformers import SentenceTransformer\n\nmodel = SentenceTransformer("${m.id}")\nprint(model.encode(["Your text"]))` });
-  } else if (m.info?.auto_model && !custom && PIPELINES.has(m.pipeline_tag) && !(LABELLERS.has(m.pipeline_tag) && !/^AutoModelFor/.test(m.info.auto_model)) && !(['text-to-speech', 'text-to-audio'].includes(m.pipeline_tag) && !SPEAKS.has(m.details?.type))
+  } else if (m.info?.auto_model && !custom && PIPELINES.has(m.pipeline_tag) && prepared(m) && !(LABELLERS.has(m.pipeline_tag) && !/^AutoModelFor/.test(m.info.auto_model)) && !(['text-to-speech', 'text-to-audio'].includes(m.pipeline_tag) && !SPEAKS.has(m.details?.type))
     && (m.library_name === 'transformers' || (m.library_name === 'sentence-transformers' && m.pipeline_tag === 'zero-shot-classification'))) {
     // Models of the SAM family are sometimes listed for segmentation, but run only as mask generators.
     const kind = m.info.pipeline_tag === 'mask-generation' && m.pipeline_tag === 'image-segmentation' ? 'mask-generation' : m.pipeline_tag;

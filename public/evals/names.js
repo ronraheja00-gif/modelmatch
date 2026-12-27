@@ -6,8 +6,10 @@ const set = (rows) => rows.map(([id, skill, ask, person = [], place = [], organi
 });
 /** Names as one line, such as "person: Asha Kulkarni; place: Pune". */
 export function write(names) {
-  return Object.entries(names).filter(([, list]) => list.length).map(([kind, list]) => `${kind}: ${list.join(', ')}`).join('; ') || 'No names';
+  return Object.entries(names).filter(([, list]) => list.length).map(([kind, list]) => `${kind}: ${list.map((n) => n.replace(/[,;:]/g, ' ')).join(', ')}`).join('; ') || 'No names';
 }
+/** The opposite of write. */
+export const read = (line) => (line === 'No names' ? {} : Object.fromEntries(line.split('; ').map((part) => { const [kind, list] = part.split(': '); return [kind, list.split(', ')]; })));
 
 export const NAMES = {
   names: set([
@@ -59,6 +61,10 @@ const TITLES = /^(the|justice|dr|mr|mrs|ms|न्यायमूर्ति|न
 const parts = (name) => name.normalize('NFC').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w && !TITLES.test(w));
 /** Whether a model found every name under the right heading and nothing more. `found` has the same shape as a question's `names`. */
 export function allFound(question, found) {
+  // A hospital is an organisation at a place, so either heading is fair.
+  const isHospital = (n) => /hospital|अस्पताल|रुग्णाल/i.test(n);
+  const moved = (found.place ?? []).filter((n) => isHospital(n) && !/,/.test(n));
+  if (moved.length) found = { ...found, place: found.place.filter((n) => !moved.includes(n)), organisation: [...(found.organisation ?? []), ...moved] };
   const same = (want, got) => want.length === got.length && want.every((w, i) => (/[\u0900-\u097F]/.test(w) ? got[i].startsWith(w) : got[i] === w));
   return Object.entries(question.names).every(([kind, list]) => {
     const got = [...new Map((found[kind] ?? []).map((n) => [parts(n).join(' '), parts(n)])).values()].filter((n) => n.length);

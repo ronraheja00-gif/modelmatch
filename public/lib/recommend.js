@@ -48,7 +48,7 @@ const GENERAL = new Set(['about', 'answer', 'customer', 'create', 'describe', 'd
   'photo', 'picture', 'question', 'search', 'short', 'small', 'student', 'their', 'these', 'those', 'using', 'weekly', 'daily', 'write', 'classify', 'find', 'from', 'into', 'long', 'make', 'sort', 'text', 'that', 'this', 'with', 'work']);
 export const goalWords = (goal) => [...new Set((goal.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((w) => w.replace(/([^s])s$/, '$1')))].filter((w) => !GENERAL.has(w));
 
-// Our own tests cover written answers, search by meaning, sorting text, and translation between English and Hindi or Marathi.
+// Our own tests cover written answers, search by meaning, sorting text, finding names, and translation between English and Hindi or Marathi.
 const TRANSLATION_TESTS = ['hindi to english', 'english to hindi', 'marathi to english', 'english to marathi'];
 const WRITING_TASKS = new Set(['write', 'summarise']);
 const TESTED_FIELDS = ['law', 'education', 'retail', 'healthcare', 'finance', 'software'];
@@ -79,6 +79,11 @@ export function testField(brief, tests = []) {
     const names = brief.subjects.map((s) => s.name).join();
     const field = language || brief.profile.id === 'finance' ? null : { sentiment: 'sentiment', '': 'sorting' }[names];
     return field && ready(field) ? field : null;
+  }
+  if (brief.taskInfo.id === 'extract') {
+    // Our sentences hold people, places and organisations. They say little about medicines, genes or other subjects.
+    const field = language ? { hi: 'hindi names', mr: 'marathi names' }[language] : 'names';
+    return field && !brief.subjects.length && ready(field) ? field : null;
   }
   if (!WRITING_TASKS.has(brief.taskInfo.id)) return null;
   const own = { hi: 'hindi', mr: 'marathi' }[brief.language?.code];
@@ -246,6 +251,7 @@ function assess(m, brief) {
     // Half marks is neutral. A strong result can outweigh popularity, a weak one counts against the model.
     score += (test.right / test.total - 0.5) * 40 + (test.first ? (test.first / test.total) * 6 : 0);
     const line = brief.taskInfo.id === 'translation' ? `Kept the facts in ${test.right} of our ${test.total} ${fieldName(brief.testField)} sentences.`
+      : brief.taskInfo.id === 'extract' ? `Found the right names, and nothing else, in ${test.right} of our ${test.total}${brief.language ? ` ${brief.language.name}` : ''} sentences.`
       : brief.taskInfo.id === 'image-read' ? `Answered ${test.right} of ${test.total} questions about our pictures correctly.`
       : brief.taskInfo.id === 'speech-to-text' ? `Kept the facts in ${test.right} of our ${test.total} ${fieldName(brief.testField)} recordings.`
       : `Answered ${test.right} of ${test.total} of our ${fieldName(brief.testField)} questions correctly.`;

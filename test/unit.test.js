@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SORTING } from '../public/evals/sorting.js';
+import { NAMES, allFound, read as readNames, write as writeNames } from '../public/evals/names.js';
 import { TRANSLATION } from '../public/evals/translation.js';
 import { SPEECH } from '../public/evals/speech.js';
 import { PICTURES } from '../public/evals/pictures.js';
@@ -20,7 +21,7 @@ import { buildQueries } from '../public/lib/hf.js';
 import { PROBLEMS } from '../public/lib/problems.js';
 import { parseName, parseNames } from '../public/lib/names.js';
 import { fromHash, toHash, fromCheckHash, toCheckHash, fromCompareHash, toCompareHash } from '../public/lib/link.js';
-import { translates, recommend, inspect, family, isUsable } from '../public/lib/recommend.js';
+import { translates, recommend, inspect, family, isUsable, testField, readBrief } from '../public/lib/recommend.js';
 
 const answers = (o = {}) => ({ field: 'Retail', goal: 'Write product descriptions', budget: 'flexible', ram: '16', gpu: 'none', privacy: 'any', commercial: 'yes', ...o });
 const model = (o = {}) => ({ id: 'example/chat-1b', pipeline_tag: 'text-generation', tags: ['conversational', 'license:apache-2.0'], downloads: 1000,
@@ -654,6 +655,9 @@ test('outlining parts of an image and judging distance', () => {
   const steps = (m) => waysToRun({ id: 'a/m', library_name: 'transformers', info: { auto_model: 'AutoModelForX' }, details: { siblings: [] }, ...m }, null, {})[0].code;
   assert.match(steps({ pipeline_tag: 'mask-generation' }), /import numpy\nfrom PIL import Image\n.*\n\n.*mask-generation.*\n.*\["masks"\]/);
   assert.match(steps({ pipeline_tag: 'image-segmentation', info: { auto_model: 'AutoModelForMaskGeneration', pipeline_tag: 'mask-generation' } }), /pipeline\("mask-generation"/);
+  const files = (...names) => ({ siblings: names.map((rfilename) => ({ rfilename })) });
+  assert.equal(waysToRun({ id: 'a/m', library_name: 'transformers', info: { auto_model: 'AutoModelForX' }, pipeline_tag: 'image-segmentation', details: files('config.json') }, null, {}).length, 0, 'no file that says how to prepare a picture');
+  assert.match(steps({ pipeline_tag: 'image-segmentation', details: files('config.json', 'preprocessor_config.json') }), /part\["mask"\]/);
   assert.match(steps({ pipeline_tag: 'depth-estimation' }), /\["depth"\]\.save/);
   assert.match(steps({ pipeline_tag: 'image-segmentation', details: { type: 'clipseg', siblings: [] } }), /CLIPSegProcessor/);
 });
@@ -667,4 +671,29 @@ test('a model of unknown size is read when it could take a place, however far do
   assert.equal(r.task.id, 'image-outline');
   assert.equal(r.picks[0].id, 'lab/medsam-base');
   assert.deepEqual(r.picks.map((p) => p.about), ['medical scans', null, null]);
+});
+test('names count as found only when all are there, under the right heading, and nothing else is', () => {
+  const q = (id) => Object.values(NAMES).flat().find((x) => x.id === id);
+  for (const x of Object.values(NAMES).flat()) assert.ok(allFound(x, readNames(x.right)), `${x.id}: its own answer passes`);
+  for (const [field, list] of Object.entries(NAMES)) assert.equal(list.length, 12, field);
+  for (const x of NAMES.names) for (const n of Object.values(x.names).flat()) assert.ok(x.ask.includes(n), n);
+  assert.ok(allFound(q('n-court'), { person: ['Justice Meera Iyer'], organisation: ['the Bombay High Court.'] }), 'titles and full stops do not matter');
+  assert.ok(allFound(q('nm-simple'), { person: ['आशा कुलकर्णी यांनी'], place: ['पुण्यातील'], organisation: ['इन्फोसिसमध्ये'] }), 'endings do not matter in Marathi');
+  assert.ok(allFound(q('n-hospital'), { person: ['Ramesh Patil'], place: ['Green Valley Hospital', 'Nashik'] }), 'a hospital is a place too');
+  assert.ok(!allFound(q('n-hospital'), { person: ['Ramesh Patil'], place: ['Green Valley Hospital  Nashik'] }), 'two names run together');
+  assert.ok(allFound(q('n-none'), {}));
+  assert.ok(!allFound(q('n-none'), { person: ['Monday'] }));
+  assert.ok(!allFound(q('n-sons'), { person: ['Mehta'], organisation: ['Mehta and Sons'] }), 'an extra name');
+  assert.ok(!allFound(q('n-two'), { person: ['Rahul Menon and Sara Thomas'], place: ['Chennai'] }));
+  assert.ok(!allFound(q('n-florence'), { person: ['Carter'], place: ['Leeds', 'Florence'] }));
+  assert.deepEqual(readNames(writeNames({ person: ['Rao, A'], place: [], organisation: ['B'] })), { person: ['Rao  A'], organisation: ['B'] });
+});
+test('the names test is used only for people, places and organisations', () => {
+  const field = (goal) => testField(readBrief(answers({ goal })));
+  assert.equal(field('Find names in contracts'), 'names');
+  assert.equal(field('Extract company names from news'), 'names');
+  assert.equal(field('दस्तावेज़ से नाम निकालना'), 'hindi names');
+  assert.equal(field('कागदपत्रांतून नावे शोधा'), 'marathi names');
+  assert.equal(field('Extract drug names from notes'), null);
+  assert.equal(detectTask('Find a name for my baby').task.id === 'extract' && detectTask('Find a name for my baby').sure, false);
 });

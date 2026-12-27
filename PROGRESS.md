@@ -74,3 +74,5 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Fifty more goals in Hindi, Marathi and Hinglish were checked, and 13 that led to the wrong kind of model now lead to the right one.
 - Two new kinds of goal: outlining parts of an image (organs in scans, fields in satellite pictures) and judging distance in photos. Both have steps to run, checked by the workflow.
 - "Stands out for" now says when a model is listed for the very subject of the goal, such as medical scans.
+- New test: 25 models that pull names out of text read 12 sentences each in English, Hindi and Marathi. The scores now decide which are suggested, so several small models that got all 12 right appear, and models made for anatomy, key phrases or sentence splitting do not.
+- Steps for 16 more suggested models were run. Segmentation steps now install scipy, GLiNER-X steps install stanza, and models without a file that says how to prepare a picture get no steps.

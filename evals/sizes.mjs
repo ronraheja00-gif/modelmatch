@@ -3,7 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { eyesGB, weightsGB } from '../public/lib/files.js';
 
-const KINDS = ['results', 'search', 'sorting', 'translation', 'speech', 'pictures'];
+const KINDS = ['results', 'search', 'sorting', 'translation', 'speech', 'pictures', 'names'];
 const seen = new Map();
 const details = (repo) => {
   if (!seen.has(repo)) seen.set(repo, fetch(`https://huggingface.co/api/models/${repo}?blobs=true`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${repo}: ${r.status}`)))));
