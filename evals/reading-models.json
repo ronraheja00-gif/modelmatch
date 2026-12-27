@@ -5,7 +5,7 @@
   {"repo": "openbmb/VoxCPM2", "kind": "voxcpm", "languages": ["en", "hi"], "install": "voxcpm"},
   {"repo": "Zyphra/ZONOS3-Mini", "kind": "zonos", "languages": ["en", "hi", "mr"], "install": "git+https://github.com/huggingface/transformers torchaudio zyphra-textnorm"},
   {"repo": "Supertone/supertonic-3", "kind": "supertonic", "languages": ["en", "hi"], "install": "supertonic"},
-  {"repo": "RXD03/indic-parler-tts", "kind": "parler", "languages": ["en", "hi", "mr"], "install": "git+https://github.com/huggingface/parler-tts.git"},
+  {"repo": "RXD03/indic-parler-tts", "kind": "parler", "languages": ["en", "hi", "mr"], "install": "git+https://github.com/huggingface/parler-tts.git sentencepiece==0.2.0"},
   {"repo": "facebook/mms-tts-eng", "kind": "pipeline", "languages": ["en"], "install": "transformers"},
   {"repo": "facebook/mms-tts-hin", "kind": "pipeline", "languages": ["hi"], "install": "transformers"},
   {"repo": "facebook/mms-tts-mar", "kind": "pipeline", "languages": ["mr"], "install": "transformers"}
