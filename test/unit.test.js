@@ -142,7 +142,7 @@ test('typing in Hindi does not limit models that work with pictures', () => {
 });
 test('more kinds of task', () => {
   for (const [goal, id] of Object.entries({ 'Detect helmets on workers': 'image-detect', 'Identify plant disease from photos': 'image-classify', 'Make short videos from text': 'video-create',
-    'Generate background music': 'music', 'Remove noise from audio': 'audio-clean', 'Remove background from product photos': 'background', 'Restore old photos': 'image-edit', 'Detect pneumonia in x-rays': 'image-classify', 'Predict delivery times': 'table-predict',
+    'Generate background music': 'music', 'Remove noise from audio': 'audio-clean', 'Remove background from product photos': 'background', 'Restore old photos': 'image-edit', 'Detect pneumonia in x-rays': 'image-classify', 'Spot skin disease from photos': 'image-classify', 'Detect skin cancer early': 'image-classify', 'Predict delivery times': 'table-predict',
     'Make a lesson plan about music': 'write', 'Create captions for videos': 'speech-to-text', 'Identify birds from their calls': 'sound-classify', 'Solve maths problems': 'write',
     'Remove furniture from room photos': 'image-edit', 'Add captions to photos': 'image-read', 'Make photos brighter': 'image-edit', 'Remove noise from a recording': 'audio-clean', 'Rank resumes for a job': 'search', 'Match invoices to payments': 'search', 'Extract totals from invoices': 'image-read',
     'Read bills': 'image-read', 'Create invoices': 'write', 'Make charts from Excel': 'write', 'Design a sari': 'image-create', 'Gaane se vocals alag karna': 'audio-clean', 'Photo saaf karna': 'image-edit' }))
@@ -722,7 +722,7 @@ test('tools that tell speakers apart are found under speech recognition, and cop
 });
 test('a goal about pictures that no rule covers is guessed to need a model that sees', () => {
   assert.deepEqual([detectTask('Something with my photos').task.id, detectTask('Something with my photos').sure], ['image-read', false]);
-  for (const [goal, id] of Object.entries({ "Read a doctor's prescription": 'image-read', 'Translate menus from a photo': 'image-read', 'Translate a letter into Hindi': 'translation', 'Announce the aarti timings in Marathi': 'text-to-speech', 'Write an announcement in Hindi': 'write', 'Find books by describing the story': 'search', 'Predict rainfall from past data': 'forecast', 'Predict which customers will leave': 'table-predict', 'Remove people from the background of a photo': 'image-edit', 'Remove the background from a photo': 'background', 'Show how a room looks with new paint': 'image-edit', 'Count cars in a video': 'image-detect', 'Check whether two headlines are about the same event': 'search', 'Bill ki photo se saman ki list banana': 'image-read', 'Solve maths problems from a photo': 'image-read', 'Change my voice to another voice': 'audio-clean', 'Find unusual spending in my transactions': 'table-predict', 'Speak the guide text in Hindi': 'text-to-speech', 'Practise speaking English': 'write', 'Photo se poster banana': 'image-create' })) assert.equal(detectTask(goal).task.id, id, goal);
+  for (const [goal, id] of Object.entries({ "Read a doctor's prescription": 'image-read', 'Translate menus from a photo': 'image-read', 'Translate a letter into Hindi': 'translation', 'Announce the aarti timings in Marathi': 'text-to-speech', 'Write an announcement in Hindi': 'write', 'Find books by describing the story': 'search', 'Predict rainfall from past data': 'forecast', 'Predict which customers will leave': 'table-predict', 'Remove people from the background of a photo': 'image-edit', 'Remove the background from a photo': 'background', 'Show how a room looks with new paint': 'image-edit', 'Count cars in a video': 'image-detect', 'Check whether two headlines are about the same event': 'search', 'Bill ki photo se saman ki list banana': 'image-read', 'Solve maths problems from a photo': 'image-read', 'Change my voice to another voice': 'audio-clean', 'Find unusual spending in my transactions': 'table-predict', 'Speak the guide text in Hindi': 'text-to-speech', 'Practise speaking English': 'write', 'Make a photo bigger without blur': 'image-edit', 'Tell dog breeds from photos': 'image-classify', 'Find products that look alike': 'image-search', 'Detect pneumonia in x-rays': 'image-classify', 'Photo se poster banana': 'image-create' })) assert.equal(detectTask(goal).task.id, id, goal);
   assert.deepEqual([detectTask('Something else').task.id, detectTask('Something else').sure], ['write', false]);
   for (const [goal, id] of Object.entries({ 'Analyse a cricket match video': 'image-read', 'Assess car damage from photos': 'image-classify', 'Read old Sanskrit manuscripts': 'image-read', 'Name chemical compounds in papers': 'extract', 'Turn dictated orders into text': 'speech-to-text', 'voice note ko text banana': 'speech-to-text', 'text ko awaaz me badalna': 'text-to-speech', 'bikri ka andaza lagana': 'forecast', 'CCTV me gaadi ginna': 'image-detect', 'Turn a selfie into a cartoon': 'image-edit', 'Suggest a price for used cars': 'table-predict', 'Turn meeting notes into a summary': 'summarise', 'Hindi voice for my reel': 'text-to-speech', 'Turn recordings into meeting notes': 'speech-to-text', 'Write a price list for my shop': 'write', 'Write listings from house photos': 'image-read', 'Read addresses from envelopes': 'image-read', 'Remove hum from old tapes': 'audio-clean', 'Hear sick chickens by sound': 'sound-classify', 'Make images from text': 'image-create', 'Make a character talk': 'video-create', 'Tell fake notes from real ones by photo': 'image-classify', 'Turn a photo into a cartoon': 'image-edit', 'Make a cartoon character': 'image-create', "Show a dress on a person's photo": 'image-edit' })) assert.equal(detectTask(goal).task.id, id, goal);
 });
@@ -754,7 +754,7 @@ test('photos to sort have five groups, one right, not always in the same place',
   }
   for (let place = 0; place < 5; place += 1) assert.ok(list.filter((q) => q.labels[place] === q.right).length <= 3);
   const field = (goal) => testField(readBrief(answers({ goal })), [{ repo: 'a/b', fields: { photos: [] } }]);
-  assert.deepEqual(['Sort photos into my own groups', 'Detect plant disease from leaf photos', 'Sort customer emails'].map(field), ['photos', null, null]);
+  assert.deepEqual(['Sort photos into my own groups', 'Detect plant disease from leaf photos', 'Detect pneumonia in x-rays', 'Sort customer emails'].map(field), ['photos', null, null, null]);
 });
 test('a model of share prices is not suggested first for ordinary sales', () => {
   const f = (id, downloads) => model({ id, downloads, pipeline_tag: 'time-series-forecasting', tags: ['license:mit'] });
@@ -826,6 +826,19 @@ test('goals about changing a voice look for models that change voices', () => {
   const r = recommend(answers({ goal: 'Change my voice to another voice' }), list);
   assert.deepEqual(r.picks.map((p) => p.id), ['c/speecht5_vc', 'b/freevc24-vctk', 'a/noise-remover']);
   assert.equal(recommend(answers({ goal: 'Remove noise from recordings' }), list).picks[0].id, 'a/noise-remover');
+});
+test('for x-rays, a model made for them comes before a popular model of everyday photos', () => {
+  const list = [model({ id: 'a/clip-big', downloads: 5e6, pipeline_tag: 'zero-shot-image-classification' }), model({ id: 'c/bone-fracture-xray', downloads: 600, pipeline_tag: 'image-classification' }), model({ id: 'b/vit-xray-pneumonia', downloads: 500, pipeline_tag: 'image-classification' })];
+  assert.equal(recommend(answers({ field: 'Hospital', goal: 'Detect pneumonia in x-rays' }), list).picks[0].id, 'b/vit-xray-pneumonia');
+  assert.equal(recommend(answers({ goal: 'Sort my photos into groups' }), list).picks[0].id, 'a/clip-big');
+});
+test('a film script is not code', () => {
+  const about = (goal) => readBrief(answers({ goal })).subjects.map((s) => s.name);
+  assert.deepEqual(about('Write a film script'), []);
+  assert.deepEqual(about('Write a script for a play'), []);
+  assert.deepEqual(about('Write a Python script'), ['code']);
+  assert.deepEqual(about('Write a shell script'), ['code']);
+  assert.ok(about('Detect pneumonia in x-rays').includes('X-rays'));
 });
 test('a copy made for Transformers shares the test of its original, and upscalers are not for recolouring', () => {
   assert.equal(family('Zyphra/ZONOS3-Mini-hf'), family('Zyphra/ZONOS3-Mini'));

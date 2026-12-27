@@ -200,6 +200,9 @@ function assess(m, brief) {
     if (['classify', 'extract'].includes(brief.taskInfo.id) && alsoAbout(m.id, brief.subjects, brief.profile.terms)) { score -= 14; cautions.push('Its name suggests it was made for a narrower subject than yours.'); }
   } else if (zeroShot) {
     score += offTopic(m.id, brief.subjects, brief.profile.terms) ? 0 : 16;
+    // Models of everyday photos know little about scans of the body.
+    const body = brief.taskInfo.id === 'image-classify' && brief.subjects.find((x) => ['X-rays', 'skin'].includes(x.name));
+    if (body) { score -= 24; cautions.push(`Nothing in its listing mentions ${body.name}. Most models that take your own labels learned from everyday photos.`); }
     reasons.push(m.pipeline_tag === 'zero-shot-object-detection' ? 'You can name the objects it should look for.' : m.pipeline_tag === 'token-classification' ? 'You can tell it what to look for, in your own words.' : 'You can give it your own labels.');
   } else if (FIXED_LABELS.has(brief.taskInfo.id)) {
     if (offTopic(m.id, brief.subjects, brief.profile.terms)) { score -= 22; cautions.push('Its name suggests it is made for a different purpose.'); }
@@ -216,6 +219,7 @@ function assess(m, brief) {
   if (brief.taskInfo.id === 'image-edit' && (/super-?res|upscal|esrgan|imagesr|[-_]sr([-_.]|$)/i.test(words) || (m.details?.siblings ?? []).filter((f) => /(^|[/_-])[1-8]x[-_]|_x[234][_.]|esrgan/i.test(f.rfilename)).length > 4) && (/colou?r/i.test(brief.goal) || !/upscal|enhanc|sharp|resol|clear|restor|improv|blur|quality|old|bigger|larger/i.test(brief.goal))) { score -= 20; cautions.push('Its name, tags or files suggest it is for making pictures sharper or larger, not for changing what is in them.'); }
   if (brief.taskInfo.id === 'image-edit' && /refiner|tatami|marigold|normal[-_]?map|pbr/i.test(m.id)) { score -= 24; cautions.push('Its name suggests it is made for a narrower job.'); }
   if (brief.taskInfo.id === 'image-read' && /grandstaff|sheet[-_]?music/i.test(m.id) && !/music|notation|score/i.test(brief.goal)) { score -= 40; cautions.push('Its name suggests that it reads sheet music.'); }
+  if (/pneumonia|chest|lung|covid|tubercul/i.test(brief.goal) && /fracture|bone|knee|dental/i.test(m.id)) { score -= 24; cautions.push('Its name suggests it looks for a different problem.'); }
   if (brief.taskInfo.id === 'music' && /tts|speech|voice/i.test(m.id.split('/').pop())) { score -= 24; cautions.push('Its name suggests that it reads text aloud, not that it makes music.'); }
   if (PROBLEMS[m.id]) { score -= 40; cautions.push(PROBLEMS[m.id]); }
   // A test of the compressed copy we suggest counts, since that is the file people would run.

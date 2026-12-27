@@ -50,7 +50,7 @@ try {
     await page.click('#score-fields >> text=Hindi');
     assert.match(await page.textContent('#score-list'), /multilingual/);
     await page.click('#score-kinds >> text=Sorting photos');
-    await page.waitForSelector('#score-list >> text=clip-vit');
+    await page.waitForSelector('#score-list >> text=siglip2-base-patch16-224');
     await page.click('#score-kinds >> text=Forecasting');
     await page.waitForSelector('#score-list >> text=by amazon');
     // Models that read aloud can be heard.

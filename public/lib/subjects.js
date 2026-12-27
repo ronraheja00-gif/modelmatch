@@ -48,11 +48,11 @@ export const SUBJECTS = [
   { name: 'birds', goal: /\bbirds?\b|birdsong|पक्षी|पक्ष्य|चिड़िया/, search: 'bird', model: /bird/, tasks: LABELS },
   { name: 'food', goal: /\bfood|\bdish(es)?\b|\bmeals?\b|खाद्य|व्यंजन/, search: 'food', model: /food/, tasks: LABELS },
   { name: 'skin', goal: /\bskin\b|\bmole\b|acne|त्वचा|त्वचे/, search: 'skin', model: /skin|melanoma|acne/, tasks: LABELS },
-  { name: 'X-rays', goal: /x-? ?rays?\b|एक्स ?-?रे/, search: 'xray', model: /x-?ray/, tasks: LABELS },
+  { name: 'X-rays', goal: /x-? ?rays?\b|pneumonia|एक्स ?-?रे/, search: 'xray', model: /x-?ray|pneumonia|\bcxr/, tasks: LABELS },
   { name: 'defects', goal: /defect|crack|scratch|dent|rust|damage|faulty|खराबी|दरार|दोष/, search: 'defect', model: /defect|crack/, tasks: LABELS },
   { name: 'tables', goal: /\btables?\b|spreadsheet/, search: 'table', model: /table-|-table/, tasks: ['image-detect'] },
   { name: 'waste', goal: /\bwaste\b|garbage|recycl|\btrash\b/, search: 'waste', model: /waste|garbage|trash/, tasks: LABELS },
-  { name: 'code', goal: /\bcod(e|ing)\b|python|javascript|\bsql\b|\bbugs?\b|programm|script\b/, search: 'coder', model: /cod(er|ing)\b|\bcode\b|codestral|starcoder/, tasks: ['write'] },
+  { name: 'code', goal: /\bcod(e|ing)\b|python|javascript|\bsql\b|\bbugs?\b|programm|(?<!\b(film|movie|play|drama|video|youtube|podcast|radio|sales|call|reel|a|the) )script\b/, search: 'coder', model: /cod(er|ing)\b|\bcode\b|codestral|starcoder/, tasks: ['write'] },
   { name: 'maths', goal: /\bmaths?\b|mathemat|algebra|equation|calculus|गणित/, search: 'math', model: /math/, tasks: ['write'] },
 ];
 // Narrow purposes that a model's name gives away. They count against a model unless the goal asks for them.
