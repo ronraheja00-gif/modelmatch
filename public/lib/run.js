@@ -36,7 +36,8 @@ const FAMILIES = {
     code: `from pyannote.audio import Pipeline\n\nmodel = Pipeline.from_pretrained("${id}")\nfor turn, speaker in model("recording.mp3").speaker_diarization:\n    print(round(turn.start, 1), round(turn.end, 1), speaker)` }),
   'chronos-forecasting': (id) => ({ setup: 'pip install chronos-forecasting', about: 'Replace the numbers with your own, oldest first. It prints the next three.',
     code: `from chronos import BaseChronosPipeline\nimport torch\n\nmodel = BaseChronosPipeline.from_pretrained("${id}")\npast = [torch.tensor([12.0, 15.0, 14.0, 18.0, 17.0, 21.0, 20.0, 24.0])]\nranges, likely = model.predict_quantiles(past, prediction_length=3)\nprint(likely[0])` }),
-  gliner: (id) => ({ setup: `pip install gliner protobuf${/gliner-x-/.test(id) ? ' stanza langdetect' : ''}`, about: 'The labels are what to look for. Use your own words.',
+  // The GLiNER-X models also need language files fetched by hand, so their own page is the guide.
+  gliner: (id) => (/gliner-x-/.test(id) ? null : { setup: 'pip install gliner protobuf', about: 'The labels are what to look for. Use your own words.',
     code: `from gliner import GLiNER\n\nmodel = GLiNER.from_pretrained("${id}")\nfound = model.predict_entities("Priya paid 500 rupees in Pune", ["person", "price", "city"])\nfor item in found:\n    print(item["label"], item["text"])` }),
   gliner2: (id) => ({ setup: 'pip install "gliner2[local]" protobuf sentencepiece', about: 'The labels are what to look for. Use your own words.',
     code: `from gliner2 import GLiNER2\n\nmodel = GLiNER2.from_pretrained("${id}")\nprint(model.extract_entities("Priya paid 500 rupees in Pune", ["person", "price", "city"]))` }),
@@ -110,7 +111,8 @@ export function waysToRun(m, file, goal = {}) {
     ways.push({ name: 'Python', setup: `pip install ${['transformers torch', example.packages].filter(Boolean).join(' ')}`, about: [example.needs, slow].filter(Boolean).join(' '),
       code: `${example.first ?? ''}from transformers import pipeline\n\nmodel = pipeline("${kind}", model="${m.id}")${example.code ? `\n${example.code.replace('mp3")', `mp3"${long}${spoken})`).replace('text")\nsound', `text"${short})\nsound`)}` : ''}` });
   }
-  if (!custom && FAMILY_TASKS[m.library_name] && FAMILY_TASKS[m.library_name] === m.pipeline_tag) ways.push({ name: 'Python', ...FAMILIES[m.library_name](m.id, m) });
+  const family = !custom && FAMILY_TASKS[m.library_name] === m.pipeline_tag && FAMILIES[m.library_name]?.(m.id, m);
+  if (family) ways.push({ name: 'Python', ...family });
   // MADLAD models are told the language to translate to with a code before the text.
   if (/^google\/madlad400-\w+-mt$/.test(m.id) && goal.to) {
     ways.push({ name: 'Python', setup: 'pip install transformers torch sentencepiece', code: `from transformers import AutoModelForSeq2SeqLM, AutoTokenizer\n\nname = "${m.id}"\ntokenizer = AutoTokenizer.from_pretrained(name)\nmodel = AutoModelForSeq2SeqLM.from_pretrained(name, dtype="bfloat16")\nwords = tokenizer("<2${goal.to}> Your text", return_tensors="pt")\nprint(tokenizer.decode(model.generate(**words, max_new_tokens=200)[0], skip_special_tokens=True))` });

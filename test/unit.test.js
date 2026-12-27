@@ -613,6 +613,10 @@ test('steps that failed on real models are not shown', () => {
   assert.match(steps({ pipeline_tag: 'text-ranking', library_name: 'sentence-transformers' })[0].code, /CrossEncoder/);
   assert.match(steps({ pipeline_tag: 'image-text-to-text', details: { type: 'got_ocr2', siblings: [] } })[0].code, /stop_strings/);
 });
+test('GLiNER-X has no steps, because it needs more than these lines', () => {
+  const ways = (id) => waysToRun({ id, library_name: 'gliner', pipeline_tag: 'token-classification', details: { siblings: [] } }, null, {}).length;
+  assert.deepEqual([ways('a/gliner-x-base'), ways('a/gliner_medium')], [0, 1]);
+});
 test('steps for sounds, similar photos and handwriting follow the kind of model', () => {
   const steps = (type, pipeline_tag, id = 'a/m') => waysToRun({ id, library_name: 'transformers', pipeline_tag, info: { auto_model: 'AutoModel' }, details: { type, siblings: [] } }, null, {});
   assert.match(steps('clap', 'audio-classification')[0].code, /zero-shot-audio-classification.*\n.*candidate_labels/);

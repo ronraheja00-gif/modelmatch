@@ -16,8 +16,6 @@
   {"repo": "urchade/gliner_large-v2", "kind": "gliner", "fields": ["names"]},
   {"repo": "urchade/gliner_multi-v2.1", "kind": "gliner"},
   {"repo": "urchade/gliner_multi_pii-v1", "kind": "gliner"},
-  {"repo": "knowledgator/gliner-x-base", "kind": "gliner"},
-  {"repo": "knowledgator/gliner-x-large", "kind": "gliner"},
   {"repo": "knowledgator/gliner-pii-edge-v1.0", "kind": "gliner", "fields": ["names"]},
   {"repo": "knowledgator/gliner-pii-large-v1.0", "kind": "gliner", "fields": ["names"]},
   {"repo": "EmergentMethods/gliner_medium_news-v2.1", "kind": "gliner", "fields": ["names"]},

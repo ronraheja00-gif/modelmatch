@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: pip install -q gliner stanza langdetect "gliner2[local]" transformers sentencepiece protobuf tiktoken torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -q gliner "gliner2[local]" transformers sentencepiece protobuf tiktoken torch --extra-index-url https://download.pytorch.org/whl/cpu
       # The copy that comes with the computer is too old for some tokenizers.
       - run: pip install -q -U --ignore-installed protobuf
       - run: node evals/questions-json.mjs names > questions.json

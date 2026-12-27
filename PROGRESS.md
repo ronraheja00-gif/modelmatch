@@ -78,3 +78,4 @@ Landing page, two question steps, live Hugging Face search, side-by-side compari
 - Steps for 16 more suggested models were run. Segmentation steps now install scipy, GLiNER-X steps install stanza, and models without a file that says how to prepare a picture get no steps.
 - Goals about telling speakers apart now find the main tools for it, which Hugging Face files under speech recognition, and show steps to run them. Copies of one model no longer fill all three places.
 - Models that look for anything you name now come before models with a fixed list for another subject. Goals about talking characters, chemical names, floor plans and fake notes are read correctly.
+- The steps for telling speakers apart were run on a real recording and work. GLiNER-X shows no steps, because it needs language files fetched by hand.
